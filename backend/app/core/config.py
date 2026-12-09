@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     jwt_secret: str = "ganti-di-env"
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
+    # F-02: database khusus tes (nama wajib berakhiran _test, isinya dihapus saat tes).
+    test_database_url: str | None = None
+
+    # F-02: akun Admin TU pertama yang dibuat `python -m app.db.seed`.
+    seed_admin_username: str = "admin"
+    seed_admin_full_name: str = "Admin TU"
+    seed_admin_password: str | None = None
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

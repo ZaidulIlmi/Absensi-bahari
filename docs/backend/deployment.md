@@ -18,6 +18,23 @@ Salin `backend/.env.example` menjadi `backend/.env`. File `.env` tidak boleh di-
 | `JWT_SECRET` | string acak ≥ 48 karakter | Penanda tangan token login (mulai F-03) |
 | `CORS_ORIGINS` | `https://absen.sekolah.sch.id` | Asal frontend, dipisah koma |
 | `SB9_ML_MODELS_DIR` | `/opt/sb9/models` | Opsional; lokasi file ONNX |
+| `TEST_DATABASE_URL` | `mysql+pymysql://sb9:***@127.0.0.1:3306/sb9_test` | Hanya untuk tes; **jangan diisi di server produksi** |
+| `SEED_ADMIN_USERNAME` | `admin` | Akun Admin TU pertama |
+| `SEED_ADMIN_FULL_NAME` | `Admin TU` | |
+| `SEED_ADMIN_PASSWORD` | ≥ 12 karakter | Dipakai sekali saat seed; **kosongkan setelahnya** |
+
+## Database (F-02)
+
+1. Buat database dan user (lihat `backend/README.md` bagian Database). Server MySQL/MariaDB sebaiknya memakai `default-time-zone = '+00:00'` (aplikasi tetap memaksa UTC per koneksi, D-20).
+2. Isi `.env`, lalu jalankan migrasi dan seed:
+
+```bash
+alembic upgrade head
+python -m app.db.seed            # aman diulang; tidak menimpa data yang sudah ada
+```
+
+3. Kosongkan `SEED_ADMIN_PASSWORD` di `.env` setelah seed berhasil.
+4. Ganti koordinat sekolah dan jam absen sementara lewat halaman Pengaturan (F-07, D-21).
 
 ## Menjalankan (sementara)
 
@@ -29,4 +46,5 @@ curl http://localhost:8000/api/health    # harus {"status":"ok",...}
 
 ## Cek setelah pindah server (SB9-NF-16)
 1. `GET /api/health` → 200.
-2. (Langkah lain ditambahkan di F-20: pulihkan database, salin model ONNX dan cek hash, cek HTTPS.)
+2. `alembic current` menunjukkan versi `(head)` yang sama dengan server lama.
+3. (Langkah lain ditambahkan di F-20: pulihkan database, salin model ONNX dan cek hash, cek HTTPS.)

@@ -12,6 +12,36 @@ pip install -e ".[dev]"
 cp .env.example .env            # lalu isi nilainya
 ```
 
+## Database
+
+Butuh **MySQL 8 atau MariaDB 10.6+** dengan dua database: satu untuk aplikasi (mis. `sb9`) dan satu untuk tes yang namanya **berakhiran `_test`** (mis. `sb9_test`; tes menghapus semua tabelnya).
+
+```sql
+CREATE DATABASE sb9 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE sb9_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sb9'@'127.0.0.1' IDENTIFIED BY '<password>';
+GRANT ALL PRIVILEGES ON sb9.* TO 'sb9'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON sb9_test.* TO 'sb9'@'127.0.0.1';
+```
+
+Isi `DATABASE_URL`, `TEST_DATABASE_URL`, dan `SEED_ADMIN_*` di `.env`, lalu:
+
+```bash
+alembic upgrade head        # buat/naikkan tabel
+python -m app.db.seed       # pengaturan sekolah + akun admin pertama (aman diulang)
+```
+
+Struktur tabel: [`docs/backend/database.md`](../docs/backend/database.md).
+
+**Tanpa MySQL terpasang (Windows):** unduh MariaDB 10.11 versi zip dari mariadb.org, ekstrak ke folder di luar repo, lalu:
+
+```bash
+bin/mariadb-install-db.exe --datadir=<folder-data> --port=3307 --password=<root-password>
+bin/mariadbd.exe --defaults-file=<folder-data>/my.ini --console
+```
+
+Tambahkan `bind-address=127.0.0.1` dan `default-time-zone=+00:00` di bagian `[mysqld]` pada `my.ini`.
+
 ## Menjalankan
 
 ```bash
@@ -24,6 +54,6 @@ uvicorn app.main:app --reload --port 8000
 ## Tes dan linter
 
 ```bash
-pytest --cov                    # target cakupan ≥ 70% (SB9-NF-17)
+pytest --cov                    # target cakupan ≥ 70% (SB9-NF-17); tes database butuh TEST_DATABASE_URL
 ruff check . && ruff format --check .
 ```

@@ -23,3 +23,19 @@ def test_cors_origins_parsed_as_list(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173,https://absen.example.sch.id")
     settings = Settings(_env_file=None)
     assert settings.cors_origins == ["http://localhost:5173", "https://absen.example.sch.id"]
+
+
+def test_test_database_and_seed_settings_optional(monkeypatch):
+    # F-02: URL database uji dan akun admin awal dibaca dari .env, boleh kosong.
+    for name in (
+        "TEST_DATABASE_URL",
+        "SEED_ADMIN_USERNAME",
+        "SEED_ADMIN_PASSWORD",
+        "SEED_ADMIN_FULL_NAME",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.test_database_url is None
+    assert settings.seed_admin_username == "admin"
+    assert settings.seed_admin_full_name == "Admin TU"
+    assert settings.seed_admin_password is None

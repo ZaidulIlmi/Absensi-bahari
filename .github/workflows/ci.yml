@@ -25,6 +25,36 @@ jobs:
 
   backend:
     runs-on: ubuntu-22.04
+    # F-02: tes database di MySQL 8 dan MariaDB 10.11 (BUILD_PLAN: MySQL 8 / MariaDB 10.6+).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - db: mysql
+            image: mysql:8.0
+            health: "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          - db: mariadb
+            image: mariadb:10.11
+            health: "healthcheck.sh --connect --innodb_initialized"
+    name: backend (${{ matrix.db }})
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sb9_test
+          MYSQL_USER: sb9
+          MYSQL_PASSWORD: sb9
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="${{ matrix.health }}"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      TEST_DATABASE_URL: mysql+pymysql://sb9:sb9@127.0.0.1:3306/sb9_test
     defaults:
       run:
         working-directory: backend

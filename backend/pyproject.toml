@@ -8,6 +8,11 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "pymysql>=1.1",
+    "cryptography>=42",
+    "argon2-cffi>=23.1",
 ]
 
 [project.optional-dependencies]
@@ -27,6 +32,7 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 
 [tool.coverage.run]
@@ -43,3 +49,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# File migrasi dibuat otomatis oleh Alembic (gaya templat Alembic).
+"migrations/versions/*.py" = ["E501", "UP007", "UP035", "I001"]

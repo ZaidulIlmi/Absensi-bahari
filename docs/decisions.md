@@ -7,9 +7,10 @@ Setiap keputusan teknis atau penyimpangan dari C300/C200 dicatat di sini (AGENTS
 | D-01 … D-07 | 2026-12-09 | Sudah diputuskan (disalin dari BUILD_PLAN.md bagian D) |
 | D-08 | 2026-12-09 | Sudah diputuskan (F-00) |
 | D-09 | 2026-12-09 | **Perlu diputuskan**: hosting dan anggaran |
-| D-10 | 2026-12-09 | **Perlu diputuskan**: isi SB9-C-05 dan SB9-UI-01 |
-| D-11 | 2026-12-09 | Catatan: dokumen C200/C300 tidak ada di repo |
+| D-10 | 2026-12-09 | Sebagian terjawab: SB9-UI-01 jelas; SB9-C-05 masih **perlu diputuskan** |
+| D-11 | 2026-12-09 | Terjawab di F-02: dokumen ditemukan di folder Downloads |
 | D-12 … D-15 | 2026-12-09 | Sudah diputuskan (F-01) |
+| D-16 … D-26 | 2026-12-09 | Sudah diputuskan (F-02) |
 
 ---
 
@@ -74,11 +75,17 @@ Mengikuti tabel BUILD_PLAN.md bagian A (FastAPI, MySQL/MariaDB, React + Vite + T
 
 Setelah diputuskan: perbarui bagian ini, C300 3.7, dan `docs/backend/deployment.md`.
 
-## D-10 — SB9-C-05 dan SB9-UI-01 (PERLU DIPUTUSKAN)
-Isinya belum jelas di C200 (BUILD_PLAN bagian D). Ditandai "isi belum diketahui" di `docs/traceability.md`.
+## D-10 — SB9-C-05 dan SB9-UI-01
+Isinya belum jelas di C200 (BUILD_PLAN bagian D).
+
+**Pembaruan F-02 (setelah membaca C200):**
+- **SB9-UI-01** muncul di C200 hal. ±40: "Target sentuh tombol minimal 48x48 dp dan rasio kontras tinggi" — isinya sama dengan SDBM-UI-01 dan SB9-NF-14, sudah dipenuhi di F-01.
+- **SB9-C-05** hanya dirujuk (asal SB9-NF-05, bersama UU PDP No. 27/2022) tetapi **tidak pernah didefinisikan** di tabel batasan C200 (yang ada hanya SB9-C-01..04). Dugaan: batasan kepatuhan perlindungan data pribadi. **Perlu dikonfirmasi kelompok** lalu ditambahkan ke C200.
 
 ## D-11 — Dokumen C200 dan C300 tidak ada di repo
-Saat F-00, file `C200_Kelompok1` dan `Template_C300_Sederhana kelompok 1` tidak ada di folder proyek. Daftar kode di `docs/traceability.md` disusun dari BUILD_PLAN.md dan **harus dicocokkan dengan Tabel 1.1 C300**. Disarankan menaruh kedua dokumen (atau ringkasannya) di `docs/sumber/` agar bisa dirujuk saat F-02 (tabel database) dan F-03 dst. (daftar API dan Tabel 3.7 hak akses).
+Saat F-00, file `C200_Kelompok1` dan `Template_C300_Sederhana kelompok 1` tidak ada di folder proyek. Daftar kode di `docs/traceability.md` disusun dari BUILD_PLAN.md dan **harus dicocokkan dengan Tabel 1.1 C300**.
+
+**Pembaruan F-02:** kedua dokumen ditemukan di folder Downloads pengguna (`_C200_Kelompok1.pdf`, 67 hal.; `Template_C300_Sederhana kelompok 1.pdf`, 50 hal.) dan dipakai sebagai acuan F-02 (C300 3.2, Tabel 3.7; C200 Tabel 2.11–2.13). Belum disalin ke repo. Disarankan menyalinnya ke `docs/sumber/` agar semua anggota dan CI merujuk versi yang sama.
 
 ---
 
@@ -100,5 +107,62 @@ File logo sekolah belum diberikan. `Logo` memuat `src/assets/logo-sd-bahari.png`
 ## D-14 — Menu per peran disusun dari BUILD_PLAN (F-01)
 Tabel 3.7 C300 (hak akses) tidak ada di repo (D-11). Menu disusun dari tabel peran BUILD_PLAN bagian A: Admin TU (Dashboard, Data Master, Kartu QR, Laporan, Log Audit, Pengaturan), Kepala Sekolah (Dashboard, Laporan, Log Audit), Guru (Beranda, Absen Masuk, Pindai Kartu, Rekam Wajah). Menu hanya menyembunyikan halaman; hak akses tetap dicek server. **Cocokkan dengan Tabel 3.7 di F-03.**
 
+**Pembaruan F-02 (Tabel 3.7 C300 sudah dibaca):** perbedaan yang harus disesuaikan di F-03:
+- Kepala Sekolah boleh **melihat** (R) daftar guru, kelas, siswa, dan pengaturan sekolah → perlu menu Data Master dan Pengaturan mode baca saja.
+- Guru boleh melihat daftar kelas wali, siswa di kelasnya, profil sendiri, riwayat kehadiran pribadi, dan rekap kelas wali.
+- Admin TU boleh melihat kehadiran guru dan mengoreksi status izin/sakit siswa (R, U).
+- Tabel 3.7 masih menulis "absensi masuk/pulang" untuk guru → tetap **masuk saja** (D-01); C300 perlu diperbarui.
+
 ## D-15 — Halaman pratinjau sementara di `/` (F-01)
 Sampai S01 (F-03) ada, `/` menampilkan pratinjau tema dan komponen beserta pemilih peran, agar tema bisa dicek di kedua mode dan tangkapan layar bisa dibuat. Dihapus/diganti di F-03.
+
+---
+
+## Keputusan F-02 (database)
+
+Acuan: C300 3.2 (hal. 18–21). Jika C300 dan C200 berbeda, C200 dan BUILD_PLAN bagian D yang diikuti (AGENTS.md).
+
+### D-16 — Nilai bawaan `school_settings` mengikuti C200
+| Kolom | C300 | Dipakai | Alasan |
+|---|---|---|---|
+| `radius_m` | 200 | **100** | C200 SB9-F-01/SB9-C-03: radius ≤ 100 m; BUILD_PLAN F-02 |
+| `face_threshold` | 0,78 | **0,60** | C200 SB9-F-02: cosine ≥ 0,60; BUILD_PLAN F-02 |
+
+Catatan: 0,78 lebih ketat dan tetap memenuhi "≥ 0,60". Mitra boleh menaikkannya lewat Pengaturan (F-07) setelah evaluasi model di F-08. **C300 3.2 perlu diperbarui.**
+
+### D-17 — FK wajib diberi NOT NULL walau C300 tidak menulisnya
+C300 hanya menulis "FK ke …" tanpa NOT NULL untuk beberapa kolom. Kolom berikut dikunci NOT NULL karena datanya tidak bermakna tanpa induk dan kamus data C200 (Tabel 2.12–2.13) menandainya *Mandatory*: `teacher_face_samples.teacher_id`, `student_sessions.classroom_id`, `student_sessions.opened_by_teacher_id` (hanya guru yang membuka sesi, Tabel 3.7), `student_attendances.session_id`, `student_attendances.student_id`, `teacher_attendances.teacher_id`, `teacher_nonces.teacher_id`.
+Tetap boleh NULL: `students.classroom_id` (siswa lulus/pindah), `student_attendances.scanned_by_teacher_id` (C300: NULL; status `auto`), `audit_logs.actor_user_id` (login gagal tanpa akun).
+
+### D-18 — `teacher_profiles.nip` UNIQUE
+C300 hanya menulis NOT NULL; C200 SB9-F-09 dan BUILD_PLAN F-05 mensyaratkan NIP unik.
+
+### D-19 — FLOAT disimpan DOUBLE
+FLOAT di MySQL/MariaDB hanya presisi tunggal (±7 digit), sehingga bujur 112.783415 bisa bergeser ±1 m dan ambang 0,60 tersimpan 0,6000000238. Semua kolom FLOAT C300 disimpan sebagai DOUBLE (presisi ganda). Nama dan arti kolom tidak berubah.
+
+### D-20 — DATETIME disimpan UTC
+Semua DATETIME (`created_at`, `check_in_at`, `captured_at`, `scanned_at`, dll.) disimpan dalam UTC; koneksi aplikasi dan migrasi memakai `time_zone = '+00:00'`. Kolom `date` dan jam `HH:MM` di `school_settings` memakai waktu sekolah (`school_settings.timezone`). Alasan: server VPS bisa berzona apa pun dan pindah server (SB9-NF-16) tidak boleh menggeser data. Konversi ke WIB dilakukan di API/tampilan.
+
+### D-21 — Nilai awal koordinat dan jam absen SEMENTARA
+Kolom `latitude`, `longitude`, dan jam di `school_settings` wajib terisi, tetapi C200/C300 tidak memberi nilai resmi. Seed memakai (disetujui pengguna 2026-12-09):
+- koordinat −7.218542, 112.783415 (contoh lokasi di kamus data C200 Tabel 2.12),
+- jam absen guru 06:00–09:00, terlambat setelah 07:00 untuk guru dan siswa (C200: "KBM dimulai 07.00 WIB").
+
+**Wajib diganti** lewat halaman Pengaturan (F-07) dengan titik sekolah sebenarnya sebelum uji coba dengan mitra.
+
+### D-22 — Collation biner untuk kode dan token; nilai kode mengikuti C300
+`utf8mb4_unicode_ci` tidak membedakan huruf besar/kecil, sehingga CHECK `role IN ('admin', …)` meloloskan 'Admin' dan token 'AbC' dianggap sama dengan 'abc' (ditemukan tes). Kolom kode (`role`, `status`, `method`, `source`, `unscanned_default_status`) dan token (`qr_token`, `client_event_id`, `nonce`) memakai `utf8mb4_bin`. `username` tetap tidak peka huruf (agar 'Admin' dan 'admin' tidak bisa jadi dua akun).
+Kamus data C200 memakai contoh nilai lain (`Hadir`, `face_recognition`, `web_byod`, `qr_code`); yang dipakai adalah nilai CHECK di C300 (`hadir`, `face`, `online`/`offline`, `qr`). **C200 Tabel 2.12–2.13 perlu diselaraskan.**
+
+### D-23 — 11 tabel, bukan 12
+BUILD_PLAN menulis "12 tabel C300", tetapi C300 3.2 hanya berisi 11: users, teacher_profiles, teacher_face_samples, classrooms, students, student_sessions, student_attendances, teacher_attendances, teacher_nonces, audit_logs, school_settings. Yang dibangun 11. Bila F-03 butuh tabel percobaan login atau token, tabel itu ditambahkan lewat migrasi baru dan dicatat di sini.
+
+### D-24 — `argon2-cffi` langsung, bukan passlib
+BUILD_PLAN menulis "argon2 (passlib)". passlib tidak lagi dirawat dan bermasalah di Python baru; `argon2-cffi` adalah pustaka yang dipakai passlib di belakangnya. Hasilnya tetap hash argon2id standar (`$argon2id$…`).
+
+### D-25 — Aturan hapus data
+Bawaan RESTRICT: user yang punya profil guru atau log audit, guru yang menjadi wali kelas atau punya riwayat, kelas yang masih punya siswa/sesi tidak bisa dihapus di database (sesuai BUILD_PLAN F-05/F-06: "hapus ditolak jika …"; nonaktifkan dengan `is_active`). CASCADE hanya untuk data turunan murni: `teacher_face_samples` dan `teacher_nonces`. Aturan bisnis lengkap tetap dicek di API (F-05, F-06).
+
+### D-26 — Database pengembangan lokal dan CI
+- Lokal (komputer pengembang): **MariaDB 10.11.20 portabel** di `C:\Users\<user>\sb9-dev\mariadb`, data di `...\sb9-dev\data`, port **3307**, hanya `127.0.0.1`, zona waktu `+00:00`. Di luar repo; XAMPP (MariaDB 10.4) tidak disentuh. Password ada di `...\sb9-dev\credentials.txt` dan `backend/.env` (keduanya tidak di-commit). Dipilih pengguna 2026-12-09.
+- CI: tes backend berjalan di **MySQL 8.0** dan **MariaDB 10.11** (GitHub Actions service container).

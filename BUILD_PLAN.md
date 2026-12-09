@@ -105,7 +105,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - Dok: `docs/frontend/design-system.md` (palet, tipografi, komponen, contoh tangkapan layar terang dan gelap).
   - Spesifikasi: SB9-NF-14, SB9-NF-15, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05
 
-- [ ] **F-02 Database dan migrasi** (BE)
+- [x] **F-02 Database dan migrasi** (BE) (2026-12-09; 11 tabel sesuai C300 — D-23; koordinat/jam sementara — D-21)
   - Tes dulu: migrasi naik/turun; constraint UNIQUE/CHECK/FK sesuai C300 ditolak bila dilanggar.
   - BE: 12 tabel C300 3.2; `school_settings` satu baris (`radius_m = 100`, `face_threshold = 0,60`, `liveness_threshold = 0,50`, `timezone = Asia/Jakarta`); seed satu akun admin.
   - Dok: `docs/backend/database.md`.
@@ -220,7 +220,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 | Jenis | Jumlah | Fitur |
 |---|---|---|
-| Tabel database | 12 | F-02 |
+| Tabel database | 11 (C300 3.2; semula ditulis 12, lihat `docs/decisions.md` D-23) | F-02 |
 | Endpoint API | 46 (API-01..46) + `/api/health` | F-00..F-16 |
 | Layar | 8 (S01..S08) + rekam wajah, log audit, pengaturan | F-01..F-16 |
 | Model ML | deteksi wajah, liveness, embedding (ONNX, server + browser) | F-08, F-11 |

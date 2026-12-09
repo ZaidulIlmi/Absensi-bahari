@@ -1,0 +1,211 @@
+# Database
+
+- Mesin: **MySQL 8 / MariaDB 10.6+**, InnoDB, `utf8mb4` / `utf8mb4_unicode_ci`.
+- Model: `backend/app/db/models.py`. Migrasi: `backend/migrations/versions/`.
+- Sumber struktur: **C300 3.2** (Template_C300_Sederhana kelompok 1, hal. 18–21). Penyimpangan: `docs/decisions.md` D-16..D-25.
+- Tes: `backend/tests/test_schema_c300.py` (model = C300), `test_migrations.py` (naik/turun, model = database), `test_constraints.py` (constraint ditegakkan), `test_seed.py`.
+
+## Migrasi
+
+| File | Revisi | Isi | Fitur |
+|---|---|---|---|
+| `0001_skema_awal_c300.py` | `0001` | 11 tabel C300 + constraint + indeks | F-02 |
+
+```bash
+cd backend
+alembic upgrade head          # naikkan ke versi terbaru
+alembic downgrade -1          # turunkan satu versi
+alembic current               # versi yang terpasang
+alembic upgrade head --sql    # lihat SQL tanpa menjalankan
+python -m app.db.seed         # isi awal: school_settings + akun admin (aman diulang)
+```
+
+Membuat migrasi baru: ubah `models.py` → `alembic revision --autogenerate -m "<ringkasan>"` → **tinjau file hasilnya** → tambah tes → jalankan `pytest`.
+
+## Aturan umum
+
+| Aturan | Keterangan | Keputusan |
+|---|---|---|
+| Waktu | Semua `DATETIME` disimpan **UTC** (koneksi `SET time_zone = '+00:00'`). Kolom `DATE` (`date`) dan jam `HH:MM` di `school_settings` memakai **waktu sekolah** (`school_settings.timezone`, bawaan `Asia/Jakarta`). | D-20 |
+| FLOAT | Kolom FLOAT C300 disimpan **DOUBLE** (presisi ganda) agar koordinat GPS tetap teliti. | D-19 |
+| Kode & token | Kolom kode (`role`, `status`, `method`, `source`, `unscanned_default_status`) dan token (`qr_token`, `client_event_id`, `nonce`) memakai collation **`utf8mb4_bin`** (peka huruf besar/kecil). | D-22 |
+| Hapus data | Bawaan **RESTRICT**: data induk yang masih dipakai tidak bisa dihapus. **CASCADE** hanya untuk `teacher_face_samples` dan `teacher_nonces` (ikut terhapus bersama guru). | D-25 |
+| Nama constraint | `pk_<tabel>`, `uq_<tabel>_<kolom>`, `fk_<tabel>_<kolom>_<tabel induk>`, `ck_<tabel>_<nama>`, `ix_<tabel>_<kolom>`. | — |
+| Batas C200 | Radius, ambang wajah, dan liveness disimpan di `school_settings` (bukan di kode), AGENTS.md 6.2. | — |
+
+## Relasi
+
+```
+users 1──1 teacher_profiles 1──* teacher_face_samples
+  │              │  1──* teacher_nonces
+  │              │  1──* teacher_attendances
+  │              │  1──* classrooms (wali kelas)          classrooms 1──* students
+  │              │  1──* student_sessions (pembuka sesi)  classrooms 1──* student_sessions
+  │              └─ 1──* student_attendances (pemindai)   student_sessions 1──* student_attendances
+  └─ 1──* audit_logs (pelaku)                             students 1──* student_attendances
+school_settings (satu baris, id = 1)
+```
+
+## Tabel
+
+Kolom "Constraint" memakai: PK, NN = NOT NULL, UQ = UNIQUE, FK, CK = CHECK, DF = nilai bawaan.
+
+### users — SB9-D-01, SB9-F-09, SB9-C-01
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK, auto increment | SB9-D-01 |
+| username | VARCHAR(80) | NN, UQ `uq_users_username` | SB9-F-09 |
+| password_hash | VARCHAR(255) | NN (argon2id) | SB9-F-06 |
+| full_name | VARCHAR(120) | NN | SB9-D-01 |
+| role | VARCHAR(20) bin | NN, CK `ck_users_role`: `admin`, `guru`, `kepsek` | SB9-C-01 |
+| is_active | BOOLEAN | NN, DF 1 | SB9-F-06 |
+| created_at | DATETIME | NN, DF CURRENT_TIMESTAMP | SB9-D-01 |
+
+### teacher_profiles — SB9-F-09
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| user_id | INT | NN, UQ, FK → users.id (RESTRICT) | SB9-F-09 |
+| nip | VARCHAR(40) | NN, **UQ** (C200, D-18) | SB9-F-09 |
+| face_enrolled | BOOLEAN | NN, DF 0 | SB9-F-09 |
+| face_enrolled_at | DATETIME | NULL | SB9-F-09 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### teacher_face_samples — SB9-NF-05, SB9-D-07
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| teacher_id | INT | NN (D-17), FK → teacher_profiles.id (**CASCADE**) | SB9-F-09 |
+| embedding | TEXT | NN; vektor wajah terenkripsi AES-256, tanpa foto mentah | SB9-NF-05, SB9-D-07 |
+| created_at | DATETIME | NN, DF | SB9-F-09 |
+
+### classrooms — SB9-D-04
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| name | VARCHAR(80) | NN, UQ | SB9-D-04 |
+| grade | VARCHAR(20) | NN | SB9-D-04 |
+| homeroom_teacher_id | INT | NN, FK → teacher_profiles.id (RESTRICT) | SB9-F-06 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### students — SB9-D-01, SB9-F-03, SB9-F-04
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| nis | VARCHAR(40) | NN, UQ | SB9-D-01 |
+| full_name | VARCHAR(120) | NN | SB9-D-01 |
+| classroom_id | INT | NULL, FK → classrooms.id (RESTRICT) | SB9-F-06 |
+| qr_token | VARCHAR(80) bin | NN, UQ; isi kode QR kartu | SB9-F-03, SB9-F-04 |
+| is_active | BOOLEAN | NN, DF 1 | SB9-D-05 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### student_sessions — SB9-F-03
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| classroom_id | INT | NN (D-17), FK → classrooms.id; UQ bersama `date` | SB9-F-03 |
+| date | DATE | NN; tanggal sekolah; indeks `ix_student_sessions_date` | SB9-D-05 |
+| status | VARCHAR(20) bin | NN, CK: `open`, `closed` | SB9-F-03 |
+| opened_by_teacher_id | INT | NN (D-17), FK → teacher_profiles.id | SB9-C-02 |
+| opened_at | DATETIME | NN | SB9-F-03 |
+| closed_at | DATETIME | NULL | SB9-F-03 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### student_attendances — SB9-F-03, SB9-D-08, SB9-NF-11
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-NF-11 |
+| session_id | INT | NN (D-17), FK → student_sessions.id; UQ bersama `student_id` | SB9-F-03 |
+| student_id | INT | NN (D-17), FK → students.id | SB9-D-01 |
+| status | VARCHAR(20) bin | NN, CK: `hadir`, `terlambat`, `sakit`, `izin`, `alpa` | SB9-D-08 |
+| method | VARCHAR(20) bin | NN, CK: `qr`, `manual`, `auto` | SB9-C-02, SB9-F-03 |
+| scanned_at | DATETIME | NULL | SB9-F-03 |
+| scanned_by_teacher_id | INT | NULL, FK → teacher_profiles.id | SB9-D-01, SB9-NF-07 |
+| client_event_id | VARCHAR(80) bin | NN, UQ; id kejadian dari perangkat (cegah data ganda saat sinkron) | SB9-F-03 |
+| device_info | VARCHAR(255) | NULL | SB9-NF-07 |
+| note | VARCHAR(255) | NULL | SB9-D-01 |
+| synced_at | DATETIME | NULL; waktu diterima server | SB9-F-03 |
+| synced_late | BOOLEAN | NN, DF 0 | SB9-F-03 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### teacher_attendances — SB9-F-01, SB9-F-02, SB9-F-07, SB9-D-08 (hanya absen masuk)
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-NF-11 |
+| teacher_id | INT | NN (D-17), FK → teacher_profiles.id; UQ bersama `date` (satu absen per hari) | SB9-D-01 |
+| date | DATE | NN; tanggal sekolah; indeks `ix_teacher_attendances_date` | SB9-D-05 |
+| check_in_at | DATETIME | NN | SB9-D-01 |
+| captured_at | DATETIME | NULL; waktu foto diambil di perangkat | SB9-F-02 |
+| latitude, longitude | DOUBLE | NULL | SB9-F-01 |
+| accuracy_m | DOUBLE | NULL; akurasi GPS (m) | SB9-F-01 |
+| distance_m | DOUBLE | NULL; jarak ke sekolah (m) | SB9-C-03, SB9-F-01 |
+| status | VARCHAR(20) bin | NN, CK: `hadir`, `terlambat` | SB9-C-03, SB9-D-08 |
+| liveness_score | DOUBLE | NULL | SB9-F-07 |
+| method | VARCHAR(20) bin | NN, CK: hanya `face` | SB9-F-02 |
+| source | VARCHAR(20) bin | NN, CK: `online`, `offline` | SB9-F-03 |
+| client_event_id | VARCHAR(80) bin | NN, UQ | SB9-F-03 |
+| device_info | VARCHAR(255) | NULL | SB9-NF-07 |
+| note | VARCHAR(255) | NULL | SB9-D-01 |
+| synced_at | DATETIME | NULL | SB9-F-03 |
+| synced_late | BOOLEAN | NN, DF 0 | SB9-F-03 |
+| created_at | DATETIME | NN, DF | SB9-D-01 |
+
+### teacher_nonces — SB9-F-07
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-D-01 |
+| teacher_id | INT | NN (D-17), FK → teacher_profiles.id (**CASCADE**) | SB9-F-07 |
+| date | DATE | NN | SB9-F-07 |
+| nonce | VARCHAR(120) bin | NN, UQ | SB9-F-07 |
+| used_at | DATETIME | NULL; terisi saat nonce dipakai | SB9-F-07 |
+| created_at | DATETIME | NN, DF | SB9-F-07 |
+
+### audit_logs — SB9-NF-07
+| Kolom | Tipe | Constraint | Kode |
+|---|---|---|---|
+| id | INT | PK | SB9-NF-07 |
+| actor_user_id | INT | NULL (login gagal tanpa akun), FK → users.id (RESTRICT) | SB9-NF-07 |
+| action | VARCHAR(80) | NN | SB9-NF-07 |
+| detail | TEXT | NULL (JSON) | SB9-NF-07 |
+| created_at | DATETIME | NN, DF; indeks `ix_audit_logs_created_at` | SB9-NF-07 |
+
+Larangan ubah/hapus log lewat aplikasi dibangun di F-04.
+
+### school_settings — SB9-F-01, SB9-F-02, SB9-F-07, SB9-D-08
+| Kolom | Tipe | Constraint / bawaan | Kode |
+|---|---|---|---|
+| id | INT | PK, CK `ck_school_settings_single_row`: id = 1 (satu baris) | SB9-F-06 |
+| school_name | VARCHAR(160) | NN | SB9-D-01 |
+| latitude, longitude | DOUBLE | NN; titik sekolah | SB9-C-03, SB9-F-01 |
+| radius_m | INT | NN, DF **100** (C200; C300 menulis 200, D-16) | SB9-C-03, SB9-F-01 |
+| max_accuracy_m | INT | NN, DF 100 | SB9-F-01 |
+| teacher_checkin_start | VARCHAR(5) | NN, `HH:MM` | SB9-D-08 |
+| teacher_checkin_end | VARCHAR(5) | NN | SB9-D-08 |
+| teacher_late_after | VARCHAR(5) | NN | SB9-D-08 |
+| student_late_after | VARCHAR(5) | NN | SB9-D-08 |
+| face_threshold | DOUBLE | NN, DF **0,60** (C200; C300 menulis 0,78, D-16) | SB9-F-02 |
+| liveness_threshold | DOUBLE | NN, DF 0,50 | SB9-F-07 |
+| unscanned_default_status | VARCHAR(20) bin | NN, DF `alpa` | SB9-D-08 |
+| max_sync_age_hours | INT | NN, DF 24 | SB9-F-03 |
+| timezone | VARCHAR(60) | NN, DF `Asia/Jakarta` | SB9-D-05 |
+| updated_at | DATETIME | NN, DF CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP | SB9-F-06 |
+
+Validasi rentang nilai (radius ≤ 100 m, ambang wajah ≥ 0,60, liveness ≥ 0,50, format jam) dilakukan di API-21 (F-07).
+
+## Seed (`python -m app.db.seed`)
+
+| Data | Isi | Sumber |
+|---|---|---|
+| `school_settings` id = 1 | nama sekolah; **koordinat SEMENTARA** −7.218542, 112.783415 (contoh kamus data C200); jam absen guru 06:00–09:00; terlambat setelah 07:00 (guru dan siswa); radius/ambang dari nilai bawaan kolom | D-21 |
+| Akun admin | `SEED_ADMIN_USERNAME` / `SEED_ADMIN_FULL_NAME` / `SEED_ADMIN_PASSWORD` (≥ 12 karakter) dari `.env`, peran `admin`, hash argon2id | SB9-F-06 |
+| `audit_logs` | `seed_settings_created`, `seed_admin_created` | SB9-NF-07 |
+
+Seed tidak menimpa data yang sudah ada (pengaturan yang sudah diubah dan password admin yang sudah ada tetap).
+
+## Kapasitas (SB9-NF-11)
+
+C200 SB9-D-04: ±183–195 presensi/hari × ±220 hari ≈ 42.900 baris/tahun (target ≥ 100.000/tahun). Indeks tanggal di `teacher_attendances` dan `student_sessions` serta indeks `created_at` di `audit_logs` disiapkan untuk rekap harian dan filter log. Uji 100.000 baris dilakukan di F-18; indeks peringkat (`date, check_in_at` dan `session_id, scanned_at`) ditambahkan di F-16.
+
+## Database pengembangan lokal
+
+Lihat `backend/README.md` bagian "Database". Di komputer pengembang saat ini dipakai MariaDB 10.11 portabel di `127.0.0.1:3307` (di luar repo, D-26).
