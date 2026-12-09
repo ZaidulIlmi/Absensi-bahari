@@ -1,6 +1,75 @@
-@import 'tailwindcss';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-/* SDBM-UI-01: huruf dasar minimal 16 px. Token warna terang/gelap ditambahkan di F-01. */
-html {
-  font-size: 16px;
+/*
+ * Token warna (AGENTS.md bagian 5). Nilai harus sama dengan src/theme/tokens.ts (dicek tokens.test.ts).
+ * Urutan: mode terang bawaan → ikut perangkat bila gelap dan belum memilih manual → pilihan manual gelap.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+    --color-primary: #1B5FAA;
+    --color-on-primary: #FFFFFF;
+    --color-primary-soft: #E3EEFA;
+    --color-accent: #C2255C;
+    --color-accent-soft: #FCE4EC;
+    --color-background: #FFFFFF;
+    --color-surface: #F3F8FD;
+    --color-text: #0F2540;
+    --color-text-muted: #4A5D75;
+    --color-success: #1E7A3A;
+    --color-warning: #8A5200;
+    --color-danger: #C62828;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --color-primary: #5AA9F0;
+      --color-on-primary: #0B1A2E;
+      --color-primary-soft: #12263F;
+      --color-accent: #F48FB1;
+      --color-accent-soft: #3A1F2E;
+      --color-background: #0B1A2E;
+      --color-surface: #12263F;
+      --color-text: #EAF2FB;
+      --color-text-muted: #A9BBD0;
+      --color-success: #57C27A;
+      --color-warning: #F2B84B;
+      --color-danger: #EF6B6B;
+    }
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-primary: #5AA9F0;
+    --color-on-primary: #0B1A2E;
+    --color-primary-soft: #12263F;
+    --color-accent: #F48FB1;
+    --color-accent-soft: #3A1F2E;
+    --color-background: #0B1A2E;
+    --color-surface: #12263F;
+    --color-text: #EAF2FB;
+    --color-text-muted: #A9BBD0;
+    --color-success: #57C27A;
+    --color-warning: #F2B84B;
+    --color-danger: #EF6B6B;
+  }
+
+  /* SDBM-UI-01: huruf dasar 16 px. */
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    @apply bg-background text-base text-text antialiased;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  /* Penanda fokus keyboard yang jelas di kedua mode. */
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }

@@ -99,7 +99,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - Cek kemampuan hosting (lihat catatan risiko di bagian A).
   - Spesifikasi: SB9-NF-16, SB9-NF-17
 
-- [ ] **F-01 Tema dan kerangka tampilan** (FE)
+- [x] **F-01 Tema dan kerangka tampilan** (FE) (2026-12-09; logo asli belum ada, sementara pengganti — D-13)
   - Tes dulu: token warna terang/gelap ada dan dipakai; tombol ganti tema bekerja dan tersimpan; kontras semua pasangan token ≥ 4,5:1 (tes otomatis); huruf dasar ≥ 16 px.
   - FE: token warna biru–pink–putih dan mode gelap sesuai `AGENTS.md` bagian 5, logo sekolah di header, tata letak responsif, navigasi per peran, komponen pesan status (hijau/kuning/merah + ikon), tabel berhalaman 25 baris.
   - Dok: `docs/frontend/design-system.md` (palet, tipografi, komponen, contoh tangkapan layar terang dan gelap).

@@ -39,10 +39,10 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 | SB9-NF-11 | ≥ 100.000 presensi/tahun tanpa melambat | F-02, F-16, F-18 | | | | | — |
 | SB9-NF-12 | Pengguna baru selesai ≤ 3 menit | F-21 | | | | | — |
 | SB9-NF-13 | SUS ≥ 75 dari ≥ 10 responden | F-21 | | | | | — |
-| SB9-NF-14 | Kontras ≥ 4,5:1 | F-01, F-19 | | | | | — |
-| SB9-NF-15 | Chrome, Safari, Firefox; Android 9+, iOS 14+ | F-01, F-19 | | `playwright.config.ts` (Chromium) | | `frontend/e2e/smoke.spec.ts` | Sebagian (F-00: Chromium saja) |
+| SB9-NF-14 | Kontras ≥ 4,5:1 | F-01, F-19 | | `src/theme/tokens.ts`, `contrast.ts`, `index.css`, `ThemeProvider.tsx` | | `src/theme/contrast.test.ts`, `tokens.test.ts`, `ThemeProvider.test.tsx`, `src/test/no-hardcoded-colors.test.ts`, `e2e/theme.spec.ts` | Lulus (F-01: 40/40 pasangan ≥ 4,5:1, terendah 4,70:1) |
+| SB9-NF-15 | Chrome, Safari, Firefox; Android 9+, iOS 14+ | F-01, F-19 | | `vite.config.ts` (target Safari 14), `browserslist`, Tailwind v3.4 (D-12), `playwright.config.ts` | | `e2e/smoke.spec.ts`, `e2e/theme.spec.ts` | Sebagian (F-01: target build iOS 14; diuji di Chromium saja, browser lain di F-19) |
 | SB9-NF-16 | VPS Ubuntu 22.04, pindah server ≤ 4 jam | F-00, F-20 | `app/core/config.py` (.env), `app/api/health.py` | `.env.example` | `models_dir()` + `SB9_ML_MODELS_DIR` | `backend/tests/test_config.py`, `test_health.py`, `ml/tests/test_package.py` | Sebagian (F-00; hosting belum diputuskan, D-09) |
-| SB9-NF-17 | Cakupan tes otomatis ≥ 70% | F-00 (semua fitur) | pytest-cov `fail_under=70` | Vitest `thresholds 70` | pytest-cov `fail_under=70` | CI `.github/workflows/ci.yml` | Lulus (F-00: BE 100%, FE 100%, ML 100%) |
+| SB9-NF-17 | Cakupan tes otomatis ≥ 70% | F-00 (semua fitur) | pytest-cov `fail_under=70` | Vitest `thresholds 70` | pytest-cov `fail_under=70` | CI `.github/workflows/ci.yml` | Lulus (F-01: FE 96,5%; BE 100%, ML 100%) |
 
 ## Batasan (SB9-C)
 
@@ -71,9 +71,9 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 
 | Kode | Ringkasan | Fitur | BE | FE | ML | ID Tes | Hasil |
 |---|---|---|---|---|---|---|---|
-| SDBM-UI-01 | Huruf ≥ 16 px, tombol ≥ 48×48 px | F-01, F-19 | | `src/index.css` (16 px dasar) | | | Sebagian (F-00) |
+| SDBM-UI-01 | Huruf ≥ 16 px, tombol ≥ 48×48 px | F-01, F-19 | | `src/index.css`, `tailwind.config.ts` (tanpa text-xs/sm, `min-h-touch`), `Button.tsx`, `ThemeToggle.tsx`, `AppShell.tsx` | | `src/test/font-size.test.ts`, `e2e/theme.spec.ts` | Lulus (F-01, Chromium) |
 | SDBM-UI-02 | Maks. 3 langkah dari beranda sampai presensi tercatat | F-10, F-12 | | | | | — |
-| SDBM-UI-03 | Pesan status warna + ikon + teks Indonesia | F-01, F-10 | | | | | — |
+| SDBM-UI-03 | Pesan status warna + ikon + teks Indonesia | F-01, F-10 | | `src/components/StatusMessage.tsx`, `icons.tsx` | | `src/components/StatusMessage.test.tsx` | Sebagian (F-01: komponen; dipakai di S03 F-10) |
 | SDBM-UI-04 | Kotak kamera ≥ 60% layar + bingkai pemandu | F-09, F-12 | | | | | — |
-| SDBM-UI-05 | Responsif, maks. 25 baris/halaman, unduh ≤ 2 klik | F-01, F-14, F-16 | | | | | — |
+| SDBM-UI-05 | Responsif, maks. 25 baris/halaman, unduh ≤ 2 klik | F-01, F-14, F-16 | | `src/components/DataTable.tsx`, `src/layout/AppShell.tsx` | | `src/components/DataTable.test.tsx`, `src/layout/AppShell.test.tsx`, `e2e/theme.spec.ts` | Sebagian (F-01: responsif + 25 baris; unduh ≤ 2 klik di F-14) |
 | SB9-UI-01 | *(isi belum jelas, D-10)* | | | | | | — |

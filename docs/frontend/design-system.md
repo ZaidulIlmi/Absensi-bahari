@@ -1,0 +1,149 @@
+# Design System — Frontend
+
+Tema mengikuti logo SD Bahari Muhammadiyah 9: **biru laut** (utama), **pink** (aksen), **putih**. Ada **mode terang dan mode gelap** (AGENTS.md bagian 5). Dibangun di F-01.
+
+## 1. Warna (token)
+
+Semua warna adalah token. Kode warna hanya boleh ada di dua tempat, dan tes `tokens.test.ts` memastikan keduanya sama:
+- `src/theme/tokens.ts` (TypeScript, dipakai tes kontras)
+- `src/index.css` (variabel CSS `--color-<token>`)
+
+Tailwind hanya mengenal warna token (`tailwind.config.ts` mengganti seluruh palet, bukan menambah). Kelas seperti `bg-blue-500` tidak ada, dan tes `no-hardcoded-colors.test.ts` menolak kode hex, `rgb()`, warna arbitrer `bg-[#…]`, maupun nama palet bawaan di komponen.
+
+| Token | Terang | Gelap | Kelas contoh | Dipakai untuk |
+|---|---|---|---|---|
+| `primary` | `#1B5FAA` | `#5AA9F0` | `bg-primary`, `text-primary` | Header, menu aktif, tombol utama, tautan |
+| `on-primary` | `#FFFFFF` | `#0B1A2E` | `text-on-primary` | Teks di atas header/tombol utama |
+| `primary-soft` | `#E3EEFA` | `#12263F` | `bg-primary-soft` | Kartu terpilih, kepala tabel, garis tabel |
+| `accent` | `#C2255C` | `#F48FB1` | `text-accent` | Penanda, badge peringkat, garis fokus keyboard |
+| `accent-soft` | `#FCE4EC` | `#3A1F2E` | `bg-accent-soft` | Latar badge/chip pink |
+| `background` | `#FFFFFF` | `#0B1A2E` | `bg-background` | Latar halaman |
+| `surface` | `#F3F8FD` | `#12263F` | `bg-surface` | Kartu, panel, latar pesan status, baris tabel genap |
+| `text` | `#0F2540` | `#EAF2FB` | `text-text` | Teks utama |
+| `text-muted` | `#4A5D75` | `#A9BBD0` | `text-text-muted` | Keterangan |
+| `success` | `#1E7A3A` | `#57C27A` | `text-success` | Pesan berhasil |
+| `warning` | `#8A5200` | `#F2B84B` | `text-warning` | Tersimpan sementara / peringatan |
+| `danger` | `#C62828` | `#EF6B6B` | `text-danger` | Pesan gagal |
+
+Aturan:
+- **Pink tidak dipakai untuk pesan gagal**; gagal selalu `danger` (merah).
+- Pasangan warna baru wajib ditambahkan ke `CONTRAST_PAIRS` di `src/theme/tokens.ts` agar ikut dites.
+- Opacity modifier Tailwind (`bg-primary/50`) tidak bekerja dengan token variabel CSS; jangan dipakai.
+
+### Kontras (SB9-NF-14), hasil tes otomatis `contrast.test.ts`
+
+Rumus WCAG 2.x. Target ≥ 4,5 : 1 untuk semua pasangan.
+
+| Pasangan (teks di atas latar) | Terang | Gelap |
+|---|---|---|
+| `text` di atas `background` | 15,45 : 1 | 15,48 : 1 |
+| `text` di atas `surface` | 14,46 : 1 | 13,52 : 1 |
+| `text` di atas `primary-soft` | 13,15 : 1 | 13,52 : 1 |
+| `text` di atas `accent-soft` | 12,84 : 1 | 13,14 : 1 |
+| `text-muted` di atas `background` | 6,74 : 1 | 8,91 : 1 |
+| `text-muted` di atas `surface` | 6,31 : 1 | 7,79 : 1 |
+| `primary` di atas `background` | 6,43 : 1 | 6,97 : 1 |
+| `primary` di atas `surface` | 6,02 : 1 | 6,09 : 1 |
+| `primary` di atas `primary-soft` | 5,48 : 1 | 6,09 : 1 |
+| `primary` di atas `on-primary` | 6,43 : 1 | 6,97 : 1 |
+| `on-primary` di atas `primary` | 6,43 : 1 | 6,97 : 1 |
+| `accent` di atas `background` | 5,66 : 1 | 7,83 : 1 |
+| `accent` di atas `surface` | 5,29 : 1 | 6,85 : 1 |
+| `accent` di atas `accent-soft` | **4,70 : 1** (terendah) | 6,65 : 1 |
+| `success` di atas `background` | 5,38 : 1 | 7,83 : 1 |
+| `success` di atas `surface` | 5,04 : 1 | 6,84 : 1 |
+| `warning` di atas `background` | 6,39 : 1 | 9,77 : 1 |
+| `warning` di atas `surface` | 5,98 : 1 | 8,53 : 1 |
+| `danger` di atas `background` | 5,62 : 1 | 5,81 : 1 |
+| `danger` di atas `surface` | 5,26 : 1 | 5,08 : 1 |
+
+## 2. Mode gelap
+
+| Keadaan | Hasil |
+|---|---|
+| Belum pernah memilih | Ikut perangkat (`prefers-color-scheme`), dan ikut berubah bila pengaturan perangkat berubah |
+| Menekan tombol bulan/matahari di header | Ganti mode; pilihan disimpan di `localStorage` kunci `sb9-theme` |
+| `localStorage` diblokir (mode privat) | Tetap bisa ganti mode untuk sesi itu; tidak error (try/catch) |
+
+Cara kerja:
+- `src/index.css`: `:root` = terang; `@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) }` = gelap ikut perangkat; `:root[data-theme='dark']` = gelap pilihan manual.
+- `src/theme/ThemeProvider.tsx` selalu menulis `data-theme` di `<html>`; hook `useTheme()` memberi `theme`, `setTheme`, `toggleTheme`.
+- `public/theme-init.js` dimuat di `<head>` untuk memasang pilihan tersimpan sebelum React jalan (layar tidak berkedip). File terpisah, bukan skrip inline, agar lolos CSP (F-17).
+
+## 3. Tipografi
+
+- Huruf sistem: `system-ui, -apple-system, Segoe UI, Roboto, …` (tanpa unduhan font; cepat di HP).
+- **Ukuran dasar 16 px** (`html { font-size: 16px }`) — SDBM-UI-01.
+- Skala yang tersedia: `text-base` 16 px, `text-lg` 18 px, `text-xl` 20 px, `text-2xl` 24 px, `text-3xl` 30 px. **`text-xs` dan `text-sm` dihapus** dari konfigurasi; tes `font-size.test.ts` juga menolak ukuran arbitrer `text-[…]`.
+- Judul halaman `h1` = `text-2xl font-bold`; judul bagian `h2` = `text-xl font-bold`.
+
+## 4. Ukuran sentuh
+
+- Semua tombol, tautan menu, dan pilihan radio minimal **48×48 px** (`min-h-touch min-w-touch` = 3rem) — SDBM-UI-01. Dicek Playwright (`e2e/theme.spec.ts`).
+- Fokus keyboard: garis 3 px warna `accent` dengan jarak 2 px, terlihat di kedua mode.
+
+## 5. Komponen
+
+| Komponen | File | Kegunaan | Kode |
+|---|---|---|---|
+| `ThemeProvider`, `useTheme` | `src/theme/ThemeProvider.tsx` | Status tema | SB9-NF-14 |
+| `ThemeToggle` | `src/components/ThemeToggle.tsx` | Tombol ganti mode (ikon bulan/matahari, label "Ganti ke mode gelap/terang") | SB9-NF-14 |
+| `StatusMessage` | `src/components/StatusMessage.tsx` | Pesan berhasil/peringatan/gagal | SDBM-UI-03 |
+| `Button` | `src/components/Button.tsx` | Tombol `primary` (isi biru) dan `secondary` (garis biru) | SDBM-UI-01 |
+| `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
+| `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
+| `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden` | SDBM-UI-03 |
+| `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi | SDBM-UI-05 |
+
+### StatusMessage (SDBM-UI-03)
+
+```tsx
+<StatusMessage variant="success">Absen masuk tercatat pukul 06.45 WIB.</StatusMessage>
+<StatusMessage variant="warning">Tersimpan di HP, dikirim otomatis saat online.</StatusMessage>
+<StatusMessage variant="danger">Di luar radius sekolah.</StatusMessage>
+<StatusMessage variant="success" title="Berhasil">Data guru disimpan.</StatusMessage>
+```
+
+| Varian | Warna | Ikon | Role ARIA | Label pembaca layar |
+|---|---|---|---|---|
+| `success` | `success` (hijau) | lingkaran centang | `status` | "Berhasil:" |
+| `warning` | `warning` (kuning) | segitiga seru | `status` | "Perhatian:" |
+| `danger` | `danger` (merah) | lingkaran silang | `alert` | "Gagal:" |
+
+Bentuk: latar `surface`, garis 2 px dengan garis kiri 8 px berwarna varian. Jadi warna, ikon, dan teks selalu tampil bersama.
+
+### DataTable (SDBM-UI-05)
+
+```tsx
+<DataTable caption="Daftar siswa" columns={columns} rows={rows} rowKey={(r) => r.id} />
+```
+- `pageSize` bawaan 25; nilai di atas 25 dibatasi jadi 25 (`MAX_PAGE_SIZE`).
+- Teks Indonesia: "Menampilkan 1–25 dari 60", "Halaman 1 dari 3", tombol "Sebelumnya"/"Berikutnya", "Belum ada data".
+- Bila data berkurang (hapus/filter), halaman otomatis kembali ke halaman terakhir yang sah.
+- Di layar sempit tabel bisa digulir menyamping di dalam kotaknya sendiri (halaman tidak ikut melebar); teks halaman pindah ke baris sendiri di atas tombol.
+
+### Logo
+
+Simpan file di `src/assets/logo-sd-bahari.png`. `Logo` memuatnya otomatis lewat `import.meta.glob`; selama file belum ada tampil lingkaran putih bertuliskan "SD BM9" dengan label "Logo SD Bahari Muhammadiyah 9".
+
+## 6. Tata letak (responsif)
+
+| Lebar layar | Menu | Header |
+|---|---|---|
+| < 768 px (HP) | Tersembunyi; tombol ☰ "Buka menu" membuka daftar menu di bawah header; memilih menu menutupnya | Logo, nama sekolah (boleh terlipat), nama peran |
+| ≥ 768 px (komputer) | Menu samping 256 px selalu tampil | Ditambah "Sistem Kehadiran ·" sebelum nama peran |
+
+Tautan "Lewati ke isi" muncul saat menekan Tab pertama kali.
+
+## 7. Contoh tangkapan layar
+
+Dibuat dengan `npm run screenshots` (Playwright, `e2e/screenshots.spec.ts`).
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer 1280 px | ![terang komputer](img/f01-kerangka-terang-komputer.png) | ![gelap komputer](img/f01-kerangka-gelap-komputer.png) |
+| HP 390 px | ![terang HP](img/f01-kerangka-terang-hp.png) | ![gelap HP](img/f01-kerangka-gelap-hp.png) |
+
+## 8. Dukungan browser
+
+Target SB9-NF-15: Chrome, Firefox, Safari; Android 9+ dan **iOS 14+**. Karena itu dipakai **Tailwind CSS v3.4** (v4 butuh Safari 16.4+) dan `build.target` diturunkan ke Safari 14 (lihat `docs/decisions.md` D-12). Uji di perangkat sungguhan dilakukan di F-19.

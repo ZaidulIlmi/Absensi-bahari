@@ -9,6 +9,7 @@ Setiap keputusan teknis atau penyimpangan dari C300/C200 dicatat di sini (AGENTS
 | D-09 | 2026-12-09 | **Perlu diputuskan**: hosting dan anggaran |
 | D-10 | 2026-12-09 | **Perlu diputuskan**: isi SB9-C-05 dan SB9-UI-01 |
 | D-11 | 2026-12-09 | Catatan: dokumen C200/C300 tidak ada di repo |
+| D-12 … D-15 | 2026-12-09 | Sudah diputuskan (F-01) |
 
 ---
 
@@ -44,7 +45,7 @@ Mengikuti tabel BUILD_PLAN.md bagian A (FastAPI, MySQL/MariaDB, React + Vite + T
 3. **Prefix API `/api`**, dokumentasi interaktif FastAPI di `/api/docs` agar satu prefix bisa diteruskan Nginx.
 4. **`GET /api/health` tanpa login dan tanpa database**, supaya bisa dipakai monitor uptime (SB9-NF-09) dan cek cepat setelah pindah server (SB9-NF-16). Belum punya kode API C300; diberi label `API-00` di `docs/backend/api.md`.
 5. **Playwright hanya Chromium di F-00**; Firefox dan WebKit ditambahkan di F-19 (SB9-NF-15) agar CI awal cepat.
-6. **Tailwind CSS v4** (plugin `@tailwindcss/vite`); token warna ditulis di F-01.
+6. ~~**Tailwind CSS v4** (plugin `@tailwindcss/vite`)~~ — **diganti oleh D-12** (Tailwind v3.4).
 7. **Coverage minimum 70%** dipasang sebagai syarat gagal di ketiga bagian (`fail_under` pytest-cov, `thresholds` Vitest) sesuai SB9-NF-17.
 
 ---
@@ -78,3 +79,26 @@ Isinya belum jelas di C200 (BUILD_PLAN bagian D). Ditandai "isi belum diketahui"
 
 ## D-11 — Dokumen C200 dan C300 tidak ada di repo
 Saat F-00, file `C200_Kelompok1` dan `Template_C300_Sederhana kelompok 1` tidak ada di folder proyek. Daftar kode di `docs/traceability.md` disusun dari BUILD_PLAN.md dan **harus dicocokkan dengan Tabel 1.1 C300**. Disarankan menaruh kedua dokumen (atau ringkasannya) di `docs/sumber/` agar bisa dirujuk saat F-02 (tabel database) dan F-03 dst. (daftar API dan Tabel 3.7 hak akses).
+
+---
+
+## D-12 — Tailwind CSS v3.4 dan target build Safari 14 (F-01)
+
+**Masalah.** Tailwind v4 (dipasang di F-00) hanya mendukung Safari 16.4+, Chrome 111+, Firefox 128+. C200 SB9-NF-15 meminta **iOS 14+** dan Android 9+. Bawaan Vite juga menghasilkan kode untuk Safari 16+.
+
+**Keputusan.** C200 diikuti:
+- Tailwind diturunkan ke **v3.4** (lewat PostCSS + autoprefixer).
+- `vite.config.ts`: `build.target` dan `build.cssTarget` = `es2020, chrome87, edge88, firefox78, safari14, ios14`.
+- `package.json` `browserslist` disamakan.
+- CSS `light-dark()` tidak dipakai (butuh Safari 17.5); mode gelap memakai variabel CSS biasa.
+
+**Dampak.** Konfigurasi Tailwind memakai `tailwind.config.ts` (bukan `@theme` di CSS). Dukungan di perangkat sungguhan dibuktikan di F-19.
+
+## D-13 — Logo pengganti selama file logo belum ada (F-01)
+File logo sekolah belum diberikan. `Logo` memuat `src/assets/logo-sd-bahari.png` lewat `import.meta.glob` (tidak gagal bila file tidak ada) dan menampilkan lingkaran bertuliskan "SD BM9" sebagai pengganti. Logo asli tidak digambar ulang atau ditiru. Begitu file ditaruh, logo asli tampil tanpa ubah kode.
+
+## D-14 — Menu per peran disusun dari BUILD_PLAN (F-01)
+Tabel 3.7 C300 (hak akses) tidak ada di repo (D-11). Menu disusun dari tabel peran BUILD_PLAN bagian A: Admin TU (Dashboard, Data Master, Kartu QR, Laporan, Log Audit, Pengaturan), Kepala Sekolah (Dashboard, Laporan, Log Audit), Guru (Beranda, Absen Masuk, Pindai Kartu, Rekam Wajah). Menu hanya menyembunyikan halaman; hak akses tetap dicek server. **Cocokkan dengan Tabel 3.7 di F-03.**
+
+## D-15 — Halaman pratinjau sementara di `/` (F-01)
+Sampai S01 (F-03) ada, `/` menampilkan pratinjau tema dan komponen beserta pemilih peran, agar tema bisa dicek di kedua mode dan tangkapan layar bisa dibuat. Dihapus/diganti di F-03.

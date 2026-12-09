@@ -6,3 +6,12 @@
 - Proxy `/api` ke backend saat `npm run dev`; `.env.example`.
 - Vitest + Testing Library + coverage v8 (minimal 70%); Playwright (Chromium).
 - Laporan: [tasks/F-00-penyiapan-proyek.md](tasks/F-00-penyiapan-proyek.md)
+
+## 2026-12-09 — F-01 Tema dan kerangka tampilan
+- Token warna biru–pink–putih terang/gelap (`src/theme/tokens.ts` + variabel CSS); Tailwind hanya punya warna token; `text-xs`/`text-sm` dihapus.
+- Mode gelap: ikut perangkat, tombol ganti manual, tersimpan di localStorage (try/catch), `public/theme-init.js` anti-kedip.
+- Komponen `ThemeToggle`, `StatusMessage` (hijau/kuning/merah + ikon), `Button`, `DataTable` (maks. 25 baris), `Logo` (dengan pengganti), `Icon`.
+- `AppShell` responsif dengan menu per peran; React Router; halaman sementara untuk semua menu; halaman pratinjau tema di `/`.
+- **Tailwind diturunkan dari v4 ke v3.4** dan target build Safari 14 / iOS 14 (SB9-NF-15).
+- Tes otomatis kontras, token, larangan warna langsung, ukuran huruf; Playwright untuk warna nyata, ukuran sentuh, dan tampilan HP; `npm run screenshots`.
+- Laporan: [tasks/F-01-tema-dan-kerangka-tampilan.md](tasks/F-01-tema-dan-kerangka-tampilan.md)
