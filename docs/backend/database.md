@@ -169,7 +169,7 @@ Kolom "Constraint" memakai: PK, NN = NOT NULL, UQ = UNIQUE, FK, CK = CHECK, DF =
 | detail | TEXT | NULL (JSON) | SB9-NF-07 |
 | created_at | DATETIME | NN, DF; indeks `ix_audit_logs_created_at` | SB9-NF-07 |
 
-Larangan ubah/hapus log lewat aplikasi dibangun di F-04.
+Larangan ubah/hapus lewat aplikasi (F-04): event ORM di `app/db/models.py` menolak UPDATE/DELETE baris `audit_logs` (per objek maupun massal) dengan `AuditLogImmutableError`; tidak ada endpoint selain GET (API-22). Rekomendasi produksi: user database aplikasi hanya diberi `SELECT, INSERT` pada tabel ini (`docs/backend/deployment.md`, D-32). Isi `action` harus terdaftar di `app/services/audit.py: ACTION_LABELS`.
 
 ### school_settings — SB9-F-01, SB9-F-02, SB9-F-07, SB9-D-08
 | Kolom | Tipe | Constraint / bawaan | Kode |

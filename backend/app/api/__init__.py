@@ -3,6 +3,6 @@
 
 from fastapi import APIRouter
 
-from app.api import auth, health
+from app.api import audit_logs, auth, health
 
-API_ROUTERS: tuple[APIRouter, ...] = (health.router, auth.router)
+API_ROUTERS: tuple[APIRouter, ...] = (health.router, auth.router, audit_logs.router)

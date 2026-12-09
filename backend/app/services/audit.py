@@ -1,6 +1,10 @@
-"""Penulisan log audit (SB9-NF-07). Hanya menambah baris; tidak ada fungsi ubah/hapus.
+"""Pencatat log audit (SB9-NF-07), dipakai semua fitur. Hanya menambah baris.
 
-F-03 memakainya untuk login dan ganti kata sandi; F-04 menambah endpoint baca (API-22).
+Tidak ada fungsi ubah/hapus, dan model `AuditLog` dijaga event ORM (app/db/models.py) sehingga
+perubahan lewat aplikasi menimbulkan `AuditLogImmutableError`.
+
+Setiap `action` baru WAJIB didaftarkan di `ACTION_LABELS` (label bahasa Indonesia untuk halaman
+Log Audit); `record_audit` menolak aksi yang belum terdaftar.
 """
 
 from __future__ import annotations
@@ -11,9 +15,35 @@ from typing import Any
 from fastapi import Request
 from sqlalchemy.orm import Session
 
-from app.db.models import AuditLog
+from app.db.models import AuditLog, AuditLogImmutableError
+
+__all__ = [
+    "ACTION_LABELS",
+    "AuditLogImmutableError",
+    "action_label",
+    "record_audit",
+    "request_info",
+]
 
 MAX_USER_AGENT = 255
+
+# Urutan = urutan di filter halaman Log Audit.
+ACTION_LABELS: dict[str, str] = {
+    # F-03 login dan akun (SB9-F-08)
+    "login_success": "Masuk berhasil",
+    "login_failed": "Masuk gagal",
+    "login_blocked": "Masuk diblokir (terlalu banyak percobaan)",
+    "password_changed": "Kata sandi diganti",
+    "password_change_failed": "Ganti kata sandi gagal",
+    # F-02 seed
+    "seed_settings_created": "Pengaturan awal sekolah dibuat",
+    "seed_admin_created": "Akun Admin TU pertama dibuat",
+}
+
+
+def action_label(action: str) -> str:
+    """Label bahasa Indonesia; aksi lama yang tidak terdaftar ditampilkan apa adanya."""
+    return ACTION_LABELS.get(action, action)
 
 
 def request_info(request: Request) -> dict[str, str]:
@@ -27,7 +57,12 @@ def request_info(request: Request) -> dict[str, str]:
 def record_audit(
     db: Session, action: str, *, actor_user_id: int | None, detail: dict[str, Any]
 ) -> AuditLog:
-    """Tambahkan satu baris audit ke sesi (di-commit oleh pemanggil bersama perubahannya)."""
+    """SB9-NF-07: tambahkan satu baris audit ke sesi; di-commit pemanggil bersama perubahannya.
+
+    `detail` disimpan sebagai JSON. Jangan pernah memasukkan kata sandi atau embedding wajah.
+    """
+    if action not in ACTION_LABELS:
+        raise ValueError(f"Aksi audit '{action}' belum terdaftar di ACTION_LABELS")
     row = AuditLog(
         actor_user_id=actor_user_id,
         action=action,

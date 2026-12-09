@@ -23,10 +23,11 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
     text,
 )
 from sqlalchemy.dialects import mysql
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, ORMExecuteState, Session, mapped_column
 
 from app.db.base import Base
 
@@ -243,6 +244,32 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(80), nullable=False)
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = created_at_column()
+
+
+class AuditLogImmutableError(RuntimeError):
+    """SB9-NF-07: log audit tidak bisa diubah/dihapus lewat aplikasi (AGENTS.md 6.4)."""
+
+
+_IMMUTABLE_MESSAGE = "Log audit tidak boleh diubah atau dihapus (SB9-NF-07)"
+
+
+@event.listens_for(AuditLog, "before_update")
+def _audit_log_no_update(_mapper, _connection, _target) -> None:
+    raise AuditLogImmutableError(_IMMUTABLE_MESSAGE)
+
+
+@event.listens_for(AuditLog, "before_delete")
+def _audit_log_no_delete(_mapper, _connection, _target) -> None:
+    raise AuditLogImmutableError(_IMMUTABLE_MESSAGE)
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _audit_log_no_bulk_change(state: ORMExecuteState) -> None:
+    # update(AuditLog)/delete(AuditLog) massal tidak melewati event mapper di atas.
+    if (state.is_update or state.is_delete) and any(
+        mapper.class_ is AuditLog for mapper in state.all_mappers
+    ):
+        raise AuditLogImmutableError(_IMMUTABLE_MESSAGE)
 
 
 class SchoolSetting(Base):

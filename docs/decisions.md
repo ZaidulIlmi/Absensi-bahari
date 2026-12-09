@@ -196,3 +196,12 @@ BUILD_PLAN meminta "pembatasan percobaan login". C300 tidak punya tabelnya, dan 
 
 ## D-31 — Arti SB9-C-01 di C200 tidak konsisten (F-03)
 Tabel 2.1 C200 mendefinisikan SB9-C-01 sebagai "Batasan Platform & Hak Akses (Web & RBAC)", tetapi bagian biaya C200 (dan BUILD_PLAN) memakai SB9-C-01 untuk "≤ Rp725.000/tahun". Di `docs/traceability.md` SB9-C-01 kini mencakup keduanya: web responsif + RBAC tiga peran (F-03) dan batas biaya (D-09). **C200 perlu diberi kode terpisah untuk batas biaya.**
+
+## D-32 — Log audit tak terubah: penjaga ORM, bukan trigger database (F-04)
+SB9-NF-07 meminta log "tak terubah (immutable)" dan AGENTS.md 6.4 "tidak bisa dihapus/diubah lewat aplikasi". Pilihan:
+- **Trigger database** (`BEFORE UPDATE/DELETE … SIGNAL`): paling kuat, tetapi di MySQL 8 dengan binary log (bawaan) membuat trigger butuh hak SUPER atau `log_bin_trust_function_creators=1`, yang umumnya tidak tersedia di hosting/CI. Ditolak.
+- **Dipakai:** (1) tidak ada endpoint selain GET; (2) event ORM menolak UPDATE/DELETE `AuditLog`, termasuk `update()`/`delete()` massal (`AuditLogImmutableError`); (3) FK RESTRICT mencegah user ber-log dihapus; (4) di produksi user database aplikasi hanya diberi `SELECT, INSERT` pada `audit_logs` (hak per tabel, disiapkan di F-20).
+- Sisa risiko: orang dengan akses langsung ke database (bukan lewat aplikasi) tetap bisa mengubah log; ditekan dengan pemisahan user database dan cadangan harian (F-20).
+
+## D-33 — Isi API-22 melebihi rincian C300 (F-04)
+C300 hanya menulis "Lihat log aktivitas sistem (?limit=50, maks. 200 baris)". Ditambahkan, tanpa mengubah path/method/peran: `offset` (halaman 25 baris, SDBM-UI-05), filter `action`, `actor_user_id`, `q`, `date_from`/`date_to` (tanggal di zona waktu sekolah), dan amplop respons `{items, total, limit, offset, timezone, actions}` agar frontend bisa menampilkan jumlah halaman, waktu WIB, dan pilihan filter tanpa endpoint tambahan. Waktu dikirim UTC berakhiran `Z` (D-20).

@@ -25,3 +25,11 @@
 - Bentuk error seragam `{"detail": {"code", "message"}}` berbahasa Indonesia (`app/core/errors.py`).
 - Dependency sesi database per permintaan (`get_db`); router didaftarkan lewat `app/api/__init__.py: API_ROUTERS`.
 - Laporan: [tasks/F-03-login-dan-hak-akses.md](tasks/F-03-login-dan-hak-akses.md)
+
+## 2026-12-09 — F-04 Log audit
+- API-22 `GET /api/admin/audit-logs` (Admin, Kepsek): `limit` 1–200 (bawaan 50), `offset`, filter `action`, `actor_user_id`, `q`, `date_from`/`date_to` dalam zona waktu sekolah; respons berisi label aksi, pelaku, detail JSON, `total`, `timezone`, daftar aksi.
+- Log audit tidak bisa diubah/dihapus lewat aplikasi: event ORM menolak UPDATE/DELETE (per objek dan massal) dengan `AuditLogImmutableError`; hanya rute GET.
+- Pencatat `record_audit` kini hanya menerima aksi terdaftar di `ACTION_LABELS` (label bahasa Indonesia), dipakai semua fitur berikutnya.
+- `app/services/school_time.py`: zona waktu sekolah, batas UTC untuk tanggal lokal, keluaran UTC berakhiran `Z`.
+- Dependensi baru `tzdata`.
+- Laporan: [tasks/F-04-log-audit.md](tasks/F-04-log-audit.md)

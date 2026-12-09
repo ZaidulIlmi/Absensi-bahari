@@ -34,8 +34,9 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-01 | POST | `/api/auth/login` | Publik | F-03 | SB9-F-08 |
 | API-02 | GET | `/api/auth/me` | Admin, Kepsek, Guru | F-03 | SB9-F-08 |
 | API-03 | POST | `/api/auth/change-password` | Admin, Kepsek, Guru | F-03 | SB9-F-08, SB9-NF-08 |
+| API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
 
-API-04..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-04..21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---|---|---|---|---|---|
 | API-00 | GET | `/api/health` | Publik | F-00 | SB9-NF-09, SB9-NF-16 |
@@ -129,6 +130,50 @@ API-01..46 (C300) ditambahkan saat fiturnya dibangun.
 - **Catatan:** token lama tetap berlaku sampai habis masa berlakunya (D-28).
 - **Kode spesifikasi:** SB9-F-08, SB9-NF-08 (HTTPS diwajibkan di F-17/F-20).
 - **Tes:** `backend/tests/test_auth.py` (bagian API-03).
+
+## API-22 — Log audit
+
+- **Method / path:** `GET /api/admin/audit-logs` (hanya GET; POST/PUT/PATCH/DELETE → 405)
+- **Peran:** Admin TU, Kepala Sekolah (D-27).
+- **Query (semua opsional):**
+
+  | Parameter | Tipe | Keterangan |
+  |---|---|---|
+  | `limit` | int 1–200, bawaan 50 | Baris per halaman (C300: `?limit=50`, maks. 200). Halaman Log Audit memakai 25 |
+  | `offset` | int ≥ 0, bawaan 0 | Lewati N baris (halaman berikutnya) |
+  | `action` | string | Jenis aktivitas persis, mis. `login_failed` |
+  | `actor_user_id` | int | Hanya aktivitas pengguna ini |
+  | `q` | string ≤ 80 | Cari di username, nama lengkap pelaku, dan isi detail (huruf `%`/`_` dianggap biasa) |
+  | `date_from`, `date_to` | `YYYY-MM-DD` | Rentang tanggal **inklusif** menurut zona waktu sekolah (`school_settings.timezone`, bawaan `APP_TIMEZONE`) |
+
+- **Response 200:** terbaru dulu (`created_at`, lalu `id` menurun).
+  ```json
+  {
+    "items": [
+      {
+        "id": 41,
+        "created_at": "2026-12-09T00:45:00Z",
+        "action": "login_failed",
+        "action_label": "Masuk gagal",
+        "actor": null,
+        "detail": { "username": "pak.budi", "reason": "wrong_password", "ip": "10.0.0.12", "user_agent": "Mozilla/5.0 …" }
+      }
+    ],
+    "total": 137,
+    "limit": 25,
+    "offset": 0,
+    "timezone": "Asia/Jakarta",
+    "actions": [ { "action": "login_success", "label": "Masuk berhasil" }, { "action": "login_failed", "label": "Masuk gagal" } ]
+  }
+  ```
+  - `created_at` selalu UTC (akhiran `Z`); tampilkan di zona `timezone`.
+  - `actor` = `{id, username, full_name, role}` atau `null` (mis. login gagal dengan username tak terdaftar).
+  - `detail` = objek JSON yang disimpan; isi lama yang bukan objek JSON dikirim sebagai `{"teks": "…"}`.
+  - `actions` = semua jenis aktivitas terdaftar beserta labelnya (untuk pilihan filter). Aksi lama yang tidak terdaftar tetap tampil dengan `action_label` = `action`.
+- **Kode error:** 401 (token), 403 `forbidden` (guru), 422 `invalid_date_range` ("Gagal: Tanggal awal harus sebelum atau sama dengan tanggal akhir"), 422 bawaan untuk `limit`/`offset` di luar batas.
+- **Catatan:** membaca log tidak menambah baris log. Uji di database dev: `limit=200&q=admin` dijawab dalam 66 ms.
+- **Kode spesifikasi:** SB9-NF-07.
+- **Tes:** `backend/tests/test_audit.py`.
 
 ---
 

@@ -49,6 +49,13 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 ## 5. Log audit (F-03 menulis, F-04 menampilkan) — SB9-NF-07
 
 - Hanya fungsi tambah (`app/services/audit.py: record_audit`); tidak ada fungsi/endpoint ubah atau hapus.
+- **Tidak bisa diubah/dihapus lewat aplikasi (F-04, D-32):**
+  - event ORM `before_update`/`before_delete` pada `AuditLog` dan `do_orm_execute` (untuk `update()`/`delete()` massal) menimbulkan `AuditLogImmutableError`;
+  - satu-satunya endpoint log adalah API-22 (GET); metode lain → 405. Tes `test_tidak_ada_endpoint_ubah_atau_hapus_log` gagal bila ada rute non-GET berpath "audit";
+  - user di database tidak bisa dihapus selama punya log (FK RESTRICT);
+  - lapisan tambahan di server produksi: user database aplikasi hanya `SELECT, INSERT` pada `audit_logs` (`deployment.md`).
+- **Pembaca:** Admin TU dan Kepala Sekolah (API-22). Membaca log tidak menambah baris log.
+- Setiap `action` wajib didaftarkan di `ACTION_LABELS` beserta label bahasa Indonesia; `record_audit` menolak aksi yang belum terdaftar.
 - Dicatat sejak F-03:
 
   | `action` | Pelaku | Detail |

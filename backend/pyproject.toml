@@ -14,6 +14,8 @@ dependencies = [
     "cryptography>=42",
     "argon2-cffi>=23.1",
     "pyjwt>=2.8",
+    # zoneinfo di Windows (dan server tanpa /usr/share/zoneinfo) butuh basis data zona waktu ini
+    "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]
@@ -53,7 +55,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N"]
 
 [tool.ruff.lint.flake8-bugbear]
 # Pola dependency FastAPI (Depends di nilai bawaan parameter) memang disengaja.
-extend-immutable-calls = ["fastapi.Depends", "app.api.deps.require_api"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "app.api.deps.require_api"]
 
 [tool.ruff.lint.per-file-ignores]
 # File migrasi dibuat otomatis oleh Alembic (gaya templat Alembic).

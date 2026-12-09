@@ -47,6 +47,19 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --
 curl http://localhost:8000/api/health    # harus {"status":"ok",...}
 ```
 
+Catatan F-04 (log audit):
+- Dependensi `tzdata` dipasang otomatis (`pip install -e .`) agar zona waktu sekolah dikenali di server mana pun.
+- **Disarankan:** pisahkan user database untuk migrasi (hak penuh, dipakai `alembic upgrade head`) dan untuk aplikasi (`DATABASE_URL`). Hak tingkat database tidak bisa dikecualikan per tabel, jadi user aplikasi diberi hak **per tabel**:
+
+  ```sql
+  -- 10 tabel lain: baca, tambah, ubah, hapus (ulangi untuk setiap tabel)
+  GRANT SELECT, INSERT, UPDATE, DELETE ON sb9.users TO 'sb9_app'@'localhost';
+  -- log audit: hanya baca dan tambah (SB9-NF-07)
+  GRANT SELECT, INSERT ON sb9.audit_logs TO 'sb9_app'@'localhost';
+  ```
+
+  Daftar perintah lengkap dan uji coba disiapkan di F-20.
+
 Catatan F-03 (login):
 - **Satu worker** (`--workers 1`): pembatas percobaan login disimpan di memori proses (D-29). Dengan beberapa worker, batas 5 kali berlaku per worker.
 - **Di belakang Nginx** wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna, bukan 127.0.0.1. Konfigurasi Nginx + HTTPS lengkap di F-20.
