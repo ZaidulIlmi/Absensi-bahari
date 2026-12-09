@@ -15,7 +15,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
 | — | Rekam wajah | `/guru/wajah` | guru | F-09 | Halaman sementara |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
-| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | Halaman sementara |
+| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Bagian Guru selesai** (F-05); Kelas dan Siswa di F-06 |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
@@ -117,3 +117,41 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 |---|---|---|
 | Komputer | ![](img/f04-log-audit-terang-komputer.png) | ![](img/f04-log-audit-gelap-komputer.png) |
 | HP | ![](img/f04-log-audit-terang-hp.png) | ![](img/f04-log-audit-gelap-hp.png) |
+
+## S06 — Data Master, bagian Guru — F-05
+
+- **Tujuan:** Admin TU mendaftarkan akun guru (nama, NIP, username, kata sandi awal), mengubah nama/NIP/status aktif, mengatur ulang kata sandi, dan menghapus akun yang salah dibuat. Kepala Sekolah melihat daftar saja.
+- **Peran:** Admin TU (kelola), Kepala Sekolah (baca saja: tanpa tombol Tambah/Ubah/Hapus, ada keterangan "Mode baca saja"). Guru → "Akses ditolak". Server tetap menolak kepsek/guru (403).
+- **Kode spesifikasi:** SB9-F-06, SB9-F-09, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05.
+- **Komponen** (`src/pages/DataMasterPage.tsx`, `TeachersSection.tsx`, `components/FormField.tsx`):
+  - judul "Data Master" + penanda S06; **tab** "Guru", "Kelas", "Siswa" (pola tab WAI-ARIA, panah kiri/kanan). Kelas dan Siswa berisi keterangan "dibangun di F-06";
+  - pencarian "Cari nama, username, atau NIP" + pilihan "Status akun" (Semua/Aktif/Nonaktif) + tombol "Cari";
+  - `DataTable` "Daftar guru, urut nama (N guru)", 25 baris per halaman. Kolom: **Nama** (dengan username di bawahnya), **NIP**, **Wali kelas** (nama kelas atau "Bukan wali kelas"), **Wajah** ("Sudah direkam" hijau + ikon centang / "Belum direkam"), **Status** (chip "Aktif" biru muda / "Nonaktif" bergaris abu), **Aksi** (hanya admin: "Ubah" dan "Hapus" merah, label pembaca layar "Ubah <nama>");
+  - **formulir Tambah guru**: Nama lengkap, NIP, Username, Kata sandi awal (dengan petunjuk). Kolom wajib yang kosong ditandai merah "Kolom ini wajib diisi" (+ ikon) tanpa memanggil server. NIP/username yang sudah dipakai: pesan merah di atas formulir dan di bawah kolomnya, dan **formulir tetap terisi** (C200 UC-06);
+  - **formulir Ubah data guru**: username ditampilkan "(tidak bisa diubah)", Nama lengkap, NIP, Kata sandi baru (boleh kosong), kotak centang "Akun aktif" (bila dicentang lepas, muncul petunjuk kuning "Perhatian: guru yang dinonaktifkan tidak bisa masuk…"). Hanya kolom yang berubah dikirim;
+  - **konfirmasi hapus** (`role="alertdialog"`, garis merah): "Hapus guru <nama>?" + "Ya, hapus" / "Batal". Bila server menolak (wali kelas / punya riwayat), pesan merah dari server tampil dan tombol berganti menjadi **"Nonaktifkan saja"**;
+  - pesan hijau setelah berhasil: "Berhasil: Guru <nama> ditambahkan", "Berhasil: Data guru <nama> disimpan", "Berhasil: Data guru dihapus", "Berhasil: <nama> dinonaktifkan".
+- **Endpoint:** API-04 `GET /api/admin/teachers?q=&is_active=`, API-05 `POST /api/admin/teachers`, API-06 `PATCH /api/admin/teachers/{id}`, API-07 `DELETE /api/admin/teachers/{id}`.
+- **Tes:** `src/pages/DataMasterPage.test.tsx` (16 tes), `src/auth/api.test.ts` (`field`), `e2e/teachers.spec.ts` (tambah dengan NIP ganda lalu berhasil, nonaktifkan, kepsek baca saja, guru ditolak, tombol ≥ 48 px di HP 360 px).
+- **Catatan HP:** formulir menjadi satu kolom; tabel digulir menyamping di dalam kotaknya (Nama dan NIP terlihat lebih dulu, Aksi di ujung kanan).
+
+Daftar guru:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f05-s06-guru-terang-komputer.png) | ![](img/f05-s06-guru-gelap-komputer.png) |
+| HP | ![](img/f05-s06-guru-terang-hp.png) | ![](img/f05-s06-guru-gelap-hp.png) |
+
+Formulir tambah: NIP sudah terdaftar, formulir tetap terisi:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f05-s06-form-terang-komputer.png) | ![](img/f05-s06-form-gelap-komputer.png) |
+| HP | ![](img/f05-s06-form-terang-hp.png) | ![](img/f05-s06-form-gelap-hp.png) |
+
+Hapus ditolak karena masih wali kelas, ditawarkan "Nonaktifkan saja":
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f05-s06-hapus-terang-komputer.png) | ![](img/f05-s06-hapus-gelap-komputer.png) |
+| HP | ![](img/f05-s06-hapus-terang-hp.png) | ![](img/f05-s06-hapus-gelap-hp.png) |

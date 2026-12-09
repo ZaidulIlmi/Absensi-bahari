@@ -47,6 +47,18 @@ describe('apiRequest', () => {
     expect(error.message).toBe('Gagal: Username/NIP atau kata sandi salah');
   });
 
+  it('F-05: kolom yang salah (`field`) ikut diteruskan', async () => {
+    mockFetch({
+      'POST /api/admin/teachers': {
+        status: 409,
+        body: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+      },
+    });
+    const error = await failure(apiRequest('/admin/teachers', { method: 'POST', body: {} }));
+    expect(error.field).toBe('nip');
+    expect(error.message).toBe('Gagal: NIP sudah terdaftar');
+  });
+
   it('error validasi 422 bawaan FastAPI diberi pesan umum', async () => {
     mockFetch({ 'POST /api/x': { status: 422, body: { detail: [{ msg: 'Field required' }] } } });
     const error = await failure(apiRequest('/x', { method: 'POST' }));

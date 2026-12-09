@@ -8,6 +8,7 @@ import { AppShell } from './layout/AppShell';
 import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
 import { AccountPage } from './pages/AccountPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { DataMasterPage } from './pages/DataMasterPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
@@ -17,6 +18,7 @@ import { ThemeProvider } from './theme/ThemeProvider';
 const PAGES: Record<string, ReactNode> = {
   '/akun': <AccountPage />,
   '/log-audit': <AuditLogPage />, // F-04
+  '/data-master': <DataMasterPage />, // F-05 (bagian Guru); Kelas dan Siswa di F-06
 };
 
 function HomeRedirect() {

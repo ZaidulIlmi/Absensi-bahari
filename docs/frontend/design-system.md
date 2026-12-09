@@ -89,12 +89,14 @@ Cara kerja:
 | `ThemeProvider`, `useTheme` | `src/theme/ThemeProvider.tsx` | Status tema | SB9-NF-14 |
 | `ThemeToggle` | `src/components/ThemeToggle.tsx` | Tombol ganti mode (ikon bulan/matahari, label "Ganti ke mode gelap/terang") | SB9-NF-14 |
 | `StatusMessage` | `src/components/StatusMessage.tsx` | Pesan berhasil/peringatan/gagal | SDBM-UI-03 |
-| `Button` | `src/components/Button.tsx` | Tombol `primary` (isi biru) dan `secondary` (garis biru) | SDBM-UI-01 |
+| `Button` | `src/components/Button.tsx` | Tombol `primary` (isi biru), `secondary` (garis biru), `danger` (garis + teks merah, untuk hapus; F-05) | SDBM-UI-01 |
 | `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
 | `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
 | `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden` | SDBM-UI-03 |
 | `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi; nama pengguna dan tombol **Keluar** di menu (F-03) | SDBM-UI-05 |
 | Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
+| `FormField`, `INPUT_CLASS` | `src/components/FormField.tsx` | Isian berlabel dengan petunjuk dan pesan salah per kolom (F-05) | SDBM-UI-01, SDBM-UI-03 |
+| Tab (pola) | `src/pages/DataMasterPage.tsx` | Tab ≥ 48 px, garis bawah 4 px `primary` untuk tab aktif, panah kiri/kanan berpindah tab (F-05) | SDBM-UI-01 |
 
 ### StatusMessage (SDBM-UI-03)
 
@@ -130,6 +132,17 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
   <DataTable caption="Catatan aktivitas" columns={columns} rows={data.items} rowKey={(r) => r.id}
              serverPagination={{ page, total: data.total, onPageChange: setPage, loading }} />
   ```
+
+### FormField dan formulir (F-05)
+
+```tsx
+<FormField id="guru-nip" label="NIP" value={nip} onChange={setNip}
+           error={errors.nip} hint="Guru bisa masuk dengan NIP atau username." />
+```
+- Label selalu di atas isian; petunjuk (`text-muted`) di bawahnya.
+- Bila `error` ada: garis isian merah (`danger`), `aria-invalid="true"`, dan baris merah tebal **ikon silang + teks** di bawah isian. Teks tanpa awalan "Gagal:", mis. "Kolom ini wajib diisi". Pesan salah dan petunjuk dihubungkan lewat `aria-describedby`, jadi dibacakan saat isian difokus.
+- Pola formulir data master: `noValidate` (pemeriksaan bawaan browser dimatikan agar pesannya berbahasa Indonesia). Saat simpan ditekan, kolom wajib diperiksa di perangkat. Bila ada yang salah, tampil satu `StatusMessage` merah di atas formulir ("Gagal: Periksa kembali kolom yang ditandai merah") dan setiap kolom ditandai. Error server yang membawa `field` (`ApiError.field`) ditempelkan ke kolomnya, dan isian **tidak dikosongkan** (C200 UC-06).
+- Tindakan merusak (hapus) memakai `Button variant="danger"` dan konfirmasi `role="alertdialog"` bergaris `danger`. Pink tidak dipakai untuk hapus/gagal.
 
 ### Waktu (F-04)
 

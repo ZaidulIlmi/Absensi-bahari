@@ -32,3 +32,12 @@
 - Playwright memakai locale `id-ID` dan zona `Asia/Jakarta`.
 - Perbaikan: sisa tabel layar lama yang terduplikasi di `docs/frontend/screens.md` dihapus.
 - Laporan: [tasks/F-04-log-audit.md](tasks/F-04-log-audit.md)
+
+## 2026-12-09 — F-05 Kelola guru (S06 bagian Guru)
+- Layar **S06 Data Master** (`/data-master`) dengan tab Guru / Kelas / Siswa. Bagian Guru selesai; Kelas dan Siswa dibangun di F-06.
+- Daftar guru (API-04): cari nama/username/NIP, filter status, kolom NIP, wali kelas, status wajah, status akun; 25 baris per halaman.
+- Admin TU: tambah guru (API-05), ubah nama/NIP/status/kata sandi (API-06, hanya kolom yang berubah dikirim), hapus dengan konfirmasi (API-07). Bila hapus ditolak, tersedia tombol "Nonaktifkan saja". Kepala Sekolah: baca saja.
+- Komponen baru `FormField` (pesan salah per kolom: merah + ikon + teks, `aria-invalid`, `aria-describedby`) dan `Button variant="danger"`.
+- `ApiError.field`: kolom yang disebut server ditandai, formulir tetap terisi (C200 UC-06).
+- Tangkapan layar terang/gelap `docs/frontend/img/f05-s06-*`.
+- Laporan: [tasks/F-05-kelola-guru.md](tasks/F-05-kelola-guru.md)

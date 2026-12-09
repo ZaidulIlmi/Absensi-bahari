@@ -87,6 +87,79 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.screenshot({ path: `${OUT}/f04-log-audit-${label}-${size.name}.png`, fullPage: true });
       });
 
+      // F-05: S06 Data Master bagian Guru sebagai Admin TU — daftar, formulir dengan NIP ganda, konfirmasi hapus.
+      test(`F-05 S06 guru ${scheme} ${size.name}`, async ({ page }) => {
+        const user = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
+        const guru = (id: number, nama: string, username: string, nip: string, extra: object = {}) => ({
+          id,
+          user_id: 10 + id,
+          username,
+          full_name: nama,
+          nip,
+          is_active: true,
+          face_enrolled: false,
+          face_enrolled_at: null,
+          homeroom_classes: [],
+          created_at: '2026-12-01T01:00:00Z',
+          ...extra,
+        });
+        const items = [
+          guru(1, 'Ani Lestari, S.Pd.', 'bu.ani', '198501012010012001', {
+            face_enrolled: true,
+            homeroom_classes: [{ id: 7, name: '4A' }],
+          }),
+          guru(2, 'Budi Santoso, S.Pd.', 'pak.budi', '198701012010011001', { homeroom_classes: [{ id: 8, name: '5B' }] }),
+          guru(3, 'Dewi Kartika', 'bu.dewi', '199203152019032002', { face_enrolled: true }),
+          guru(4, 'Rahmat Hidayat', 'pak.rahmat', '198011202008011003', { is_active: false }),
+        ];
+        await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
+        await page.route('**/api/admin/teachers**', (route) => {
+          if (route.request().method() === 'POST') {
+            return route.fulfill({
+              status: 409,
+              json: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+            });
+          }
+          if (route.request().method() === 'DELETE') {
+            return route.fulfill({
+              status: 409,
+              json: {
+                detail: {
+                  code: 'teacher_is_homeroom',
+                  message: 'Gagal: Guru masih menjadi wali kelas 5B. Ganti wali kelas dulu, atau nonaktifkan guru',
+                },
+              },
+            });
+          }
+          return route.fulfill({ json: { items, total: items.length } });
+        });
+        await page.addInitScript((u) => {
+          window.localStorage.setItem('sb9-auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600000, user: u }));
+        }, user);
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto('/data-master');
+        await expect(page.getByText('Dewi Kartika')).toBeVisible();
+        const label = scheme === 'light' ? 'terang' : 'gelap';
+        await page.screenshot({ path: `${OUT}/f05-s06-guru-${label}-${size.name}.png`, fullPage: true });
+
+        await page.getByRole('button', { name: 'Tambah guru' }).click();
+        const form = page.getByRole('form', { name: 'Tambah guru' });
+        await form.getByLabel('Nama lengkap').fill('Citra Dewi');
+        await form.getByLabel('NIP').fill('198501012010012001');
+        await form.getByLabel('Username').fill('bu.citra');
+        await form.getByLabel('Kata sandi awal').fill('SandiAwal-2026');
+        await form.getByRole('button', { name: 'Simpan' }).click();
+        await expect(form.getByRole('alert')).toContainText('NIP sudah terdaftar');
+        await page.screenshot({ path: `${OUT}/f05-s06-form-${label}-${size.name}.png`, fullPage: true });
+
+        await form.getByRole('button', { name: 'Batal' }).click();
+        await page.getByRole('button', { name: 'Hapus Budi Santoso, S.Pd.' }).click();
+        await page.getByRole('button', { name: 'Ya, hapus' }).click();
+        await expect(page.getByRole('button', { name: 'Nonaktifkan saja' })).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f05-s06-hapus-${label}-${size.name}.png`, fullPage: true });
+      });
+
       // F-03: Akun Saya (ganti kata sandi) sebagai guru.
       test(`F-03 akun ${scheme} ${size.name}`, async ({ page }) => {
         const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '198701012010011001' };

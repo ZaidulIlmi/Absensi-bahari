@@ -126,7 +126,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - FE: halaman log audit (tabel 25 baris, filter).
   - Spesifikasi: SB9-NF-07
 
-- [ ] **F-05 Kelola guru** (BE + FE)
+- [x] **F-05 Kelola guru** (BE + FE)
   - Tes dulu: NIP/username unik; hapus ditolak jika masih wali kelas/punya riwayat; simpan ≤ 1 detik; perubahan tercatat di audit log.
   - BE: API-04..07. FE: layar **S06** bagian Guru.
   - Spesifikasi: SB9-F-06, SB9-F-09

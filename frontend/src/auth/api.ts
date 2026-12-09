@@ -1,5 +1,5 @@
 // F-03: pemanggil API backend. Semua pesan error berbahasa Indonesia dan siap ditampilkan
-// (SDBM-UI-03). Bentuk error server: {"detail": {"code", "message"}} — docs/backend/api.md.
+// (SDBM-UI-03). Bentuk error server: {"detail": {"code", "message", "field"?}} — docs/backend/api.md.
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
@@ -8,12 +8,15 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** F-05: kolom formulir yang salah, bila server menyebutkannya (mis. "nip"). */
+  readonly field?: string;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, field?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.field = field;
   }
 }
 
@@ -27,8 +30,10 @@ export interface RequestOptions {
 function errorFrom(status: number, payload: unknown): ApiError {
   const detail = (payload as { detail?: unknown } | null)?.detail;
   if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
-    const { code, message } = detail as { code?: unknown; message?: unknown };
-    if (typeof code === 'string' && typeof message === 'string') return new ApiError(status, code, message);
+    const { code, message, field } = detail as { code?: unknown; message?: unknown; field?: unknown };
+    if (typeof code === 'string' && typeof message === 'string') {
+      return new ApiError(status, code, message, typeof field === 'string' ? field : undefined);
+    }
   }
   if (status === 422) {
     return new ApiError(status, 'validation_error', 'Gagal: Data yang diisi belum lengkap atau belum benar');

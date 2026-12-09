@@ -1,11 +1,13 @@
 // SDBM-UI-01: tombol minimal 48×48 px, huruf 16 px. Warna dari token.
 import type { ButtonHTMLAttributes } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary border-primary',
   secondary: 'bg-background text-primary border-primary',
+  // F-05: tindakan merusak (hapus). Merah, bukan pink (AGENTS.md 5).
+  danger: 'bg-background text-danger border-danger',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
