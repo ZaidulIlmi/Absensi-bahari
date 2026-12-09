@@ -1,0 +1,40 @@
+[project]
+name = "sb9-ml"
+version = "0.1.0"
+description = "Paket pengenalan wajah (deteksi, liveness, embedding) SD Bahari Muhammadiyah 9"
+requires-python = ">=3.11,<3.12"
+# Dependensi model (onnxruntime, numpy, cryptography) ditambahkan di F-08.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["sb9_ml"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 70
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N"]
