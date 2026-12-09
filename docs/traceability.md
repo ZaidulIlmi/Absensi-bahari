@@ -18,7 +18,7 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 | SB9-F-05 | Unduh laporan Excel/PDF ≤ 4 detik | F-14..F-16 | | | | | — |
 | SB9-F-06 | Simpan/ubah data ≤ 1 detik | F-05, F-06 | | | | | — |
 | SB9-F-07 | Liveness ≥ 0,50, lolos palsu ≤ 2% | F-07, F-08, F-10, F-11 | | | | | — |
-| SB9-F-08 | Login sampai beranda ≤ 2 detik | F-03 | | | | | — |
+| SB9-F-08 | Login username/NIP sampai beranda sesuai peran ≤ 2 detik | F-03 | `app/api/auth.py` (API-01..03), `app/core/jwt.py`, `app/api/deps.py`, `app/core/rate_limit.py` | `src/pages/LoginPage.tsx` (S01), `src/auth/*`, `src/pages/AccountPage.tsx` | | `backend/tests/test_auth.py`, `test_jwt.py`, `test_rate_limit.py`; `src/pages/LoginPage.test.tsx`, `src/auth/*.test.ts(x)`, `e2e/login.spec.ts`, `e2e/login-backend.spec.ts` | Lulus (F-03: BE rata-rata 0,096 s; ujung ke ujung 152 ms rata-rata, maks. 175 ms) |
 | SB9-F-09 | Daftar akun + rekam wajah ≤ 3 detik, NIP/username unik | F-05, F-09 | | | | | — |
 | SB9-F-10 | Peringkat datang paling awal (kode sementara, D-03) | F-16 | | | | | — |
 
@@ -32,8 +32,8 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 | SB9-NF-04 | 50 pengguna bersamaan | F-15, F-18 | | | | | — |
 | SB9-NF-05 | Embedding wajah terenkripsi AES-256, tanpa foto mentah (kerahasiaan) | F-08, F-09, F-11, F-17 | | | | | — |
 | SB9-NF-06 | Perlindungan data biometrik & autentikasi | F-02, F-08, F-11, F-17 | `app/core/security.py` (hash password argon2id) | | | `backend/tests/test_security.py` | Sebagian (F-02: hash password) |
-| SB9-NF-07 | Log audit permanen (waktu, perangkat, akun), tidak bisa diubah | F-04, F-11, F-12, F-17 | | | | | — |
-| SB9-NF-08 | Jalur data terenkripsi (HTTPS) | F-03, F-17, F-20 | | | | | — |
+| SB9-NF-07 | Log audit permanen (waktu, perangkat, akun), tidak bisa diubah | F-03, F-04, F-11, F-12, F-17 | `app/services/audit.py` (hanya tambah), audit login/ganti sandi | | | `backend/tests/test_auth.py::test_login_berhasil_dan_gagal_tercatat_di_log_audit` | Sebagian (F-03: login dicatat dengan IP + user agent; tampilan & uji tak terubah di F-04) |
+| SB9-NF-08 | Jalur data terenkripsi (HTTPS) | F-03, F-17, F-20 | Token Bearer (bukan cookie), `JWT_SECRET` kuat wajib di produksi (`app/core/config.py`), API-03 | `src/auth/api.ts` (Bearer, `/api` domain sama) | | `backend/tests/test_jwt.py::test_produksi_menolak_rahasia_jwt_lemah`, `test_auth.py` (API-03) | Sebagian (F-03: kredensial & token; HTTPS/TLS 1.3 di F-17/F-20) |
 | SB9-NF-09 | Aktif ≥ 99% pukul 06.00–17.00 WIB | F-20 | `app/api/health.py` (endpoint monitor) | | | `backend/tests/test_health.py` | Sebagian (F-00) |
 | SB9-NF-10 | Cadangan harian, pemulihan ≤ 2 jam | F-20 | | | | | — |
 | SB9-NF-11 | ≥ 100.000 presensi/tahun tanpa melambat | F-02, F-16, F-18 | `app/db/models.py` (indeks tanggal), migrasi `0001` | | | `backend/tests/test_migrations.py::test_indexes_for_daily_queries` | Sebagian (F-02: indeks; uji 100.000 baris di F-18) |
@@ -42,13 +42,13 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 | SB9-NF-14 | Kontras ≥ 4,5:1 | F-01, F-19 | | `src/theme/tokens.ts`, `contrast.ts`, `index.css`, `ThemeProvider.tsx` | | `src/theme/contrast.test.ts`, `tokens.test.ts`, `ThemeProvider.test.tsx`, `src/test/no-hardcoded-colors.test.ts`, `e2e/theme.spec.ts` | Lulus (F-01: 40/40 pasangan ≥ 4,5:1, terendah 4,70:1) |
 | SB9-NF-15 | Chrome, Safari, Firefox; Android 9+, iOS 14+ | F-01, F-19 | | `vite.config.ts` (target Safari 14), `browserslist`, Tailwind v3.4 (D-12), `playwright.config.ts` | | `e2e/smoke.spec.ts`, `e2e/theme.spec.ts` | Sebagian (F-01: target build iOS 14; diuji di Chromium saja, browser lain di F-19) |
 | SB9-NF-16 | VPS Ubuntu 22.04, pindah server ≤ 4 jam | F-00, F-20 | `app/core/config.py` (.env), `app/api/health.py` | `.env.example` | `models_dir()` + `SB9_ML_MODELS_DIR` | `backend/tests/test_config.py`, `test_health.py`, `ml/tests/test_package.py` | Sebagian (F-00; hosting belum diputuskan, D-09) |
-| SB9-NF-17 | Cakupan tes otomatis ≥ 70% | F-00 (semua fitur) | pytest-cov `fail_under=70` | Vitest `thresholds 70` | pytest-cov `fail_under=70` | CI `.github/workflows/ci.yml` | Lulus (F-01: FE 96,5%; BE 100%, ML 100%) |
+| SB9-NF-17 | Cakupan tes otomatis ≥ 70% | F-00 (semua fitur) | pytest-cov `fail_under=70` | Vitest `thresholds 70` | pytest-cov `fail_under=70` | CI `.github/workflows/ci.yml` | Lulus (F-03: BE 98,6%, FE 98,7%, ML 100%) |
 
 ## Batasan (SB9-C)
 
 | Kode | Ringkasan | Fitur | BE | FE | ML | ID Tes | Hasil |
 |---|---|---|---|---|---|---|---|
-| SB9-C-01 | Biaya ≤ Rp725.000/tahun | F-00, F-03, F-20 | | | | | — (lihat D-09) |
+| SB9-C-01 | Web responsif + RBAC tiga peran (Tabel 2.1); juga dipakai C200 untuk biaya ≤ Rp725.000/tahun (D-31) | F-00, F-03, F-20 | `app/core/permissions.py`, `require_api` di `app/api/deps.py` | `src/layout/navigation.ts`, `src/auth/guards.tsx` | | `backend/tests/test_permissions.py` (3 peran × 43 API), `src/App.test.tsx`, `src/layout/AppShell.test.tsx`, `e2e/login.spec.ts` | RBAC: Lulus (F-03). Biaya: — (D-09) |
 | SB9-C-02 | Siswa tidak punya akun, hanya dipindai | F-12 | | | | | — |
 | SB9-C-03 | Presensi guru hanya GPS ≤ 100 m + wajah, tanpa izin/cuti | F-02, F-10 | `school_settings.radius_m` (bawaan 100), `teacher_attendances.status` CK | | | `backend/tests/test_constraints.py` | Sebagian (F-02: skema) |
 | SB9-C-04 | Tanpa integrasi sistem luar; hanya Geolocation & Camera API, wajib HTTPS | F-10, F-17 | | | | | — |
@@ -71,9 +71,9 @@ Status: `—` belum dikerjakan · `Sebagian` · `Lulus`.
 
 | Kode | Ringkasan | Fitur | BE | FE | ML | ID Tes | Hasil |
 |---|---|---|---|---|---|---|---|
-| SDBM-UI-01 | Huruf ≥ 16 px, tombol ≥ 48×48 px | F-01, F-19 | | `src/index.css`, `tailwind.config.ts` (tanpa text-xs/sm, `min-h-touch`), `Button.tsx`, `ThemeToggle.tsx`, `AppShell.tsx` | | `src/test/font-size.test.ts`, `e2e/theme.spec.ts` | Lulus (F-01, Chromium) |
+| SDBM-UI-01 | Huruf ≥ 16 px, tombol ≥ 48×48 px | F-01, F-03, F-19 | | `src/index.css`, `tailwind.config.ts` (tanpa text-xs/sm, `min-h-touch`), `Button.tsx`, `ThemeToggle.tsx`, `AppShell.tsx`, isian S01 | | `src/test/font-size.test.ts`, `e2e/theme.spec.ts`, `e2e/login.spec.ts` (S01 HP 360 px) | Lulus (F-01, F-03; Chromium) |
 | SDBM-UI-02 | Maks. 3 langkah dari beranda sampai presensi tercatat | F-10, F-12 | | | | | — |
-| SDBM-UI-03 | Pesan status warna + ikon + teks Indonesia | F-01, F-10 | | `src/components/StatusMessage.tsx`, `icons.tsx` | | `src/components/StatusMessage.test.tsx` | Sebagian (F-01: komponen; dipakai di S03 F-10) |
+| SDBM-UI-03 | Pesan status warna + ikon + teks Indonesia | F-01, F-03, F-10 | Pesan error API berbahasa Indonesia (`app/core/errors.py`) | `src/components/StatusMessage.tsx`, `icons.tsx`, S01, Akun Saya | | `src/components/StatusMessage.test.tsx`, `src/pages/LoginPage.test.tsx`, `e2e/login.spec.ts` | Sebagian (F-01 komponen; F-03 dipakai di S01; S03 di F-10) |
 | SDBM-UI-04 | Kotak kamera ≥ 60% layar + bingkai pemandu | F-09, F-12 | | | | | — |
 | SDBM-UI-05 | Responsif, maks. 25 baris/halaman, unduh ≤ 2 klik | F-01, F-14, F-16 | | `src/components/DataTable.tsx`, `src/layout/AppShell.tsx` | | `src/components/DataTable.test.tsx`, `src/layout/AppShell.test.tsx`, `e2e/theme.spec.ts` | Sebagian (F-01: responsif + 25 baris; unduh ≤ 2 klik di F-14) |
 | SB9-UI-01 | Target sentuh ≥ 48×48 dp, kontras tinggi (= SDBM-UI-01) | F-01 | | lihat SDBM-UI-01 | | lihat SDBM-UI-01 | Lulus (F-01) |

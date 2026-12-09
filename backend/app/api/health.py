@@ -14,7 +14,7 @@ class HealthResponse(BaseModel):
     version: str
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get("/health", response_model=HealthResponse, openapi_extra={"x-api-id": "API-00"})
 def health() -> HealthResponse:
     """SB9-NF-09, SB9-NF-16: cek server hidup (monitor uptime, cek setelah pindah server).
 

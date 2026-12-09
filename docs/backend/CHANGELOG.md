@@ -15,3 +15,13 @@
 - Perbaikan `migrations/env.py`: versi skema kini tercatat (commit setelah `SET time_zone`).
 - CI: tes backend di MySQL 8.0 dan MariaDB 10.11.
 - Laporan: [tasks/F-02-database-dan-migrasi.md](tasks/F-02-database-dan-migrasi.md)
+
+## 2026-12-09 — F-03 Login dan hak akses
+- API-01 `POST /api/auth/login` (username **atau NIP**), API-02 `GET /api/auth/me`, API-03 `POST /api/auth/change-password`.
+- Token JWT HS256 (PyJWT) berlaku 8 jam (`JWT_EXPIRE_MINUTES`); di produksi `JWT_SECRET` lemah ditolak.
+- Penjaga peran `require_api("API-xx")` + peta peran tunggal `app/core/permissions.py` untuk API-02..44 (Tabel 3.5 + 3.7 C300, D-27); tes memastikan setiap rute baru wajib dijaga.
+- Pembatasan percobaan login: 5 kali gagal per (IP, username) → kunci 15 menit (429 + `Retry-After`).
+- Log audit login berhasil/gagal/terkunci dan ganti kata sandi (`app/services/audit.py`), tanpa kata sandi.
+- Bentuk error seragam `{"detail": {"code", "message"}}` berbahasa Indonesia (`app/core/errors.py`).
+- Dependency sesi database per permintaan (`get_db`); router didaftarkan lewat `app/api/__init__.py: API_ROUTERS`.
+- Laporan: [tasks/F-03-login-dan-hak-akses.md](tasks/F-03-login-dan-hak-akses.md)

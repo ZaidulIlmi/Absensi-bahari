@@ -113,8 +113,12 @@ Tabel 3.7 C300 (hak akses) tidak ada di repo (D-11). Menu disusun dari tabel per
 - Admin TU boleh melihat kehadiran guru dan mengoreksi status izin/sakit siswa (R, U).
 - Tabel 3.7 masih menulis "absensi masuk/pulang" untuk guru → tetap **masuk saja** (D-01); C300 perlu diperbarui.
 
+**Pembaruan F-03:** sudah disesuaikan, lihat D-27 (menu frontend dan peta peran backend).
+
 ## D-15 — Halaman pratinjau sementara di `/` (F-01)
 Sampai S01 (F-03) ada, `/` menampilkan pratinjau tema dan komponen beserta pemilih peran, agar tema bisa dicek di kedua mode dan tangkapan layar bisa dibuat. Dihapus/diganti di F-03.
+
+**Pembaruan F-03:** `/` kini mengarah ke S01 atau beranda peran. Pratinjau dipindah ke **`/pratinjau`** (tanpa login, hanya data contoh, tidak memanggil API) karena masih dipakai tes tema Playwright dan tangkapan layar design system. Boleh dihapus sebelum serah terima (F-21).
 
 ---
 
@@ -155,7 +159,7 @@ Kolom `latitude`, `longitude`, dan jam di `school_settings` wajib terisi, tetapi
 Kamus data C200 memakai contoh nilai lain (`Hadir`, `face_recognition`, `web_byod`, `qr_code`); yang dipakai adalah nilai CHECK di C300 (`hadir`, `face`, `online`/`offline`, `qr`). **C200 Tabel 2.12–2.13 perlu diselaraskan.**
 
 ### D-23 — 11 tabel, bukan 12
-BUILD_PLAN menulis "12 tabel C300", tetapi C300 3.2 hanya berisi 11: users, teacher_profiles, teacher_face_samples, classrooms, students, student_sessions, student_attendances, teacher_attendances, teacher_nonces, audit_logs, school_settings. Yang dibangun 11. Bila F-03 butuh tabel percobaan login atau token, tabel itu ditambahkan lewat migrasi baru dan dicatat di sini.
+BUILD_PLAN menulis "12 tabel C300", tetapi C300 3.2 hanya berisi 11: users, teacher_profiles, teacher_face_samples, classrooms, students, student_sessions, student_attendances, teacher_attendances, teacher_nonces, audit_logs, school_settings. Yang dibangun 11. Bila F-03 butuh tabel percobaan login atau token, tabel itu ditambahkan lewat migrasi baru dan dicatat di sini. **F-03: tidak perlu tabel baru** (D-28, D-29).
 
 ### D-24 — `argon2-cffi` langsung, bukan passlib
 BUILD_PLAN menulis "argon2 (passlib)". passlib tidak lagi dirawat dan bermasalah di Python baru; `argon2-cffi` adalah pustaka yang dipakai passlib di belakangnya. Hasilnya tetap hash argon2id standar (`$argon2id$…`).
@@ -166,3 +170,29 @@ Bawaan RESTRICT: user yang punya profil guru atau log audit, guru yang menjadi w
 ### D-26 — Database pengembangan lokal dan CI
 - Lokal (komputer pengembang): **MariaDB 10.11.20 portabel** di `C:\Users\<user>\sb9-dev\mariadb`, data di `...\sb9-dev\data`, port **3307**, hanya `127.0.0.1`, zona waktu `+00:00`. Di luar repo; XAMPP (MariaDB 10.4) tidak disentuh. Password ada di `...\sb9-dev\credentials.txt` dan `backend/.env` (keduanya tidak di-commit). Dipilih pengguna 2026-12-09.
 - CI: tes backend berjalan di **MySQL 8.0** dan **MariaDB 10.11** (GitHub Actions service container).
+
+---
+
+## D-27 — Matriks hak akses: Tabel 3.5 + Tabel 3.7 C300 + C200 SB9-F-05 (F-03)
+Kolom "Pengguna" Tabel 3.5 (per endpoint) dan Tabel 3.7 (per peran) C300 tidak sama. Peta peran backend (`backend/app/core/permissions.py`) memakai Tabel 3.5 sebagai dasar, ditambah:
+- **Kepala Sekolah boleh membaca** daftar guru (API-04), kelas (API-10), siswa (API-15), pengaturan (API-20), dan log audit (API-22): Tabel 3.7 memberi R; Tabel 3.5 hanya menulis Admin. Mengubah tetap Admin saja.
+- **Guru boleh membuka laporan siswa** API-39, API-42, API-43 untuk **kelas walinya saja**: C200 SB9-F-05 menyebut "Guru (Wali Kelas)" dan Tabel 3.7 memberi R "rekap kelas wali". Pembatasan baris dibuat di F-14.
+- Admin "R kehadiran guru" (Tabel 3.7) dipenuhi lewat API-40/41 (laporan), bukan API guru.
+- API-32..38 (sesi siswa) tetap Guru + Admin; kepsek memantau siswa lewat laporan/dashboard.
+
+Menu frontend disesuaikan: kepsek + Data Master & Pengaturan (baca saja), guru + Riwayat Saya & Rekap Kelas, semua peran + Akun Saya. **C300 Tabel 3.5 perlu diperbarui** mengikuti matriks di `docs/backend/api.md`.
+
+## D-28 — Token JWT stateless, disimpan di localStorage (F-03)
+- Backend: JWT HS256 berlaku 8 jam, tanpa tabel token/daftar cabut (C300 tidak punya tabelnya, D-23). Status aktif dan peran dibaca dari database setiap permintaan, jadi menonaktifkan akun langsung memutus akses. **Keterbatasan:** setelah ganti kata sandi, token lama masih berlaku sampai habis (maks. 8 jam). Bila perlu dicabut seketika: nonaktifkan akun atau ganti `JWT_SECRET`.
+- Frontend: token disimpan di `localStorage` (bukan cookie httpOnly) agar guru tetap masuk setelah aplikasi PWA ditutup dan agar absen tanpa internet (F-11) tetap mengenali penggunanya. Risiko pencurian token lewat XSS ditekan dengan React (tanpa `dangerouslySetInnerHTML`) dan CSP di F-17. Token Bearer juga membuat API tidak rawan CSRF.
+
+## D-29 — Pembatas percobaan login di memori proses (F-03)
+BUILD_PLAN meminta "pembatasan percobaan login". C300 tidak punya tabelnya, dan menghitung dari `audit_logs` berarti mencari teks JSON. Dipilih pembatas di memori: 5 gagal per (IP, username) dalam 15 menit → kunci 15 menit (dapat diubah di `.env`). Konsekuensi: uvicorn dijalankan **satu worker** (cukup untuk ±50 pengguna bersamaan, diuji di F-18) dan hitungan hilang saat server restart. Bila nanti perlu beberapa worker, pindahkan ke tabel baru lewat migrasi.
+
+## D-30 — Pesan login dan log audit login (F-03)
+- C200 Fitur 8 memakai satu pesan gabungan ("…salah, atau akun tidak aktif"), sedangkan C200 UC-01 memisahkan "Username/NIP atau kata sandi salah" (4b) dan "Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha" (4d). Dipakai UC-01, dengan syarat pesan "tidak aktif" **hanya muncul bila kata sandi benar**, agar orang yang menebak tidak tahu akun mana yang ada.
+- UC-01 4b meminta percobaan gagal dicatat di log audit, jadi penulisan log login sudah dibuat di F-03 (`app/services/audit.py`). F-04 tetap membangun tampilan/endpoint baca log dan uji "tidak bisa diubah/dihapus".
+- Login dengan NIP: cari username dulu, lalu NIP di `teacher_profiles`. F-05 harus mencegah username yang sama dengan NIP guru lain.
+
+## D-31 — Arti SB9-C-01 di C200 tidak konsisten (F-03)
+Tabel 2.1 C200 mendefinisikan SB9-C-01 sebagai "Batasan Platform & Hak Akses (Web & RBAC)", tetapi bagian biaya C200 (dan BUILD_PLAN) memakai SB9-C-01 untuk "≤ Rp725.000/tahun". Di `docs/traceability.md` SB9-C-01 kini mencakup keduanya: web responsif + RBAC tiga peran (F-03) dan batas biaya (D-09). **C200 perlu diberi kode terpisah untuk batas biaya.**

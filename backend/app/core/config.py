@@ -9,8 +9,11 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_JWT_SECRET = "ganti-di-env"
+MIN_JWT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -21,7 +24,12 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_timezone: str = "Asia/Jakarta"
     database_url: str = "mysql+pymysql://sb9:sb9@localhost:3306/sb9"
-    jwt_secret: str = "ganti-di-env"
+    jwt_secret: str = DEFAULT_JWT_SECRET
+    # F-03 (SB9-F-08): sesi login. 480 menit = satu hari sekolah; setelahnya wajib masuk lagi.
+    jwt_expire_minutes: int = Field(default=480, ge=5, le=7 * 24 * 60)
+    # F-03: pembatasan tebak kata sandi per (alamat IP, username).
+    login_max_attempts: int = Field(default=5, ge=1, le=100)
+    login_lockout_minutes: int = Field(default=15, ge=1, le=24 * 60)
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     # F-02: database khusus tes (nama wajib berakhiran _test, isinya dihapus saat tes).
@@ -39,6 +47,17 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _strong_secret_in_production(self) -> Settings:
+        # SB9-F-08 / SB9-NF-08: rahasia JWT lemah = token bisa dipalsukan.
+        if self.app_env == "production" and (
+            self.jwt_secret == DEFAULT_JWT_SECRET or len(self.jwt_secret) < MIN_JWT_SECRET_LENGTH
+        ):
+            raise ValueError(
+                f"JWT_SECRET wajib diisi acak minimal {MIN_JWT_SECRET_LENGTH} karakter di produksi"
+            )
+        return self
 
 
 @lru_cache

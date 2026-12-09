@@ -33,6 +33,16 @@ python -m app.db.seed       # pengaturan sekolah + akun admin pertama (aman diul
 
 Struktur tabel: [`docs/backend/database.md`](../docs/backend/database.md).
 
+## Login dan hak akses (F-03)
+
+Isi `JWT_SECRET` di `.env` dengan string acak (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). Coba login:
+
+```bash
+curl -X POST http://localhost:8000/api/auth/login -H "Content-Type: application/json"      -d '{"username":"admin","password":"<SEED_ADMIN_PASSWORD>"}'
+```
+
+Endpoint baru wajib memakai `Depends(require_api("API-xx"))` dan `openapi_extra={"x-api-id": "API-xx"}`, serta didaftarkan di `app/api/__init__.py: API_ROUTERS`; `tests/test_permissions.py` gagal bila lupa. Detail: [`docs/backend/security.md`](../docs/backend/security.md), [`docs/backend/api.md`](../docs/backend/api.md).
+
 **Tanpa MySQL terpasang (Windows):** unduh MariaDB 10.11 versi zip dari mariadb.org, ekstrak ke folder di luar repo, lalu:
 
 ```bash

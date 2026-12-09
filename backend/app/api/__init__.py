@@ -1,0 +1,8 @@
+"""Router API. Semua router didaftarkan di sini agar tes hak akses bisa memeriksa setiap rute
+(tests/test_permissions.py: setiap rute wajib punya x-api-id dan require_api)."""
+
+from fastapi import APIRouter
+
+from app.api import auth, health
+
+API_ROUTERS: tuple[APIRouter, ...] = (health.router, auth.router)

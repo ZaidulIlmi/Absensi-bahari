@@ -15,7 +15,10 @@ Salin `backend/.env.example` menjadi `backend/.env`. File `.env` tidak boleh di-
 | `APP_ENV` | `production` | `development` / `test` / `production` |
 | `APP_TIMEZONE` | `Asia/Jakarta` | Zona waktu perhitungan hadir/terlambat |
 | `DATABASE_URL` | `mysql+pymysql://sb9:***@localhost:3306/sb9` | Koneksi MySQL/MariaDB (mulai F-02) |
-| `JWT_SECRET` | string acak ≥ 48 karakter | Penanda tangan token login (mulai F-03) |
+| `JWT_SECRET` | string acak ≥ 48 karakter | Penanda tangan token login (F-03). Di `APP_ENV=production` server **menolak jalan** bila kosong/bawaan/< 32 karakter. Mengganti nilai ini = semua pengguna harus masuk lagi |
+| `JWT_EXPIRE_MINUTES` | `480` | Masa berlaku sesi login (menit), 5–10080. Bawaan 8 jam (F-03) |
+| `LOGIN_MAX_ATTEMPTS` | `5` | Gagal login berturut-turut per (IP, username) sebelum dikunci (F-03) |
+| `LOGIN_LOCKOUT_MINUTES` | `15` | Lama kunci login (menit) (F-03) |
 | `CORS_ORIGINS` | `https://absen.sekolah.sch.id` | Asal frontend, dipisah koma |
 | `SB9_ML_MODELS_DIR` | `/opt/sb9/models` | Opsional; lokasi file ONNX |
 | `TEST_DATABASE_URL` | `mysql+pymysql://sb9:***@127.0.0.1:3306/sb9_test` | Hanya untuk tes; **jangan diisi di server produksi** |
@@ -40,9 +43,14 @@ python -m app.db.seed            # aman diulang; tidak menimpa data yang sudah a
 
 ```bash
 pip install -e .
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
 curl http://localhost:8000/api/health    # harus {"status":"ok",...}
 ```
+
+Catatan F-03 (login):
+- **Satu worker** (`--workers 1`): pembatas percobaan login disimpan di memori proses (D-29). Dengan beberapa worker, batas 5 kali berlaku per worker.
+- **Di belakang Nginx** wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna, bukan 127.0.0.1. Konfigurasi Nginx + HTTPS lengkap di F-20.
+- Server me-restart = hitungan gagal login kembali nol (tidak memengaruhi sesi yang sudah login).
 
 ## Cek setelah pindah server (SB9-NF-16)
 1. `GET /api/health` → 200.

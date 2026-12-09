@@ -4,8 +4,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import health
+from app.api import API_ROUTERS
 from app.core.config import get_settings
+from app.core.rate_limit import LoginAttemptLimiter
 
 
 def create_app() -> FastAPI:
@@ -24,7 +25,12 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    app.include_router(health.router, prefix="/api")
+    # F-03: pembatas percobaan login, satu per aplikasi (memori proses, D-29).
+    app.state.login_limiter = LoginAttemptLimiter(
+        settings.login_max_attempts, settings.login_lockout_minutes * 60
+    )
+    for router in API_ROUTERS:
+        app.include_router(router, prefix="/api")
     return app
 
 

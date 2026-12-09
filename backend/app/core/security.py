@@ -18,3 +18,16 @@ def verify_password(password: str, password_hash: str) -> bool:
         return _hasher.verify(password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+# F-03 (SB9-F-08): syarat kata sandi baru saat ganti kata sandi (API-03).
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
+
+
+def needs_rehash(password_hash: str) -> bool:
+    """True bila hash dibuat dengan parameter lama; diperbarui otomatis saat login berhasil."""
+    try:
+        return _hasher.check_needs_rehash(password_hash)
+    except InvalidHashError:
+        return True
