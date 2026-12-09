@@ -124,6 +124,16 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - Teks Indonesia: "Menampilkan 1–25 dari 60", "Halaman 1 dari 3", tombol "Sebelumnya"/"Berikutnya", "Belum ada data".
 - Bila data berkurang (hapus/filter), halaman otomatis kembali ke halaman terakhir yang sah.
 - Di layar sempit tabel bisa digulir menyamping di dalam kotaknya sendiri (halaman tidak ikut melebar); teks halaman pindah ke baris sendiri di atas tombol.
+- **Halaman dari server (F-04):** untuk data besar, kirim `serverPagination={{ page, total, onPageChange, loading }}`; `rows` berisi baris halaman itu saja (ambil dari API dengan `limit=25&offset=(page-1)*25`). Selama `loading` tombol halaman nonaktif.
+
+  ```tsx
+  <DataTable caption="Catatan aktivitas" columns={columns} rows={data.items} rowKey={(r) => r.id}
+             serverPagination={{ page, total: data.total, onPageChange: setPage, loading }} />
+  ```
+
+### Waktu (F-04)
+
+Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezone)` (`src/lib/format.ts`) → "09/12/2026 07.45.00 WIB". Zona waktu diambil dari respons API (`school_settings.timezone`); singkatan WIB/WITA/WIT dari `timeZoneLabel`.
 
 ### Logo
 

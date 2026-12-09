@@ -1,16 +1,23 @@
 // Akar aplikasi: tema, status login, router.
 // F-03: semua halaman wajib login (S01 di /masuk), beranda dan halaman dibatasi per peran (SB9-C-01).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { RequireAuth, RequireRole } from './auth/guards';
 import { AppShell } from './layout/AppShell';
 import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
 import { AccountPage } from './pages/AccountPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { ThemeProvider } from './theme/ThemeProvider';
+
+// Halaman yang sudah dibangun; menu lain masih memakai PlaceholderPage.
+const PAGES: Record<string, ReactNode> = {
+  '/akun': <AccountPage />,
+  '/log-audit': <AuditLogPage />, // F-04
+};
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -43,7 +50,7 @@ function App() {
                   path={item.to}
                   element={
                     <RequireRole path={item.to}>
-                      {item.to === '/akun' ? <AccountPage /> : <PlaceholderPage item={item} />}
+                      {PAGES[item.to] ?? <PlaceholderPage item={item} />}
                     </RequireRole>
                   }
                 />

@@ -9,6 +9,9 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173',
+    // Pengguna sekolah memakai perangkat berbahasa Indonesia (format tanggal dd/mm/yyyy).
+    locale: 'id-ID',
+    timezoneId: 'Asia/Jakarta',
     trace: 'on-first-retry',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

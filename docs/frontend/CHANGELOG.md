@@ -24,3 +24,11 @@
 - Halaman pratinjau tema dipindah dari `/` ke `/pratinjau`.
 - `StatusMessage` tidak menggandakan label "Gagal:" untuk pesan server; ikon baru `eye`, `eye-off`, `logout`.
 - Laporan: [tasks/F-03-login-dan-hak-akses.md](tasks/F-03-login-dan-hak-akses.md)
+
+## 2026-12-09 — F-04 Log audit
+- Halaman **Log Audit** (`/log-audit`, Admin TU dan Kepala Sekolah): tabel 25 baris dari API-22, filter jenis aktivitas / tanggal / pencarian, waktu dalam WIB, aksi gagal ditandai merah + ikon, rincian berbahasa Indonesia, tanpa tombol ubah/hapus.
+- `DataTable` mendukung halaman dari server (`serverPagination`).
+- `src/lib/format.ts`: `formatDateTime`, `timeZoneLabel` (WIB/WITA/WIT).
+- Playwright memakai locale `id-ID` dan zona `Asia/Jakarta`.
+- Perbaikan: sisa tabel layar lama yang terduplikasi di `docs/frontend/screens.md` dihapus.
+- Laporan: [tasks/F-04-log-audit.md](tasks/F-04-log-audit.md)

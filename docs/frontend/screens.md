@@ -18,7 +18,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | Halaman sementara |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
-| — | Log audit | `/log-audit` | admin, kepsek | F-04 | Halaman sementara |
+| — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
 | — | Pengaturan | `/pengaturan` | admin; kepsek baca saja | F-07 | Halaman sementara |
 
 "Halaman sementara" = menu dan rute sudah ada, isinya hanya judul, kode layar, dan fitur yang akan membangunnya (`src/pages/PlaceholderPage.tsx`). Sejak F-03 semua halaman kecuali `/masuk` dan `/pratinjau` wajib login, dan peran serta menu sudah dicocokkan dengan Tabel 3.7 C300 (D-14, D-27).
@@ -33,21 +33,6 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | Kepala Sekolah | Dashboard, Data Master (baca), Laporan, Log Audit, Pengaturan (baca), Akun Saya |
 | Guru | Beranda, Absen Masuk, Pindai Kartu, Riwayat Saya, Rekap Kelas, Rekam Wajah, Akun Saya |
 
----|---|---|---|---|---|
-| — | Kerangka tampilan + pratinjau tema | `/` | semua (sementara) | F-01 | Selesai (sementara) |
-| S01 | Halaman masuk | — | publik | F-03 | Belum |
-| S02 | Beranda Guru | `/guru` | guru | F-10 | Halaman sementara |
-| S03 | Absensi Guru | `/guru/absen` | guru | F-10 | Halaman sementara |
-| S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
-| S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
-| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin | F-05, F-06 | Halaman sementara |
-| S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
-| S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
-| — | Rekam wajah | `/guru/wajah` | guru | F-09 | Halaman sementara |
-| — | Log audit | `/log-audit` | admin, kepsek | F-04 | Halaman sementara |
-| — | Pengaturan | `/pengaturan` | admin | F-07 | Halaman sementara |
-
-"Halaman sementara" = menu dan rute sudah ada, isinya hanya judul, kode layar, dan fitur yang akan membangunnya (`src/pages/PlaceholderPage.tsx`). Path dan peran menu sementara; dicocokkan dengan Tabel 3.7 C300 di F-03.
 
 ---
 
@@ -112,3 +97,23 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 - **Komponen:** `ForbiddenPage` (`src/pages/PlaceholderPage.tsx`) di dalam `AppShell`: judul "Akses ditolak" + `StatusMessage` merah "Gagal: Anda tidak memiliki akses ke halaman ini". Penjaga: `RequireRole` (`src/auth/guards.tsx`).
 - **Catatan:** hanya kenyamanan tampilan; data tetap ditolak server (403, `docs/backend/security.md`).
 - **Tes:** `src/App.test.tsx`, `e2e/login.spec.ts`.
+
+---
+
+## Log Audit — F-04
+
+- **Tujuan:** melihat riwayat aktivitas sistem (masuk berhasil/gagal/diblokir, ganti kata sandi, dan aktivitas fitur berikutnya) untuk pertanggungjawaban. Hanya baca: tidak ada tombol ubah atau hapus.
+- **Peran:** Admin TU dan Kepala Sekolah (`/log-audit`, menu "Log Audit"; Tabel 3.7 C300). Guru → "Akses ditolak".
+- **Kode spesifikasi:** SB9-NF-07, SDBM-UI-03, SDBM-UI-05.
+- **Komponen:** `AuditLogPage` (`src/pages/AuditLogPage.tsx`):
+  - keterangan "Dibuat otomatis dan tidak bisa diubah atau dihapus. Waktu dalam WIB";
+  - formulir filter: "Jenis aktivitas" (pilihan dari server + "Semua aktivitas"), "Dari tanggal", "Sampai tanggal", "Cari pengguna atau rincian", tombol "Terapkan filter" / "Hapus filter" (hanya mengosongkan filter). Tanggal awal > akhir ditolak di perangkat dengan pesan merah;
+  - `DataTable` 25 baris per halaman dengan halaman dari server (`serverPagination`). Kolom: **Waktu** (zona sekolah, mis. "09/12/2026 07.45.00 WIB"), **Aktivitas** (label Indonesia; aksi gagal/diblokir merah + ikon silang), **Pengguna** (nama, username · peran; "Tidak dikenal" untuk login gagal tanpa akun), **Rincian** (mis. "Username dicoba", "Alasan: kata sandi salah", "IP", "Perangkat" dipotong 60 karakter, teks lengkap di tooltip).
+- **Endpoint:** API-22 `GET /api/admin/audit-logs?limit=25&offset=…&action=&date_from=&date_to=&q=`.
+- **Tes:** `src/pages/AuditLogPage.test.tsx`, `src/pages/auditFormat.test.ts`, `src/lib/format.test.ts`, `src/components/DataTable.test.tsx`, `src/App.test.tsx`, `e2e/audit.spec.ts`.
+- **Catatan HP:** tabel digulir menyamping di dalam kotaknya; kolom Waktu dan Aktivitas terlihat lebih dulu.
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f04-log-audit-terang-komputer.png) | ![](img/f04-log-audit-gelap-komputer.png) |
+| HP | ![](img/f04-log-audit-terang-hp.png) | ![](img/f04-log-audit-gelap-hp.png) |

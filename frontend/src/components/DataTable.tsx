@@ -11,6 +11,15 @@ export interface Column<T> {
   render?: (row: T) => ReactNode;
 }
 
+/** F-04: data diambil per halaman dari server; `rows` = isi halaman `page`. */
+export interface ServerPagination {
+  page: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  /** Saat memuat, tombol halaman dinonaktifkan. */
+  loading?: boolean;
+}
+
 interface DataTableProps<T> {
   caption: string;
   columns: Column<T>[];
@@ -19,6 +28,7 @@ interface DataTableProps<T> {
   /** Baris per halaman; nilai di atas 25 dibatasi menjadi 25. */
   pageSize?: number;
   emptyText?: string;
+  serverPagination?: ServerPagination;
 }
 
 export function DataTable<T>({
@@ -28,14 +38,18 @@ export function DataTable<T>({
   rowKey,
   pageSize = MAX_PAGE_SIZE,
   emptyText = 'Belum ada data',
+  serverPagination,
 }: DataTableProps<T>) {
   const size = Math.min(Math.max(1, pageSize), MAX_PAGE_SIZE);
-  const pageCount = Math.max(1, Math.ceil(rows.length / size));
-  const [page, setPage] = useState(1);
+  const total = serverPagination ? serverPagination.total : rows.length;
+  const pageCount = Math.max(1, Math.ceil(total / size));
+  const [localPage, setLocalPage] = useState(1);
   // Bila data berkurang (mis. setelah hapus/filter), tetap di halaman terakhir yang sah.
-  const current = Math.min(page, pageCount);
+  const current = Math.min(serverPagination ? serverPagination.page : localPage, pageCount);
   const start = (current - 1) * size;
-  const visible = rows.slice(start, start + size);
+  const visible = serverPagination ? rows.slice(0, size) : rows.slice(start, start + size);
+  const busy = serverPagination?.loading ?? false;
+  const setPage = (next: number) => (serverPagination ? serverPagination.onPageChange(next) : setLocalPage(next));
 
   return (
     <div className="flex flex-col gap-3">
@@ -73,14 +87,14 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {rows.length > 0 && (
+      {total > 0 && visible.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-text-muted">
-            Menampilkan {start + 1}–{start + visible.length} dari {rows.length}
+            Menampilkan {start + 1}–{start + visible.length} dari {total}
           </p>
           {pageCount > 1 && (
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap">
-              <Button variant="secondary" disabled={current === 1} onClick={() => setPage(current - 1)}>
+              <Button variant="secondary" disabled={busy || current === 1} onClick={() => setPage(current - 1)}>
                 Sebelumnya
               </Button>
               <span
@@ -89,7 +103,7 @@ export function DataTable<T>({
               >
                 Halaman {current} dari {pageCount}
               </span>
-              <Button variant="secondary" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
+              <Button variant="secondary" disabled={busy || current === pageCount} onClick={() => setPage(current + 1)}>
                 Berikutnya
               </Button>
             </div>

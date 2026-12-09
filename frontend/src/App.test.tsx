@@ -87,6 +87,19 @@ describe('App', () => {
     );
   });
 
+  it('F-04: kepala sekolah membuka Log Audit (data dari API-22)', async () => {
+    storeSession(kepsekUser);
+    mockFetch({
+      'GET /api/auth/me': { body: kepsekUser },
+      'GET /api/admin/audit-logs?limit=25&offset=0': {
+        body: { items: [], total: 0, limit: 25, offset: 0, timezone: 'Asia/Jakarta', actions: [] },
+      },
+    });
+    visit('/log-audit');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log Audit' })).toBeInTheDocument();
+    expect(await screen.findByText('Belum ada catatan yang cocok dengan filter')).toBeInTheDocument();
+  });
+
   it('halaman pratinjau tema tetap bisa dibuka tanpa login', async () => {
     visit('/pratinjau');
     expect(

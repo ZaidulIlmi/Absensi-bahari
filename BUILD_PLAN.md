@@ -120,7 +120,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - Dok: `docs/backend/api.md`, `docs/backend/security.md`, `docs/frontend/screens.md` (S01).
   - Spesifikasi: SB9-F-08, SB9-C-01, SB9-NF-08
 
-- [ ] **F-04 Log audit** (BE + FE)
+- [x] **F-04 Log audit** (BE + FE) (2026-12-09; tak terubah lewat penjaga ORM — D-32; hak DB per tabel di F-20)
   - Tes dulu: login berhasil/gagal tercatat; tidak ada endpoint hapus/ubah log; hanya admin/kepsek bisa membaca.
   - BE: layanan pencatat `audit_logs` (dipakai semua fitur berikutnya), API-22.
   - FE: halaman log audit (tabel 25 baris, filter).

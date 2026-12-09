@@ -87,4 +87,67 @@ describe('DataTable', () => {
     expect(screen.getByRole('table', { name: 'Daftar siswa' })).toBeInTheDocument();
     expect(screen.getByText('Siswa 1').tagName).toBe('STRONG');
   });
+
+  // F-04: data dari server per halaman (mis. log audit puluhan ribu baris).
+  describe('halaman dari server', () => {
+    it('baris yang diberikan dianggap satu halaman; jumlah dari total', () => {
+      render(
+        <DataTable
+          caption="Log"
+          columns={columns}
+          rows={makeRows(25)}
+          rowKey={(r) => r.id}
+          serverPagination={{ page: 1, total: 60, onPageChange: () => {} }}
+        />,
+      );
+      expect(bodyRows()).toHaveLength(25);
+      expect(screen.getByText('Menampilkan 1–25 dari 60')).toBeInTheDocument();
+      expect(screen.getByText('Halaman 1 dari 3')).toBeInTheDocument();
+    });
+
+    it('tombol halaman memanggil onPageChange', () => {
+      const pages: number[] = [];
+      render(
+        <DataTable
+          caption="Log"
+          columns={columns}
+          rows={makeRows(25).map((r) => ({ ...r, id: r.id + 25 }))}
+          rowKey={(r) => r.id}
+          serverPagination={{ page: 2, total: 60, onPageChange: (n) => pages.push(n) }}
+        />,
+      );
+      expect(screen.getByText('Menampilkan 26–50 dari 60')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sebelumnya' }));
+      expect(pages).toEqual([3, 1]);
+    });
+
+    it('halaman terakhir: Berikutnya nonaktif', () => {
+      render(
+        <DataTable
+          caption="Log"
+          columns={columns}
+          rows={makeRows(10)}
+          rowKey={(r) => r.id}
+          serverPagination={{ page: 3, total: 60, onPageChange: () => {} }}
+        />,
+      );
+      expect(screen.getByText('Menampilkan 51–60 dari 60')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled();
+    });
+
+    it('sedang memuat: tombol halaman nonaktif', () => {
+      render(
+        <DataTable
+          caption="Log"
+          columns={columns}
+          rows={makeRows(25)}
+          rowKey={(r) => r.id}
+          serverPagination={{ page: 2, total: 60, onPageChange: () => {}, loading: true }}
+        />,
+      );
+      expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Sebelumnya' })).toBeDisabled();
+    });
+  });
 });
