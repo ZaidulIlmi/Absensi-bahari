@@ -1,0 +1,44 @@
+# Sistem Informasi Kehadiran Terintegrasi — SD Bahari Muhammadiyah 9
+
+Presensi guru (GPS + wajah, bisa tanpa internet lalu disinkronkan) dan presensi siswa (pindai kartu QR oleh guru), lewat browser HP dan komputer sekolah.
+
+Aturan kerja: [`AGENTS.md`](AGENTS.md). Daftar fitur dan urutan: [`BUILD_PLAN.md`](BUILD_PLAN.md).
+
+## Struktur
+
+| Folder | Isi | Panduan |
+|---|---|---|
+| `backend/` | FastAPI, database, API `/api` (Python 3.11) | [backend/README.md](backend/README.md) |
+| `frontend/` | React + Vite + TypeScript + Tailwind (PWA) | [frontend/README.md](frontend/README.md) |
+| `ml/` | Paket `sb9_ml`: deteksi wajah, liveness, embedding (ONNX) | [ml/README.md](ml/README.md) |
+| `docs/` | Dokumentasi per bagian + `decisions.md` + `traceability.md` | — |
+
+## Kebutuhan
+
+- Python 3.11
+- Node.js 24 + npm
+- MySQL 8 / MariaDB 10.6+ (mulai F-02)
+
+## Mulai cepat (pengembangan)
+
+```bash
+# 1. ML
+cd ml && python -m venv .venv && .venv/Scripts/pip install -e ".[dev]" && cd ..
+# 2. Backend
+cd backend && python -m venv .venv && .venv/Scripts/pip install -e ".[dev]" && cp .env.example .env
+.venv/Scripts/uvicorn app.main:app --reload --port 8000      # terminal 1
+# 3. Frontend
+cd frontend && npm install && npm run dev                     # terminal 2 → http://localhost:5173
+```
+
+Di Linux/macOS ganti `.venv/Scripts/` dengan `.venv/bin/`.
+
+## Menjalankan semua tes
+
+```bash
+(cd ml && .venv/Scripts/pytest --cov)
+(cd backend && .venv/Scripts/pytest --cov)
+(cd frontend && npm run coverage && npm run e2e)
+```
+
+CI (GitHub Actions, `.github/workflows/ci.yml`) menjalankan ketiganya di setiap push dan pull request.
