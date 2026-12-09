@@ -1,29 +1,58 @@
-// Akar aplikasi: tema, router, kerangka tampilan.
-// Peran sementara dipilih di halaman pratinjau; mulai F-03 peran diambil dari token login.
+// Akar aplikasi: tema, status login, router.
+// F-03: semua halaman wajib login (S01 di /masuk), beranda dan halaman dibatasi per peran (SB9-C-01).
 import { useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { RequireAuth, RequireRole } from './auth/guards';
 import { AppShell } from './layout/AppShell';
-import { ALL_NAV_ITEMS, type Role } from './layout/navigation';
+import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
+import { AccountPage } from './pages/AccountPage';
+import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { ThemeProvider } from './theme/ThemeProvider';
 
-function App() {
-  const [role, setRole] = useState<Role>('admin');
+function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? homePathFor(user.role) : '/masuk'} replace />;
+}
 
+/** Pratinjau tema dan komponen (F-01, D-15): tanpa login, tanpa data asli. */
+function PreviewRoute() {
+  const [role, setRole] = useState<Role>('admin');
+  return (
+    <AppShell role={role}>
+      <PreviewPage role={role} onRoleChange={setRole} />
+    </AppShell>
+  );
+}
+
+function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <AppShell role={role}>
+      <AuthProvider>
+        <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PreviewPage role={role} onRoleChange={setRole} />} />
-            {ALL_NAV_ITEMS.map((item) => (
-              <Route key={item.to} path={item.to} element={<PlaceholderPage item={item} />} />
-            ))}
-            <Route path="*" element={<NotFoundPage />} />
+            <Route path="/masuk" element={<LoginPage />} />
+            <Route path="/pratinjau" element={<PreviewRoute />} />
+            <Route element={<RequireAuth />}>
+              <Route index element={<HomeRedirect />} />
+              {ALL_NAV_ITEMS.map((item) => (
+                <Route
+                  key={item.to}
+                  path={item.to}
+                  element={
+                    <RequireRole path={item.to}>
+                      {item.to === '/akun' ? <AccountPage /> : <PlaceholderPage item={item} />}
+                    </RequireRole>
+                  }
+                />
+              ))}
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Routes>
-        </AppShell>
-      </BrowserRouter>
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

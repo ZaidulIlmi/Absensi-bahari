@@ -10,9 +10,12 @@ import { navigationFor, ROLE_LABELS, type Role } from './navigation';
 interface AppShellProps {
   role: Role;
   children: ReactNode;
+  /** F-03: nama pengguna yang login dan tombol Keluar (tidak ada di halaman pratinjau). */
+  userName?: string;
+  onLogout?: () => void;
 }
 
-export function AppShell({ role, children }: AppShellProps) {
+export function AppShell({ role, children, userName, onLogout }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const items = navigationFor(role);
 
@@ -55,6 +58,12 @@ export function AppShell({ role, children }: AppShellProps) {
           aria-label="Menu utama"
           className={`${menuOpen ? 'block' : 'hidden'} w-full border-b-2 border-primary-soft p-3 md:block md:w-64 md:shrink-0 md:border-b-0 md:border-r-2`}
         >
+          {userName && (
+            <div className="mb-2 border-b-2 border-primary-soft px-4 pb-2">
+              <p className="font-bold">{userName}</p>
+              <p className="text-text-muted">{ROLE_LABELS[role]}</p>
+            </div>
+          )}
           <ul className="flex flex-col gap-1">
             {items.map((item) => (
               <li key={item.to}>
@@ -73,6 +82,16 @@ export function AppShell({ role, children }: AppShellProps) {
               </li>
             ))}
           </ul>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="mt-2 flex min-h-touch w-full items-center gap-2 rounded-lg border-2 border-primary px-4 font-semibold text-primary hover:bg-primary-soft"
+            >
+              <Icon name="logout" />
+              Keluar
+            </button>
+          )}
         </nav>
 
         <main id="isi" className="min-w-0 flex-1 p-4 md:p-6">

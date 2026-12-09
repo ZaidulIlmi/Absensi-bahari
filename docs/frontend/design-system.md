@@ -93,7 +93,8 @@ Cara kerja:
 | `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
 | `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
 | `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden` | SDBM-UI-03 |
-| `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi | SDBM-UI-05 |
+| `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi; nama pengguna dan tombol **Keluar** di menu (F-03) | SDBM-UI-05 |
+| Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
 
 ### StatusMessage (SDBM-UI-03)
 
@@ -111,6 +112,8 @@ Cara kerja:
 | `danger` | `danger` (merah) | lingkaran silang | `alert` | "Gagal:" |
 
 Bentuk: latar `surface`, garis 2 px dengan garis kiri 8 px berwarna varian. Jadi warna, ikon, dan teks selalu tampil bersama.
+
+Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/api.md`). Bila teks diawali label yang sama dengan varian, label tersembunyi tidak ditambahkan lagi agar pembaca layar tidak membaca "Gagal: Gagal: …" (F-03). Pemberitahuan sesi berakhir di S01 memakai varian `warning` tanpa awalan "Gagal:".
 
 ### DataTable (SDBM-UI-05)
 

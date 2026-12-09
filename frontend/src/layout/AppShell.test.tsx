@@ -4,21 +4,54 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { AppShell } from './AppShell';
-import { navigationFor, type Role } from './navigation';
+import { canAccess, homePathFor, navigationFor, type Role } from './navigation';
 
 const labels = (role: Role) => navigationFor(role).map((item) => item.label);
 
 describe('navigationFor', () => {
-  it('Admin TU: dashboard, data master, kartu QR, laporan, log audit, pengaturan', () => {
-    expect(labels('admin')).toEqual(['Dashboard', 'Data Master', 'Kartu QR', 'Laporan', 'Log Audit', 'Pengaturan']);
+  // F-03: disesuaikan dengan Tabel 3.7 C300 (docs/decisions.md D-14, D-27).
+  it('Admin TU: dashboard, data master, kartu QR, laporan, log audit, pengaturan, akun', () => {
+    expect(labels('admin')).toEqual([
+      'Dashboard',
+      'Data Master',
+      'Kartu QR',
+      'Laporan',
+      'Log Audit',
+      'Pengaturan',
+      'Akun Saya',
+    ]);
   });
 
-  it('Kepala Sekolah: dashboard, laporan, log audit (tanpa kelola data)', () => {
-    expect(labels('kepsek')).toEqual(['Dashboard', 'Laporan', 'Log Audit']);
+  it('Kepala Sekolah: juga melihat data master dan pengaturan (Tabel 3.7: R), tanpa kartu QR', () => {
+    expect(labels('kepsek')).toEqual(['Dashboard', 'Data Master', 'Laporan', 'Log Audit', 'Pengaturan', 'Akun Saya']);
   });
 
-  it('Guru: beranda, absen masuk, pindai kartu, rekam wajah (tanpa menu admin)', () => {
-    expect(labels('guru')).toEqual(['Beranda', 'Absen Masuk', 'Pindai Kartu', 'Rekam Wajah']);
+  it('Guru: beranda, absen, pindai, riwayat, rekap kelas wali, rekam wajah, akun (tanpa menu admin)', () => {
+    expect(labels('guru')).toEqual([
+      'Beranda',
+      'Absen Masuk',
+      'Pindai Kartu',
+      'Riwayat Saya',
+      'Rekap Kelas',
+      'Rekam Wajah',
+      'Akun Saya',
+    ]);
+  });
+
+  it('beranda per peran (SB9-F-08)', () => {
+    expect(homePathFor('admin')).toBe('/dashboard');
+    expect(homePathFor('kepsek')).toBe('/dashboard');
+    expect(homePathFor('guru')).toBe('/guru');
+  });
+
+  it('canAccess: hanya halaman di menu perannya', () => {
+    expect(canAccess('guru', '/guru/absen')).toBe(true);
+    expect(canAccess('guru', '/data-master')).toBe(false);
+    expect(canAccess('kepsek', '/pengaturan')).toBe(true);
+    expect(canAccess('kepsek', '/kartu-qr')).toBe(false);
+    expect(canAccess('admin', '/guru/absen')).toBe(false);
+    expect(canAccess('admin', '/akun')).toBe(true);
+    expect(canAccess('admin', '/tidak-ada')).toBe(false);
   });
 
   it('tidak ada menu absen pulang (AGENTS.md 6.8)', () => {
@@ -40,11 +73,11 @@ describe('navigationFor', () => {
   });
 });
 
-function renderShell(role: Role, path = '/laporan') {
+function renderShell(role: Role, path = '/laporan', onLogout = () => {}) {
   return render(
     <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
-        <AppShell role={role}>
+        <AppShell role={role} userName="Pengguna Uji" onLogout={onLogout}>
           <p>Isi halaman</p>
         </AppShell>
       </MemoryRouter>
@@ -80,9 +113,18 @@ describe('AppShell', () => {
     expect(within(nav).getByRole('link', { name: /Absen Masuk/ })).toBeInTheDocument();
   });
 
+  it('nama pengguna dan tombol Keluar ada di menu', () => {
+    let keluar = 0;
+    renderShell('guru', '/guru', () => keluar++);
+    const nav = screen.getByRole('navigation', { name: 'Menu utama' });
+    expect(within(nav).getByText('Pengguna Uji')).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: 'Keluar' }));
+    expect(keluar).toBe(1);
+  });
+
   it('menampilkan nama peran', () => {
     renderShell('kepsek', '/dashboard');
-    expect(screen.getByText('Kepala Sekolah')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText('Kepala Sekolah')).toBeInTheDocument();
   });
 
   it('tombol menu (layar HP) membuka dan menutup navigasi', () => {

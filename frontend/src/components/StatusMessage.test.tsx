@@ -35,6 +35,11 @@ describe('StatusMessage', () => {
     expect(box).toHaveTextContent(/^Gagal:/);
   });
 
+  it('teks yang sudah diawali "Gagal:" tidak dibacakan dua kali (F-03)', () => {
+    render(<StatusMessage variant="danger">Gagal: Kata sandi lama salah</StatusMessage>);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Gagal: Kata sandi lama salah$/);
+  });
+
   it('judul opsional ditampilkan', () => {
     render(
       <StatusMessage variant="success" title="Berhasil">

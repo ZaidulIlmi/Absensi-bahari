@@ -1,5 +1,6 @@
-// Navigasi per peran (BUILD_PLAN bagian A). Hak akses sebenarnya tetap dicek di server (AGENTS.md 6.5);
-// menu ini hanya menyembunyikan halaman yang tidak relevan. Tabel 3.7 C300 dicocokkan ulang di F-03.
+// Navigasi per peran. F-03: disesuaikan dengan Tabel 3.7 C300 (docs/decisions.md D-14, D-27).
+// Menu dan penjaga rute di frontend hanya untuk kenyamanan; hak akses sebenarnya dicek di server
+// (AGENTS.md 6.5, backend/app/core/permissions.py).
 
 export type Role = 'admin' | 'kepsek' | 'guru';
 
@@ -28,18 +29,49 @@ const ITEMS = {
   beranda: { to: '/guru', label: 'Beranda', screen: 'S02', feature: 'F-10' },
   absen: { to: '/guru/absen', label: 'Absen Masuk', screen: 'S03', feature: 'F-10' },
   pindai: { to: '/guru/pindai', label: 'Pindai Kartu', screen: 'S04', feature: 'F-12' },
+  riwayat: { to: '/guru/riwayat', label: 'Riwayat Saya', feature: 'F-10' },
+  rekapKelas: { to: '/guru/rekap', label: 'Rekap Kelas', feature: 'F-14' },
   wajah: { to: '/guru/wajah', label: 'Rekam Wajah', feature: 'F-09' },
+  akun: { to: '/akun', label: 'Akun Saya', feature: 'F-03' },
 } satisfies Record<string, NavItem>;
 
 const BY_ROLE: Record<Role, NavItem[]> = {
-  admin: [ITEMS.dashboard, ITEMS.dataMaster, ITEMS.kartuQr, ITEMS.laporan, ITEMS.logAudit, ITEMS.pengaturan],
-  kepsek: [ITEMS.dashboard, ITEMS.laporan, ITEMS.logAudit],
-  guru: [ITEMS.beranda, ITEMS.absen, ITEMS.pindai, ITEMS.wajah],
+  admin: [
+    ITEMS.dashboard,
+    ITEMS.dataMaster,
+    ITEMS.kartuQr,
+    ITEMS.laporan,
+    ITEMS.logAudit,
+    ITEMS.pengaturan,
+    ITEMS.akun,
+  ],
+  // Tabel 3.7: kepala sekolah melihat (R) data master dan pengaturan, tanpa mengubah.
+  kepsek: [ITEMS.dashboard, ITEMS.dataMaster, ITEMS.laporan, ITEMS.logAudit, ITEMS.pengaturan, ITEMS.akun],
+  // Tabel 3.7: guru melihat riwayat pribadi dan rekap kelas walinya.
+  guru: [
+    ITEMS.beranda,
+    ITEMS.absen,
+    ITEMS.pindai,
+    ITEMS.riwayat,
+    ITEMS.rekapKelas,
+    ITEMS.wajah,
+    ITEMS.akun,
+  ],
 };
 
 /** Daftar menu untuk satu peran, dalam urutan tampil. */
 export function navigationFor(role: Role): NavItem[] {
   return BY_ROLE[role];
+}
+
+/** SB9-F-08: beranda setelah login — menu pertama perannya. */
+export function homePathFor(role: Role): string {
+  return BY_ROLE[role][0].to;
+}
+
+/** SB9-C-01: apakah halaman `path` ada di menu peran ini. */
+export function canAccess(role: Role, path: string): boolean {
+  return BY_ROLE[role].some((item) => item.to === path);
 }
 
 /** Semua halaman (untuk mendaftarkan rute). */

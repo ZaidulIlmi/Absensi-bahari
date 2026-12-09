@@ -19,12 +19,14 @@ interface StatusMessageProps {
 
 export function StatusMessage({ variant, title, children }: StatusMessageProps) {
   const style = VARIANTS[variant];
+  // Pesan server sudah diawali "Gagal:"/"Berhasil:"; label tersembunyi tidak perlu dibacakan lagi.
+  const hasPrefix = typeof children === 'string' && children.startsWith(`${style.label}:`);
   return (
     <div
       role={style.role}
       className={`flex items-start gap-3 rounded-lg border-2 border-l-8 bg-surface p-4 text-base ${style.className}`}
     >
-      {!title && <span className="sr-only">{style.label}: </span>}
+      {!title && !hasPrefix && <span className="sr-only">{style.label}: </span>}
       <Icon name={style.icon} className="mt-0.5 h-6 w-6 shrink-0" />
       <div className="min-w-0">
         {title && <p className="font-bold">{title}</p>}

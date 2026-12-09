@@ -1,7 +1,17 @@
 // Ikon garis sederhana. Warna mengikuti teks (currentColor), jadi otomatis ikut token tema.
 import type { SVGProps } from 'react';
 
-export type IconName = 'success' | 'warning' | 'danger' | 'sun' | 'moon' | 'menu' | 'close';
+export type IconName =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'sun'
+  | 'moon'
+  | 'menu'
+  | 'close'
+  | 'eye'
+  | 'eye-off'
+  | 'logout';
 
 const PATHS: Record<IconName, string[]> = {
   success: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8 12.5 2.5 2.5L16 9.5'],
@@ -21,6 +31,14 @@ const PATHS: Record<IconName, string[]> = {
   moon: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
+  eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'],
+  'eye-off': [
+    'M9.9 5.2A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.4 3.4',
+    'M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6',
+    'M9.9 9.9a3 3 0 0 0 4.2 4.2',
+    'm3 3 18 18',
+  ],
+  logout: ['M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3', 'M10 17l-5-5 5-5', 'M5 12h11'],
 };
 
 interface IconProps extends SVGProps<SVGSVGElement> {

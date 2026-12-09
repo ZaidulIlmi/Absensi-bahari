@@ -113,7 +113,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 ### Fase 1 — Login dan data master
 
-- [ ] **F-03 Login dan hak akses** (BE + FE)
+- [x] **F-03 Login dan hak akses** (BE + FE) (2026-12-09; matriks peran Tabel 3.5+3.7 — D-27; HTTPS di F-17/F-20)
   - Tes dulu: login benar/salah; token kedaluwarsa; setiap peran hanya bisa membuka endpoint sesuai Tabel 3.7 C300; login → beranda ≤ 2 detik (Playwright).
   - BE: API-01..03, hash argon2, JWT, middleware peran, pembatasan percobaan login.
   - FE: layar **S01** (logo, tema), simpan token, arahkan ke beranda sesuai peran.

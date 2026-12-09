@@ -15,3 +15,12 @@
 - **Tailwind diturunkan dari v4 ke v3.4** dan target build Safari 14 / iOS 14 (SB9-NF-15).
 - Tes otomatis kontras, token, larangan warna langsung, ukuran huruf; Playwright untuk warna nyata, ukuran sentuh, dan tampilan HP; `npm run screenshots`.
 - Laporan: [tasks/F-01-tema-dan-kerangka-tampilan.md](tasks/F-01-tema-dan-kerangka-tampilan.md)
+
+## 2026-12-09 — F-03 Login dan hak akses
+- Layar **S01 Halaman Masuk** (`/masuk`): logo, tombol tema, username/NIP + kata sandi (tombol tampilkan), pesan gagal merah dari server, pemberitahuan sesi berakhir kuning.
+- `AuthProvider` (`src/auth/`): sesi disimpan di localStorage (try/catch), diperiksa ulang ke `/api/auth/me`, keluar otomatis saat token habis atau ditolak; `apiRequest` dengan pesan error bahasa Indonesia dan batas waktu 15 detik.
+- Semua halaman wajib login (`RequireAuth`); beranda per peran (admin/kepsek → Dashboard, guru → Beranda); halaman di luar menu peran → "Akses ditolak" (`RequireRole`).
+- Menu disesuaikan dengan Tabel 3.7 C300: kepsek + Data Master & Pengaturan (baca), guru + Riwayat Saya & Rekap Kelas, semua + **Akun Saya** (ganti kata sandi, API-03). Nama pengguna dan tombol **Keluar** di menu.
+- Halaman pratinjau tema dipindah dari `/` ke `/pratinjau`.
+- `StatusMessage` tidak menggandakan label "Gagal:" untuk pesan server; ikon baru `eye`, `eye-off`, `logout`.
+- Laporan: [tasks/F-03-login-dan-hak-akses.md](tasks/F-03-login-dan-hak-akses.md)

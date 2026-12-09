@@ -11,26 +11,26 @@ const bodyColors = (page: Page) =>
 test.describe('warna tema', () => {
   test('mode terang mengikuti perangkat', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     expect(await bodyColors(page)).toEqual({ bg: 'rgb(255, 255, 255)', fg: 'rgb(15, 37, 64)' });
   });
 
   test('mode gelap mengikuti perangkat', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     expect(await bodyColors(page)).toEqual({ bg: 'rgb(11, 26, 46)', fg: 'rgb(234, 242, 251)' });
   });
 
   test('header memakai warna primary', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const bg = await page.getByRole('banner').evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg).toBe('rgb(27, 95, 170)');
   });
 
   test('tombol ganti tema bekerja dan tetap tersimpan setelah dimuat ulang', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     await page.getByRole('button', { name: 'Ganti ke mode gelap' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect((await bodyColors(page)).bg).toBe('rgb(11, 26, 46)');
@@ -44,14 +44,14 @@ test.describe('warna tema', () => {
 
 test.describe('ukuran (SDBM-UI-01)', () => {
   test('huruf dasar minimal 16 px', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const size = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
   });
 
   test('semua tombol dan menu minimal 48×48 px', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const targets = page.locator('button:visible, nav a:visible, label:visible');
     const count = await targets.count();
     expect(count).toBeGreaterThan(5);
@@ -67,7 +67,7 @@ test.describe('ukuran (SDBM-UI-01)', () => {
 test.describe('responsif (SDBM-UI-05)', () => {
   test('layar HP: menu disembunyikan di balik tombol Menu, tanpa gulir menyamping', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const nav = page.getByRole('navigation', { name: 'Menu utama' });
     await expect(nav).toBeHidden();
     await page.getByRole('button', { name: 'Buka menu' }).click();
@@ -80,13 +80,13 @@ test.describe('responsif (SDBM-UI-05)', () => {
 
   test('layar komputer: menu samping selalu terlihat', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     await expect(page.getByRole('navigation', { name: 'Menu utama' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Buka menu' })).toBeHidden();
   });
 
   test('tabel contoh menampilkan 25 baris per halaman', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const table = page.getByRole('table', { name: /Contoh tabel/ });
     await expect(table.locator('tbody tr')).toHaveCount(25);
   });
@@ -95,7 +95,7 @@ test.describe('responsif (SDBM-UI-05)', () => {
 test.describe('navigasi per peran', () => {
   test('ganti peran pratinjau mengubah menu', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     const nav = page.getByRole('navigation', { name: 'Menu utama' });
     await expect(nav.getByRole('link', { name: /Pengaturan/ })).toBeVisible();
     await page.getByText('Guru', { exact: true }).click();
@@ -103,11 +103,11 @@ test.describe('navigasi per peran', () => {
     await expect(nav.getByRole('link', { name: /Pengaturan/ })).toHaveCount(0);
   });
 
-  test('membuka menu menampilkan halaman sementara', async ({ page }) => {
+  test('menu di pratinjau membuka halaman asli yang meminta login (F-03)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
+    await page.goto('/pratinjau');
     await page.getByRole('navigation', { name: 'Menu utama' }).getByRole('link', { name: /Laporan/ }).click();
-    await expect(page).toHaveURL(/\/laporan$/);
-    await expect(page.getByRole('heading', { name: 'Laporan' })).toBeVisible();
+    await expect(page).toHaveURL(/\/masuk$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Masuk' })).toBeVisible();
   });
 });

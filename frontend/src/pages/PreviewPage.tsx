@@ -1,4 +1,4 @@
-// Halaman pratinjau tema dan komponen (F-01). Sementara menjadi halaman awal sampai S01 dibuat di F-03.
+// Halaman pratinjau tema dan komponen (F-01, D-15). Mulai F-03 dipindah ke /pratinjau (tanpa login, data contoh).
 import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
 import { StatusMessage } from '../components/StatusMessage';
@@ -50,7 +50,7 @@ export function PreviewPage({ role, onRoleChange }: PreviewPageProps) {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Sistem Informasi Kehadiran Terintegrasi</h1>
         <p className="text-text-muted">
-          Pratinjau tema dan komponen. Halaman ini sementara, sampai layar masuk (S01) dibuat di F-03.
+          Pratinjau tema dan komponen untuk pengembang (data contoh, bukan data sekolah).
         </p>
       </header>
 

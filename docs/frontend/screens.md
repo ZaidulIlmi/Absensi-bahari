@@ -4,6 +4,36 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 
 | Kode | Layar | Path | Peran | Fitur | Status |
 |---|---|---|---|---|---|
+| S01 | Halaman masuk | `/masuk` | publik | F-03 | **Selesai** |
+| — | Akun Saya (profil + ganti kata sandi) | `/akun` | admin, kepsek, guru | F-03 | **Selesai** |
+| — | Akses ditolak | (rute mana pun di luar menu peran) | semua | F-03 | **Selesai** |
+| — | Pratinjau tema dan komponen | `/pratinjau` | publik (data contoh) | F-01 | Selesai (alat pengembang, D-15) |
+| S02 | Beranda Guru | `/guru` | guru | F-10 | Halaman sementara |
+| S03 | Absensi Guru | `/guru/absen` | guru | F-10 | Halaman sementara |
+| S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
+| — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | Halaman sementara |
+| — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
+| — | Rekam wajah | `/guru/wajah` | guru | F-09 | Halaman sementara |
+| S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
+| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | Halaman sementara |
+| S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
+| S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
+| — | Log audit | `/log-audit` | admin, kepsek | F-04 | Halaman sementara |
+| — | Pengaturan | `/pengaturan` | admin; kepsek baca saja | F-07 | Halaman sementara |
+
+"Halaman sementara" = menu dan rute sudah ada, isinya hanya judul, kode layar, dan fitur yang akan membangunnya (`src/pages/PlaceholderPage.tsx`). Sejak F-03 semua halaman kecuali `/masuk` dan `/pratinjau` wajib login, dan peran serta menu sudah dicocokkan dengan Tabel 3.7 C300 (D-14, D-27).
+
+**Beranda setelah login (SB9-F-08):** Admin TU dan Kepala Sekolah → `/dashboard`; Guru → `/guru`.
+
+**Menu per peran** (`src/layout/navigation.ts`, F-03):
+
+| Peran | Menu |
+|---|---|
+| Admin TU | Dashboard, Data Master, Kartu QR, Laporan, Log Audit, Pengaturan, Akun Saya |
+| Kepala Sekolah | Dashboard, Data Master (baca), Laporan, Log Audit, Pengaturan (baca), Akun Saya |
+| Guru | Beranda, Absen Masuk, Pindai Kartu, Riwayat Saya, Rekap Kelas, Rekam Wajah, Akun Saya |
+
+---|---|---|---|---|---|
 | — | Kerangka tampilan + pratinjau tema | `/` | semua (sementara) | F-01 | Selesai (sementara) |
 | S01 | Halaman masuk | — | publik | F-03 | Belum |
 | S02 | Beranda Guru | `/guru` | guru | F-10 | Halaman sementara |
@@ -24,17 +54,11 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 ## Kerangka tampilan (AppShell) dan halaman pratinjau — F-01
 
 - **Tujuan:** kerangka yang dipakai semua layar setelah masuk, dan halaman untuk memeriksa tema serta komponen di mode terang/gelap.
-- **Peran:** sementara peran dipilih manual di halaman pratinjau (Admin TU / Kepala Sekolah / Guru). Mulai F-03 peran diambil dari token login dan halaman ini diganti S01 + beranda per peran.
+- **Peran:** di halaman pratinjau (`/pratinjau`) peran dipilih manual (Admin TU / Kepala Sekolah / Guru) untuk melihat menu. Mulai F-03 halaman asli memakai peran dari login; menu terbaru ada di tabel di atas.
 - **Komponen:** `AppShell` (header: tombol menu HP, `Logo`, nama sekolah, nama peran, `ThemeToggle`; menu per peran dari `navigationFor(role)`), `PreviewPage` (pilihan peran, contoh warna token, `Button`, badge peringkat, tiga `StatusMessage`, `DataTable` 60 baris).
 - **Menu per peran** (`src/layout/navigation.ts`):
 
-  | Peran | Menu |
-  |---|---|
-  | Admin TU | Dashboard, Data Master, Kartu QR, Laporan, Log Audit, Pengaturan |
-  | Kepala Sekolah | Dashboard, Laporan, Log Audit |
-  | Guru | Beranda, Absen Masuk, Pindai Kartu, Rekam Wajah |
-
-  Tidak ada menu absen pulang (AGENTS.md 6.8). Menu hanya menyembunyikan; hak akses tetap dicek server (F-03).
+  Menu awal F-01 (sudah diganti di F-03, lihat tabel di atas). Tidak ada menu absen pulang (AGENTS.md 6.8). Menu hanya menyembunyikan; hak akses tetap dicek server (F-03).
 - **Endpoint:** tidak ada.
 - **Tes:** `src/layout/AppShell.test.tsx`, `src/App.test.tsx`, `e2e/theme.spec.ts`, `e2e/smoke.spec.ts`.
 
@@ -42,3 +66,49 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 |---|---|---|
 | Komputer | ![](img/f01-kerangka-terang-komputer.png) | ![](img/f01-kerangka-gelap-komputer.png) |
 | HP | ![](img/f01-kerangka-terang-hp.png) | ![](img/f01-kerangka-gelap-hp.png) |
+
+---
+
+## S01 — Halaman Masuk — F-03
+
+- **Tujuan:** pengguna masuk dengan **username atau NIP** dan kata sandi, lalu diarahkan ke beranda perannya dalam ≤ 2 detik (SB9-F-08).
+- **Peran:** publik. Pengguna yang sudah login langsung diarahkan ke berandanya.
+- **Kode spesifikasi:** SB9-F-08, SB9-F-09, SB9-C-01, SDBM-UI-01, SDBM-UI-03.
+- **Komponen:** `LoginPage` (`src/pages/LoginPage.tsx`): `ThemeToggle` di pojok kanan atas, kartu `surface` berisi `Logo` (lingkaran biru), nama sekolah, nama sistem, judul "Masuk"; isian "Username atau NIP" (`autocomplete="username"`, tanpa huruf kapital otomatis) dan "Kata sandi" (`autocomplete="current-password"`) dengan tombol mata "Tampilkan/Sembunyikan kata sandi" (48×48 px); `Button` "Masuk" (berubah "Memproses…" dan nonaktif selama menunggu); petunjuk "Lupa kata sandi? Hubungi Admin Tata Usaha."
+- **Pesan:**
+  - gagal: `StatusMessage` merah berisi pesan server, mis. "Gagal: Username/NIP atau kata sandi salah", "Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha", "Gagal: Terlalu banyak percobaan. Coba lagi dalam 15 menit", "Gagal: Tidak dapat terhubung ke server…". Kata sandi dikosongkan, username tetap;
+  - sesi berakhir (token habis/ditolak): `StatusMessage` kuning "Sesi berakhir, silakan masuk lagi".
+- **Alur:** halaman terkunci tanpa login → `/masuk` (halaman tujuan diingat) → login → kembali ke halaman tujuan bila perannya boleh, selain itu ke beranda peran.
+- **Endpoint:** API-01 `POST /api/auth/login`; saat aplikasi dibuka dengan sesi tersimpan: API-02 `GET /api/auth/me`.
+- **Penyimpanan:** sesi (`token`, `expiresAt`, `user`) di `localStorage` kunci `sb9-auth` dengan try/catch (`src/auth/session.ts`, D-28). Keluar otomatis saat token habis.
+- **Tes:** `src/pages/LoginPage.test.tsx`, `src/auth/*.test.ts(x)`, `src/App.test.tsx`, `e2e/login.spec.ts`, `e2e/login-backend.spec.ts`.
+- **Waktu login → beranda:** ±0,83 detik dengan API tiruan berjeda 300 ms; **152 ms rata-rata (maks. 175 ms)** dengan backend + MariaDB asli (target ≤ 2 detik).
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f03-s01-terang-komputer.png) | ![](img/f03-s01-gelap-komputer.png) |
+| HP | ![](img/f03-s01-terang-hp.png) | ![](img/f03-s01-gelap-hp.png) |
+| Pesan gagal (komputer) | ![](img/f03-s01-gagal-terang-komputer.png) | ![](img/f03-s01-gagal-gelap-komputer.png) |
+| Pesan gagal (HP) | ![](img/f03-s01-gagal-terang-hp.png) | ![](img/f03-s01-gagal-gelap-hp.png) |
+
+## Akun Saya — F-03
+
+- **Tujuan:** melihat profil sendiri dan mengganti kata sandi (wajib bagi Admin TU setelah seed, `.env.example`).
+- **Peran:** Admin TU, Kepala Sekolah, Guru (`/akun`, menu "Akun Saya").
+- **Kode spesifikasi:** SB9-F-08, SB9-NF-08.
+- **Komponen:** `AccountPage` (`src/pages/AccountPage.tsx`): kartu profil (Nama, Username, Peran, NIP untuk guru); formulir "Kata sandi lama", "Kata sandi baru", "Ulangi kata sandi baru", tombol "Simpan kata sandi". Dicek di perangkat dulu (minimal 8 karakter, ulangan sama), lalu server.
+- **Pesan:** hijau "Berhasil: Kata sandi sudah diganti"; merah untuk kata sandi lama salah / syarat tidak terpenuhi.
+- **Endpoint:** API-03 `POST /api/auth/change-password` (data profil dari API-01/API-02).
+- **Tes:** `src/pages/AccountPage.test.tsx`.
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f03-akun-terang-komputer.png) | ![](img/f03-akun-gelap-komputer.png) |
+| HP | ![](img/f03-akun-terang-hp.png) | ![](img/f03-akun-gelap-hp.png) |
+
+## Akses ditolak — F-03
+
+- **Tujuan:** pengguna membuka alamat halaman yang bukan untuk perannya (mis. guru mengetik `/pengaturan`).
+- **Komponen:** `ForbiddenPage` (`src/pages/PlaceholderPage.tsx`) di dalam `AppShell`: judul "Akses ditolak" + `StatusMessage` merah "Gagal: Anda tidak memiliki akses ke halaman ini". Penjaga: `RequireRole` (`src/auth/guards.tsx`).
+- **Catatan:** hanya kenyamanan tampilan; data tetap ditolak server (403, `docs/backend/security.md`).
+- **Tes:** `src/App.test.tsx`, `e2e/login.spec.ts`.
