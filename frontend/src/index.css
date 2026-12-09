@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+/* SDBM-UI-01: huruf dasar minimal 16 px. Token warna terang/gelap ditambahkan di F-01. */
+html {
+  font-size: 16px;
+}
