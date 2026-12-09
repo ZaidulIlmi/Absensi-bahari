@@ -33,3 +33,12 @@
 - `app/services/school_time.py`: zona waktu sekolah, batas UTC untuk tanggal lokal, keluaran UTC berakhiran `Z`.
 - Dependensi baru `tzdata`.
 - Laporan: [tasks/F-04-log-audit.md](tasks/F-04-log-audit.md)
+
+## 2026-12-09 — F-05 Kelola guru
+- API-04 `GET /api/admin/teachers` (Admin, Kepsek; cari `q`, filter `is_active`), API-05 `POST` tambah, API-06 `PATCH` ubah nama/NIP/status/kata sandi, API-07 `DELETE` hapus (Admin).
+- Username dan NIP unik **dan dicek silang** (username ≠ NIP guru lain), karena login memakai username atau NIP (D-30). Tabrakan bersamaan dari constraint database tetap dijawab 409.
+- Hapus ditolak (409) bila guru masih wali kelas atau punya riwayat: absen, sesi, pindaian, atau log audit akunnya (D-34). Sebagai gantinya, guru dinonaktifkan.
+- Error per kolom membawa `field` (`api_error(..., field=...)`); pesan bahasa Indonesia sesuai C200 UC-06/Fitur 9.
+- Log audit `teacher_created`, `teacher_updated` (perubahan lama → baru, tanpa kata sandi), `teacher_deleted`.
+- `UtcDateTime` dipindah ke `app/api/schemas.py` untuk dipakai bersama.
+- Laporan: [tasks/F-05-kelola-guru.md](tasks/F-05-kelola-guru.md)

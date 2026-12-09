@@ -9,8 +9,15 @@ from fastapi import HTTPException
 
 
 def api_error(
-    status_code: int, code: str, message: str, headers: dict[str, str] | None = None
+    status_code: int,
+    code: str,
+    message: str,
+    headers: dict[str, str] | None = None,
+    *,
+    field: str | None = None,
 ) -> HTTPException:
-    return HTTPException(
-        status_code=status_code, detail={"code": code, "message": message}, headers=headers
-    )
+    """`field` (opsional) menyebut kolom formulir yang salah agar frontend bisa menandainya."""
+    detail = {"code": code, "message": message}
+    if field is not None:
+        detail["field"] = field
+    return HTTPException(status_code=status_code, detail=detail, headers=headers)

@@ -35,6 +35,10 @@ ACTION_LABELS: dict[str, str] = {
     "login_blocked": "Masuk diblokir (terlalu banyak percobaan)",
     "password_changed": "Kata sandi diganti",
     "password_change_failed": "Ganti kata sandi gagal",
+    # F-05 kelola guru (SB9-F-06, SB9-F-09)
+    "teacher_created": "Guru ditambahkan",
+    "teacher_updated": "Data guru diubah",
+    "teacher_deleted": "Guru dihapus",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",

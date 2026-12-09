@@ -205,3 +205,16 @@ SB9-NF-07 meminta log "tak terubah (immutable)" dan AGENTS.md 6.4 "tidak bisa di
 
 ## D-33 — Isi API-22 melebihi rincian C300 (F-04)
 C300 hanya menulis "Lihat log aktivitas sistem (?limit=50, maks. 200 baris)". Ditambahkan, tanpa mengubah path/method/peran: `offset` (halaman 25 baris, SDBM-UI-05), filter `action`, `actor_user_id`, `q`, `date_from`/`date_to` (tanggal di zona waktu sekolah), dan amplop respons `{items, total, limit, offset, timezone, actions}` agar frontend bisa menampilkan jumlah halaman, waktu WIB, dan pilihan filter tanpa endpoint tambahan. Waktu dikirim UTC berakhiran `Z` (D-20).
+
+## D-34 — Guru yang punya riwayat dinonaktifkan, tidak dihapus (F-05)
+C300 API-07: "Hapus data guru (ditolak jika masih wali kelas atau punya riwayat absen)". Arti "riwayat" diperluas menjadi: absen masuk (`teacher_attendances`), sesi kelas yang dibuka (`student_sessions.opened_by_teacher_id`), pindaian kartu siswa (`student_attendances.scanned_by_teacher_id`), **dan log audit akun guru** (`audit_logs.actor_user_id`, mis. pernah login).
+- Alasan untuk log audit: FK `audit_logs.actor_user_id` RESTRICT (D-25) dan log tidak boleh diubah (D-32). Menghapus user ber-log berarti mengubah atau menghapus log.
+- Ditolak dengan 409 dan pesan yang menyarankan "nonaktifkan guru" (`is_active = false`, API-06). Frontend langsung menawarkan tombol "Nonaktifkan saja".
+- Akibatnya, hapus hanya bisa untuk akun yang salah dibuat dan belum pernah dipakai. Sampel wajah dan nonce ikut terhapus (CASCADE). Baris `users` ikut dihapus.
+
+## D-35 — Aturan isian guru yang tidak dirinci C300 (F-05)
+- **Username dan NIP dicek silang:** username tidak boleh sama dengan NIP guru mana pun, dan NIP tidak boleh sama dengan username akun lain. Ini melanjutkan D-30, karena login mencari username lalu NIP. Perbandingan mengikuti kolasi database `utf8mb4_unicode_ci`, jadi tidak membedakan huruf besar/kecil, sama seperti login.
+- **Username tidak bisa diubah** (API-06 C300 hanya menyebut nama, NIP, status aktif, kata sandi). Bila salah ketik, buat akun baru lalu hapus atau nonaktifkan yang lama.
+- **Format:** username 3–80 karakter `A-Z a-z 0-9 . _ -`. NIP 1–40 karakter `A-Z a-z 0-9 . -`; huruf boleh, untuk guru honorer tanpa NIP resmi, mis. nomor pegawai yayasan. Nama ≤ 120 karakter. Kata sandi 8–128 karakter (sama dengan F-03).
+- **Validasi di endpoint, bukan di skema Pydantic,** agar error per kolom berbentuk `{"code": "invalid_field", "message": "Gagal: …", "field": "nip"}` berbahasa Indonesia (C200 UC-06: kolom wajib kosong → "Kolom ini wajib diisi"). Kolom yang hilang atau kolom asing tetap memakai 422 bawaan FastAPI.
+- **API-04 ditambah** filter `is_active`, isian `homeroom_classes`, `face_enrolled`, dan amplop `{items, total}`, tanpa halaman di server.

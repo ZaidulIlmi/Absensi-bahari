@@ -71,6 +71,8 @@ Kolom "Constraint" memakai: PK, NN = NOT NULL, UQ = UNIQUE, FK, CK = CHECK, DF =
 | face_enrolled_at | DATETIME | NULL | SB9-F-09 |
 | created_at | DATETIME | NN, DF | SB9-D-01 |
 
+Aturan tambahan di API (F-05, tanpa perubahan skema): `users.username` tidak boleh sama dengan `teacher_profiles.nip` mana pun dan sebaliknya (D-30); hapus guru ditolak bila masih wali kelas atau punya baris di `teacher_attendances`, `student_sessions.opened_by_teacher_id`, `student_attendances.scanned_by_teacher_id`, atau `audit_logs.actor_user_id` (D-34). Guru dihapus bersama baris `users`-nya.
+
 ### teacher_face_samples — SB9-NF-05, SB9-D-07
 | Kolom | Tipe | Constraint | Kode |
 |---|---|---|---|

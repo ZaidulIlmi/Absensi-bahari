@@ -12,7 +12,7 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
   { "detail": { "code": "invalid_credentials", "message": "Gagal: Username/NIP atau kata sandi salah" } }
   ```
 
-  `message` berbahasa Indonesia dan boleh ditampilkan apa adanya (SDBM-UI-03). Satu pengecualian: isian yang salah bentuk (field hilang, tipe salah) dijawab `422` bawaan FastAPI dengan `detail` berupa daftar; frontend menampilkannya sebagai "Gagal: Data yang diisi belum lengkap atau belum benar".
+  `message` berbahasa Indonesia dan boleh ditampilkan apa adanya (SDBM-UI-03). Mulai F-05, error yang menyangkut satu kolom formulir membawa `"field": "<nama kolom>"` agar frontend menandai kolom itu (C200 UC-06). Satu pengecualian: isian yang salah bentuk (field hilang, tipe salah) dijawab `422` bawaan FastAPI dengan `detail` berupa daftar; frontend menampilkannya sebagai "Gagal: Data yang diisi belum lengkap atau belum benar".
 
 | Status | `code` | Arti |
 |---|---|---|
@@ -21,6 +21,7 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
 | 401 | `invalid_token` | Token rusak, palsu, atau penggunanya sudah tidak ada |
 | 401 | `account_inactive` | Akun dinonaktifkan setelah token dibuat |
 | 403 | `forbidden` | Peran tidak berhak ("Gagal: Anda tidak memiliki akses ke fitur ini") |
+| 409 | `duplicate` | Data unik sudah dipakai (mulai F-05); membawa `field` |
 | 422 | (daftar FastAPI) | Isian tidak valid |
 | 429 | `too_many_attempts` | Terlalu banyak percobaan; header `Retry-After` (detik) |
 
@@ -34,14 +35,13 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-01 | POST | `/api/auth/login` | Publik | F-03 | SB9-F-08 |
 | API-02 | GET | `/api/auth/me` | Admin, Kepsek, Guru | F-03 | SB9-F-08 |
 | API-03 | POST | `/api/auth/change-password` | Admin, Kepsek, Guru | F-03 | SB9-F-08, SB9-NF-08 |
+| API-04 | GET | `/api/admin/teachers` | Admin, Kepsek | F-05 | SB9-F-09 |
+| API-05 | POST | `/api/admin/teachers` | Admin | F-05 | SB9-F-06, SB9-F-09 |
+| API-06 | PATCH | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
+| API-07 | DELETE | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
 
-API-04..21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
-
----|---|---|---|---|---|
-| API-00 | GET | `/api/health` | Publik | F-00 | SB9-NF-09, SB9-NF-16 |
-
-API-01..46 (C300) ditambahkan saat fiturnya dibangun.
+API-08..21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -130,6 +130,82 @@ API-01..46 (C300) ditambahkan saat fiturnya dibangun.
 - **Catatan:** token lama tetap berlaku sampai habis masa berlakunya (D-28).
 - **Kode spesifikasi:** SB9-F-08, SB9-NF-08 (HTTPS diwajibkan di F-17/F-20).
 - **Tes:** `backend/tests/test_auth.py` (bagian API-03).
+
+## API-04..07 — Kelola guru (F-05)
+
+Aturan bersama (SB9-F-06, SB9-F-09, C200 UC-06/UC-07):
+- Isian diperiksa di server; error per kolom berbentuk `{"detail": {"code", "message", "field"}}`, formulir di frontend tetap terisi.
+- **Username** unik untuk semua akun (tidak membedakan huruf besar/kecil, mengikuti kolasi database) dan **tidak boleh sama dengan NIP guru mana pun**; **NIP** unik dan **tidak boleh sama dengan username akun lain**. Alasannya: login memakai "username atau NIP" (API-01, D-30).
+- Setiap perubahan dicatat di log audit (SB9-NF-07) tanpa kata sandi: `teacher_created`, `teacher_updated` (isi `changes` = `{kolom: [lama, baru]}`, kata sandi hanya ditulis `"diatur ulang"`), `teacher_deleted`. Detail juga berisi `ip` dan `user_agent`.
+- Simpan ≤ 1 detik (SB9-F-06): di database dev, tambah 0,107 s (termasuk hash argon2id), ubah maks. 0,011 s dari 10 kali.
+
+| Kolom | Aturan | Pesan bila salah (`field`) |
+|---|---|---|
+| `full_name` | wajib, ≤ 120 karakter, spasi di tepi dibuang | "Gagal: Kolom ini wajib diisi" / "Gagal: Nama maksimal 120 karakter" |
+| `nip` | wajib, 1–40 karakter `A-Z a-z 0-9 . -` | "Gagal: NIP hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)" |
+| `username` | wajib, 3–80 karakter `A-Z a-z 0-9 . _ -`; tidak bisa diubah setelah dibuat | "Gagal: Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (3–80 karakter)" |
+| `password` | wajib saat tambah, 8–128 karakter; disimpan sebagai hash argon2id | "Gagal: Kata sandi minimal 8 karakter" / "…maksimal 128 karakter" |
+
+Bentuk guru (`TeacherOut`), dipakai API-04..06:
+```json
+{
+  "id": 3,
+  "user_id": 12,
+  "username": "pak.budi",
+  "full_name": "Budi Santoso, S.Pd.",
+  "nip": "198701012010011001",
+  "is_active": true,
+  "face_enrolled": false,
+  "face_enrolled_at": null,
+  "homeroom_classes": [ { "id": 7, "name": "4A" } ],
+  "created_at": "2026-12-09T01:00:00Z"
+}
+```
+`id` = `teacher_profiles.id` (dipakai sebagai `{teacher_id}` di path dan di tabel lain); `user_id` = `users.id`.
+
+### API-04 — Daftar guru
+- **Method / path:** `GET /api/admin/teachers`
+- **Peran:** Admin TU, Kepala Sekolah (baca saja, D-27).
+- **Query (opsional):** `q` (≤ 80; cari di nama, username, NIP), `is_active` (`true`/`false`).
+- **Response 200:** `{"items": [TeacherOut…], "total": 4}`, urut nama. Tanpa halaman di server (jumlah guru sekolah puluhan); frontend menampilkan 25 baris per halaman.
+- **Kode error:** 401, 403 (guru).
+
+### API-05 — Tambah guru
+- **Method / path:** `POST /api/admin/teachers` — **Peran:** Admin TU.
+- **Request:** `{"full_name": "Budi Santoso, S.Pd.", "nip": "198701012010011001", "username": "pak.budi", "password": "SandiAwal-2026"}` (semua wajib; kolom lain ditolak 422).
+- **Response 201:** `TeacherOut` (peran akun `guru`, aktif, wajah belum direkam). Guru langsung bisa login dengan username atau NIP.
+- **Kode error:**
+
+  | Status | `code` | `field` | Pesan |
+  |---|---|---|---|
+  | 422 | `invalid_field` | kolom yang salah | lihat tabel aturan di atas |
+  | 409 | `duplicate` | `username` | "Gagal: Username sudah dipakai" / "Gagal: Username sudah dipakai sebagai NIP guru lain" |
+  | 409 | `duplicate` | `nip` | "Gagal: NIP sudah terdaftar" / "Gagal: NIP sudah dipakai sebagai username akun lain" |
+  | 409 | `duplicate` | — | "Gagal: NIP/Username sudah terdaftar atau format data tidak valid" (dua permintaan bersamaan; ditangkap dari constraint UNIQUE database, C200 Fitur 9) |
+  | 422 | (daftar FastAPI) | — | kolom hilang atau kolom asing |
+
+### API-06 — Ubah guru
+- **Method / path:** `PATCH /api/admin/teachers/{teacher_id}` — **Peran:** Admin TU.
+- **Request (semua opsional):** `full_name`, `nip`, `is_active` (bool), `password` (atur ulang kata sandi). `username` **tidak bisa diubah** (422).
+- **Response 200:** `TeacherOut` terbaru. Bila tidak ada yang berubah, tidak ada log audit.
+- **Menonaktifkan** (`is_active: false`): guru tidak bisa login (403 `account_inactive`) dan token lamanya langsung ditolak (401 `account_inactive`, D-28). Data dan riwayat tetap ada.
+- **Kode error:** 404 `teacher_not_found` ("Gagal: Data guru tidak ditemukan"), 409 `duplicate` (`nip`), 422 `invalid_field`.
+
+### API-07 — Hapus guru
+- **Method / path:** `DELETE /api/admin/teachers/{teacher_id}` — **Peran:** Admin TU.
+- **Response 200:** `{"message": "Berhasil: Data guru dihapus"}`. Akun `users` dan profil dihapus; sampel wajah dan nonce ikut terhapus (FK CASCADE).
+- **Ditolak (409) bila** (C300 API-07, D-34):
+
+  | `code` | Kapan | Pesan |
+  |---|---|---|
+  | `teacher_is_homeroom` | masih wali kelas | "Gagal: Guru masih menjadi wali kelas 4A. Ganti wali kelas dulu, atau nonaktifkan guru" |
+  | `teacher_has_history` | punya absen masuk, pernah membuka sesi kelas, pernah memindai kartu siswa, atau akunnya punya log audit (mis. pernah login) | "Gagal: Guru sudah punya riwayat di sistem. Nonaktifkan guru, jangan dihapus" |
+
+- **Kode error lain:** 404 `teacher_not_found`.
+- **Kode spesifikasi (API-04..07):** SB9-F-06, SB9-F-09, SB9-NF-07.
+- **Tes:** `backend/tests/test_teachers.py` (47 tes).
+
+---
 
 ## API-22 — Log audit
 

@@ -7,31 +7,27 @@ Admin TU dan Kepala Sekolah boleh membaca (Tabel 3.7 C300, D-27).
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
-from typing import Annotated, Any
+from datetime import date
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, PlainSerializer
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_api
+from app.api.schemas import UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.models import AuditLog, User
 from app.services.audit import ACTION_LABELS, action_label
-from app.services.school_time import as_utc, school_timezone, utc_bounds
+from app.services.school_time import school_timezone, utc_bounds
 
 router = APIRouter(prefix="/admin/audit-logs", tags=["admin"])
 
 DEFAULT_LIMIT = 50  # C300 API-22: ?limit=50
 MAX_LIMIT = 200  # C300 API-22: maks. 200 baris
 MAX_QUERY = 80
-
-UtcDateTime = Annotated[
-    datetime,
-    PlainSerializer(lambda v: as_utc(v).isoformat().replace("+00:00", "Z"), return_type=str),
-]
 
 
 class ActorOut(BaseModel):

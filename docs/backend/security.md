@@ -65,14 +65,25 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `login_blocked` | — | username, IP, user agent |
   | `password_changed` | pengguna | IP, user agent |
   | `password_change_failed` | pengguna | IP, user agent |
+  | `teacher_created` (F-05) | Admin TU | `teacher_id`, `user_id`, username, NIP, nama, IP, user agent |
+  | `teacher_updated` (F-05) | Admin TU | `teacher_id`, username, `changes` = `{kolom: [lama, baru]}`; kata sandi hanya `"diatur ulang"`, IP, user agent |
+  | `teacher_deleted` (F-05) | Admin TU | `teacher_id`, `user_id`, username, NIP, nama, IP, user agent |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
-## 6. Jalur data (SB9-NF-08)
+## 6. Akun guru dikelola Admin TU (F-05) — SB9-F-09
+
+- Hanya Admin TU yang menambah/mengubah/menghapus guru (API-05..07); Kepala Sekolah hanya membaca (API-04).
+- Kata sandi awal dan atur ulang kata sandi disimpan sebagai hash argon2id (8–128 karakter); tidak pernah dikirim balik atau dicatat.
+- Username tidak boleh sama dengan NIP guru lain dan sebaliknya, agar login "username atau NIP" tidak bisa mengarah ke akun orang lain (D-30). Username tidak bisa diubah.
+- Menonaktifkan guru langsung memutus aksesnya: login ditolak (403) dan token yang masih berlaku ditolak di permintaan berikutnya (401 `account_inactive`), karena status dibaca ulang dari database (D-28).
+- Guru yang sudah punya riwayat (absen, sesi, pindaian, log audit) tidak bisa dihapus, hanya dinonaktifkan, agar laporan dan log audit tetap utuh (D-34).
+
+## 7. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 7. Rahasia
+## 8. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`. Contoh tanpa nilai asli di `backend/.env.example`.
 
@@ -80,4 +91,3 @@ Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`,
 
 - Enkripsi embedding wajah AES-256 (F-08, F-09; SB9-NF-05).
 - Header keamanan, CSP, HTTPS wajib, cek ulang semua endpoint (F-17).
-- Tampilan log audit dan uji "tidak bisa dihapus" (F-04).
