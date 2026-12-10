@@ -19,6 +19,8 @@ dependencies = [
     # zoneinfo di Windows (dan server tanpa /usr/share/zoneinfo) butuh basis data zona waktu ini
     "tzdata>=2024.1",
     "python-multipart>=0.0.9",  # F-06: unggah CSV siswa (API-19)
+    "reportlab>=4.2",  # F-13: PDF kartu QR (API-14), lisensi BSD
+    "segno>=1.6",  # F-13: matriks QR (digambar vektor oleh reportlab), lisensi BSD
 ]
 
 [project.optional-dependencies]
@@ -27,6 +29,10 @@ dev = [
     "pytest-cov>=5.0",
     "httpx>=0.27",
     "ruff>=0.5",
+    # F-13: tes membaca PDF kartu QR (render halaman lalu dekode QR)
+    "pypdfium2>=4.30",
+    "zxing-cpp>=2.2",
+    "pillow>=10",
 ]
 
 [build-system]

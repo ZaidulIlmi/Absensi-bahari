@@ -329,3 +329,18 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Bunyi tanpa berkas:** nada dibuat Web Audio (bip tinggi = tercatat, dua bip = peringatan, nada rendah = gagal), ditambah getar bila HP mendukung. Peramban HP baru mengizinkan suara setelah sentuhan, jadi suara diaktifkan saat guru menekan "Mulai Pindai".
 - **Admin TU belum punya layar sesi siswa.** API-37/38 untuk Admin sudah ada di server. Layar koreksi status untuk Admin dibuat bersama laporan siswa (F-14, S08).
 
+
+## D-47 — Kartu QR siswa: PDF di server, QR vektor, tata letak KTP, cetak per siswa (F-13)
+- **PDF dibuat di server dengan ReportLab, QR dengan segno** (keduanya BSD, Python murni). QR digambar sebagai **kotak-kotak vektor**, bukan gambar. Hasilnya tetap tajam di printer mana pun, berkas kecil (±15 KB per lembar), dan teks PDF tidak memuat kode kartu. Koreksi galat **Q** (±25% rusak masih terbaca) karena kartu dipegang anak SD dan bisa lecek atau tergores; zona tenang 4 modul.
+- **Tata letak:** A4 tegak, 2 × 4 kartu ukuran KTP (85,6 × 54 mm, ISO/IEC 7810 ID-1), jarak 8 mm dan 6 mm, di tengah halaman. Ukuran ini muat di dompet atau tali kartu dan di sampul laminasi yang umum dijual. QR ±33 mm: terbaca kamera HP di dalam bingkai S04 dan di render 100 dpi (setara foto kamera ±30 cm).
+- **Tema dan logo:** tema mengikuti token warna mode terang AGENTS.md bagian 5:
+  - header biru bahari;
+  - garis dan badge kelas pink;
+  - badan kartu putih;
+  - QR selalu hitam di atas putih agar kontras terbaik untuk kamera.
+
+  Logo diambil dari `SCHOOL_LOGO_PATH` di server, karena logo asli belum ada di repo (D-13). Tanpa logo, atau bila berkasnya rusak, dipakai lingkaran bertulisan "SD BM9" dan kartu tetap tercetak.
+- **Cetak per siswa:** C200 Fitur 4 menyebut cetak "per rombongan dan per orangan", sedangkan C300 API-14 hanya "per kelas". API-14 ditambah query `student_id` (boleh berulang, maks. 200) untuk kartu pengganti setelah kode dibuat ulang (API-17). Siswa terpilih harus siswa aktif kelas itu.
+- **Siswa nonaktif tidak dicetak**, karena kodenya akan ditolak saat dipindai (F-12). Kelas tanpa siswa aktif → 422 dengan pesan C200 "Gagal: Tidak ada data siswa pada kelas yang dipilih".
+- **Nama panjang:** 11 pt maksimal 2 baris, dikecilkan sampai 8 pt maksimal 3 baris. Bila masih lebih, baris ketiga diakhiri "...". Nama maksimal 120 karakter (`students.full_name`). Huruf Helvetica bawaan PDF memuat huruf Latin termasuk aksen, tetapi tidak aksara non-Latin. Nama siswa di sekolah ini memakai huruf Latin.
+- **Keamanan:** `Cache-Control: no-store`, PDF tidak disimpan di server, dan setiap cetak dicatat di log audit tanpa kode kartu.

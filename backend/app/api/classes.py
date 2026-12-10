@@ -9,7 +9,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+import re
+
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import case, exists, func, select
 from sqlalchemy.orm import Session
@@ -17,8 +19,10 @@ from sqlalchemy.orm import Session
 from app.api.common import MSG_REQUIRED, clean_text, duplicate, invalid, saving
 from app.api.deps import get_db, require_api
 from app.api.schemas import UtcDateTime
+from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.models import Classroom, Student, StudentSession, TeacherProfile, User
+from app.services import qr_cards
 from app.services.audit import record_audit, request_info
 
 router = APIRouter(prefix="/admin/classes", tags=["admin"])
@@ -281,3 +285,79 @@ def delete_class(
         db.delete(classroom)
         record_audit(db, "classroom_deleted", actor_user_id=admin.id, detail=detail)
     return MessageOut(message=f"Berhasil: Kelas {name} dihapus")
+
+
+MSG_NO_STUDENTS = "Gagal: Tidak ada data siswa pada kelas yang dipilih"  # C200 Fitur 4
+MAX_SELECTED = 200
+
+
+def _file_name(classroom: Classroom, selected: int | None) -> str:
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "-", classroom.name).strip("-") or f"kelas-{classroom.id}"
+    suffix = f"-{selected}-siswa" if selected is not None else ""
+    return f"kartu-qr-{safe}{suffix}.pdf"
+
+
+@router.get(
+    "/{classroom_id}/qr-cards.pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "PDF kartu QR"}},
+    openapi_extra={"x-api-id": "API-14"},
+)
+def print_qr_cards(
+    classroom_id: int,
+    request: Request,
+    student_id: list[int] = Query(default=[]),
+    admin: User = Depends(require_api("API-14")),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """API-14 (SB9-F-04, UC-04): PDF A4 kartu QR siswa aktif, 8 kartu per lembar.
+
+    Tanpa `student_id` = seluruh siswa aktif kelas; dengan `student_id` (boleh berulang) = siswa
+    terpilih saja (kartu pengganti). Kode kartu hanya keluar di sini, sebagai gambar QR (D-36).
+    """
+    classroom = _load(db, classroom_id)
+    picked = sorted(set(student_id))
+    if len(picked) > MAX_SELECTED:
+        raise invalid("student_id", f"Gagal: Maksimal {MAX_SELECTED} siswa per cetak")
+    query = select(Student).where(Student.classroom_id == classroom.id, Student.is_active.is_(True))
+    if picked:
+        query = query.where(Student.id.in_(picked))
+    rows = list(db.scalars(query.order_by(Student.full_name, Student.id)))
+    if picked and len(rows) != len(picked):
+        raise invalid(
+            "student_id", f"Gagal: Siswa terpilih harus siswa aktif kelas {classroom.name}"
+        )
+    if not rows:
+        raise api_error(422, "no_students", MSG_NO_STUDENTS)
+
+    cards = [
+        qr_cards.CardData(
+            full_name=s.full_name, nis=s.nis, classroom=classroom.name, token=s.qr_token
+        )
+        for s in rows
+    ]
+    content = qr_cards.render_cards(
+        cards, title=f"Kartu QR Kelas {classroom.name}", logo_path=settings.school_logo_path
+    )
+    detail = {
+        "classroom_id": classroom.id,
+        "classroom_name": classroom.name,
+        "cards": len(cards),
+        "pages": qr_cards.page_count(len(cards)),
+        "selected": bool(picked),
+        **({"student_ids": picked} if picked else {}),
+        **request_info(request),
+    }
+    with saving(db):
+        record_audit(db, "qr_cards_printed", actor_user_id=admin.id, detail=detail)
+    name = _file_name(classroom, len(rows) if picked else None)
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+            "X-Card-Count": str(len(cards)),
+        },
+    )

@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     # Batas ukuran badan permintaan (foto wajah base64, CSV). Lebih besar → 413.
     max_request_bytes: int = Field(default=8 * 1024 * 1024, ge=1024 * 1024)
 
+    # F-13 (SB9-F-04): berkas logo sekolah (PNG/JPG) untuk kartu QR. Kosong → lingkaran "SD BM9".
+    school_logo_path: str | None = None
+
     # F-02: akun Admin TU pertama yang dibuat `python -m app.db.seed`.
     seed_admin_username: str = "admin"
     seed_admin_full_name: str = "Admin TU"

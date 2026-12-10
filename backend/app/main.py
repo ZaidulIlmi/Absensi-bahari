@@ -71,6 +71,8 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # F-13 (API-14): nama berkas PDF dan jumlah kartu dibaca S07.
+        expose_headers=["Content-Disposition", "X-Card-Count"],
     )
     # F-03: pembatas percobaan login, satu per aplikasi (memori proses, D-29).
     app.state.login_limiter = LoginAttemptLimiter(

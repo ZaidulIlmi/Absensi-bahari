@@ -91,3 +91,18 @@
 - Log audit `student_session_opened`, `student_scan_synced`, `student_attendance_updated`, `student_session_closed`.
 - `app/services/sessions.py`, `app/api/sessions.py`.
 - Laporan: [tasks/F-12-sesi-kelas-pindai-kartu.md](tasks/F-12-sesi-kelas-pindai-kartu.md)
+
+## 2026-12-10 — F-13 Cetak kartu QR siswa
+- API-14 `GET /api/admin/classes/{classroom_id}/qr-cards.pdf` (Admin):
+  - PDF A4, 8 kartu ukuran KTP per lembar;
+  - siswa aktif urut nama, atau siswa terpilih (`student_id` berulang);
+  - 422 `no_students` dengan pesan C200;
+  - header `Content-Disposition`, `Cache-Control: no-store`, `X-Card-Count`, dibuka lewat CORS.
+- `app/services/qr_cards.py`:
+  - kartu bertema biru–pink–putih;
+  - logo dari `SCHOOL_LOGO_PATH` (baru di `.env`), atau pengganti "SD BM9";
+  - QR vektor segno koreksi galat Q;
+  - nama panjang dikecilkan atau dibungkus.
+- Log audit `qr_cards_printed` (tanpa kode kartu).
+- Dependensi baru: `reportlab`, `segno`. Dependensi dev: `pypdfium2`, `zxing-cpp`, `pillow`.
+- Laporan: [tasks/F-13-cetak-kartu-qr-siswa.md](tasks/F-13-cetak-kartu-qr-siswa.md)

@@ -143,11 +143,20 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - **Akuntabilitas (SB9-NF-07):** setiap baris `student_attendances` menyimpan guru pemindai, perangkat (`device_info` atau user agent), waktu pindai, dan waktu diterima server. Log audit `student_session_opened`, `student_scan_synced` (satu per kiriman, berisi pindaian yang ditolak), `student_attendance_updated` (status lama dan baru), dan `student_session_closed`.
 - Kiriman ulang dengan `client_event_id` yang sama tidak membuat data ganda (UNIQUE). Satu kiriman dibatasi 100 pindaian.
 
-## 13. Jalur data (SB9-NF-08)
+## 13. Kartu QR siswa (F-13) — SB9-F-04, SB9-NF-07
+
+- Hanya Admin TU yang mencetak kartu (API-14, Tabel 3.7). Kepala Sekolah dan Guru mendapat 403.
+- API-14 adalah satu-satunya tempat kode kartu keluar dari server, dan hanya sebagai gambar QR di PDF. Kode tidak ditulis sebagai teks di kartu, tidak ada di nama berkas atau header, dan tidak dicatat di log audit (D-36).
+- Respons diberi `Cache-Control: no-store` agar PDF tidak tersimpan di cache peramban atau proxy. Server tidak menyimpan PDF; PDF dibuat di memori setiap kali diminta.
+- Setiap cetak tercatat di log audit `qr_cards_printed` (pelaku, kelas, jumlah kartu, siswa terpilih).
+- Kartu hilang atau bocor: buat kode baru lewat API-17 (`reset_qr_token`), lalu cetak kartu pengganti dengan `student_id`. Kartu lama ditolak saat dipindai.
+- Berkas logo (`SCHOOL_LOGO_PATH`) dibaca dari disk server yang diatur admin server, bukan diunggah pengguna. Berkas yang rusak diabaikan dan diganti logo pengganti.
+
+## 14. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 14. Rahasia
+## 15. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

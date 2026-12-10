@@ -21,6 +21,7 @@ Salin `backend/.env.example` menjadi `backend/.env`. File `.env` tidak boleh di-
 | `LOGIN_LOCKOUT_MINUTES` | `15` | Lama kunci login (menit) (F-03) |
 | `CORS_ORIGINS` | `https://absen.sekolah.sch.id` | Asal frontend, dipisah koma |
 | `SB9_ML_MODELS_DIR` | `/opt/sb9/models` | Opsional; lokasi file ONNX |
+| `SCHOOL_LOGO_PATH` | `/opt/sb9/logo-sd-bahari.png` | Opsional (F-13). Logo PNG/JPG di kartu QR siswa, sebaiknya persegi ≥ 256 px dengan latar transparan. Kosong, tidak ada, atau rusak → lingkaran "SD BM9". Salin juga berkas ini saat pindah server |
 | `TEST_DATABASE_URL` | `mysql+pymysql://sb9:***@127.0.0.1:3306/sb9_test` | Hanya untuk tes; **jangan diisi di server produksi** |
 | `SEED_ADMIN_USERNAME` | `admin` | Akun Admin TU pertama |
 | `SEED_ADMIN_FULL_NAME` | `Admin TU` | |

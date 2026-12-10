@@ -48,6 +48,7 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-11 | POST | `/api/admin/classes` | Admin | F-06 | SB9-F-06 |
 | API-12 | PATCH | `/api/admin/classes/{classroom_id}` | Admin | F-06 | SB9-F-06 |
 | API-13 | DELETE | `/api/admin/classes/{classroom_id}` | Admin | F-06 | SB9-F-06 |
+| API-14 | GET | `/api/admin/classes/{classroom_id}/qr-cards.pdf` | Admin | F-13 | SB9-F-04 |
 | API-15 | GET | `/api/admin/students` | Admin, Kepsek | F-06 | SB9-F-06 |
 | API-16 | POST | `/api/admin/students` | Admin | F-06 | SB9-F-06, SB9-F-04 |
 | API-17 | PATCH | `/api/admin/students/{student_id}` | Admin | F-06 | SB9-F-06, SB9-F-04 |
@@ -73,7 +74,7 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-37 | PATCH | `/api/student-sessions/{session_id}/attendance/{student_id}` | Guru, Admin | F-12 | SB9-F-03, SB9-F-06 |
 | API-38 | POST | `/api/student-sessions/{session_id}/close` | Guru, Admin | F-12 | SB9-F-03, SB9-F-05 |
 
-API-14, 39..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-39..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -638,6 +639,39 @@ Alur S04: guru memilih kelas (API-24) → buka sesi hari ini (API-33) → unduh 
 
 - **Kode spesifikasi (API-24, 32..38):** SB9-F-03, SB9-F-05, SB9-F-06, SB9-NF-03, SB9-NF-07, SB9-C-02.
 - **Tes:** `backend/tests/test_sessions.py` (42 tes).
+
+---
+
+## API-14 — Cetak kartu QR siswa (F-13)
+
+- **Method / path:** `GET /api/admin/classes/{classroom_id}/qr-cards.pdf` — **Peran:** Admin.
+- **Query:** `student_id` (opsional, boleh berulang, maks. 200): hanya siswa terpilih, mis. kartu pengganti setelah kode dibuat ulang lewat API-17 (C200 Fitur 4: "per rombongan dan per orangan"). Tanpa `student_id` = semua siswa **aktif** kelas itu.
+- **Response 200:** berkas PDF (`application/pdf`), bukan JSON.
+  - Header:
+    - `Content-Disposition: attachment; filename="kartu-qr-4A.pdf"`, atau `kartu-qr-4A-2-siswa.pdf` untuk siswa terpilih. Nama kelas dibersihkan ke `[A-Za-z0-9_-]`.
+    - `Cache-Control: no-store`.
+    - `X-Card-Count: 10`.
+  - CORS membuka `Content-Disposition` dan `X-Card-Count` ke frontend.
+- **Isi PDF:**
+  - Kertas A4 tegak, **8 kartu per lembar** (2 kolom × 4 baris).
+  - Kartu seukuran KTP (85,6 × 54 mm), siap digunting dan dilaminasi.
+  - Siswa urut nama.
+  - Isi tiap kartu:
+    - header biru bahari berisi logo sekolah (`SCHOOL_LOGO_PATH`; tanpa logo: lingkaran "SD BM9"), "SD BAHARI MUHAMMADIYAH 9", dan "KARTU PRESENSI SISWA";
+    - garis pink;
+    - nama (dikecilkan atau dibungkus sampai 3 baris);
+    - "NIS …";
+    - badge pink "Kelas 4A";
+    - QR berisi `students.qr_token`.
+  - QR digambar sebagai vektor, koreksi galat Q, zona tenang 4 modul, ±33 mm. **Kode kartu tidak ditulis sebagai teks.**
+- **Kode error:**
+  - 404 `classroom_not_found`.
+  - 422 `no_students`: "Gagal: Tidak ada data siswa pada kelas yang dipilih" (C200 Fitur 4, skenario negatif). Terjadi bila kelas tidak punya siswa aktif.
+  - 422 `invalid_field` (`student_id`): siswa terpilih bukan siswa aktif kelas itu, atau lebih dari 200 siswa.
+- **Log audit:** `qr_cards_printed` dengan `classroom_id`, `classroom_name`, `cards`, `pages`, `selected`, `student_ids` (bila terpilih), IP, dan user agent. **Kode kartu tidak dicatat.**
+- **Kinerja (SB9-F-04):** 40 siswa (5 lembar) jauh di bawah 5 detik (`test_api14_maksimal_5_detik_untuk_40_siswa`).
+- **Kode spesifikasi:** SB9-F-04, SB9-NF-07.
+- **Tes:** `backend/tests/test_qr_cards.py`. PDF dirender lalu QR didekode dengan ZXing dan jsQR, dekoder yang sama dengan S04.
 
 ---
 
