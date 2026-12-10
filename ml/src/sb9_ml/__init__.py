@@ -1,6 +1,7 @@
 """Paket ML SD Bahari Muhammadiyah 9: deteksi wajah, liveness, embedding, enkripsi (F-08).
 
 Backend memakai paket ini hanya lewat nama yang diekspor di sini (docs/ml/interface.md).
+F-09: `enroll_samples` dan `best_similarity` untuk pendaftaran wajah guru.
 Model: YuNet (deteksi), MiniFASNetV2 (liveness), SFace (embedding) — docs/ml/models.md, D-40.
 """
 
@@ -19,31 +20,39 @@ from sb9_ml.engine import (
     engine,
     warm_up,
 )
+from sb9_ml.enroll import MAX_ENROLL_PHOTOS, MIN_ENROLL_PHOTOS, best_similarity, enroll_samples
 from sb9_ml.errors import (
     DecryptionError,
     FaceError,
     FaceTooSmallError,
+    InconsistentFacesError,
     InvalidImageError,
     MultipleFacesError,
     NoFaceError,
+    SpoofError,
 )
 from sb9_ml.image import MAX_IMAGE_SIDE, load_image
 from sb9_ml.paths import models_dir
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
+    "MAX_ENROLL_PHOTOS",
     "MAX_IMAGE_SIDE",
+    "MIN_ENROLL_PHOTOS",
     "Analysis",
     "DecryptionError",
     "Face",
     "FaceError",
     "FaceTooSmallError",
+    "InconsistentFacesError",
     "InvalidImageError",
     "MultipleFacesError",
     "NoFaceError",
+    "SpoofError",
     "__version__",
     "analyze",
+    "best_similarity",
     "check_liveness",
     "compare",
     "decrypt_embedding",
@@ -52,6 +61,7 @@ __all__ = [
     "embed",
     "encrypt_embedding",
     "engine",
+    "enroll_samples",
     "generate_key",
     "load_image",
     "models_dir",

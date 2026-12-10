@@ -1,6 +1,6 @@
 # Antarmuka Paket ML (`sb9_ml`)
 
-Backend memakai paket ML **hanya** lewat nama yang diekspor `sb9_ml/__init__.py` dan ditulis di sini (AGENTS.md bagian 1). Versi paket: **0.2.0** (F-08).
+Backend memakai paket ML **hanya** lewat nama yang diekspor `sb9_ml/__init__.py` dan ditulis di sini (AGENTS.md bagian 1). Versi paket: **0.3.0** (F-09; 0.2.0 di F-08).
 
 Instal di backend (pengembangan): `pip install -e ../ml`, lalu `python -m sb9_ml.download` (model, lihat `models.md`).
 
@@ -57,6 +57,16 @@ Semua wajah dengan skor ≥ 0,9, skor tertinggi dulu (tanpa error). Untuk menghi
 - **Error:** semua error `load_image`/`detect`.
 - Waktu terukur 0,22 s rata-rata di CPU laptop pengembang (target SB9-NF-02 ≤ 3 s, lihat `evaluation.md`).
 
+### `enroll_samples(photos, *, liveness_threshold, face_threshold) -> list[Analysis]` (F-09)
+- **Input:** 3–5 byte foto (`MIN_ENROLL_PHOTOS`..`MAX_ENROLL_PHOTOS`), ambang dari `school_settings`.
+- **Proses:** `analyze` tiap foto; liveness < ambang → `SpoofError`; semua pasangan foto harus cosine ≥ `face_threshold`, kalau tidak → `InconsistentFacesError`.
+- **Output:** satu `Analysis` per foto (urutan sama).
+- **Error:** semua `FaceError`; error yang berasal dari satu foto membawa atribut `photo` (nomor mulai 1). `ValueError` bila jumlah foto di luar 3–5.
+- **Kode spesifikasi:** SB9-F-09, SB9-F-02, SB9-F-07.
+
+### `best_similarity(embedding, samples) -> float` (F-09)
+Cosine tertinggi `embedding` terhadap daftar sampel tersimpan (dipakai cek wajah ganda di F-09 dan pencocokan absen di F-10). `ValueError` bila daftar kosong.
+
 ### `warm_up() -> None` dan `engine() -> FaceEngine`
 Memuat tiga model sekali (hash SHA-256 dicek) dan memakainya ulang. `engine()` selalu mengembalikan objek yang sama. **Error:** `sb9_ml.assets.ModelFileError` bila file model tidak ada atau hash-nya berbeda.
 
@@ -78,7 +88,7 @@ Folder file ONNX; bawaan `ml/models/`, bisa diganti env `SB9_ML_MODELS_DIR` (SB9
 
 ## Error
 
-Semua error wajah turunan `FaceError` dan punya `code` (untuk kode error API) serta `message` berbahasa Indonesia yang boleh langsung ditampilkan (SDBM-UI-03):
+Semua error wajah turunan `FaceError` dan punya `code` (untuk kode error API), `message` berbahasa Indonesia yang boleh langsung ditampilkan (SDBM-UI-03), dan `photo` (nomor foto, F-09; `None` bila satu foto):
 
 | Kelas | `code` | `message` |
 |---|---|---|
@@ -86,6 +96,8 @@ Semua error wajah turunan `FaceError` dan punya `code` (untuk kode error API) se
 | `NoFaceError` | `no_face` | "Wajah tidak terdeteksi. Hadapkan wajah ke kamera dengan cahaya cukup." |
 | `MultipleFacesError` | `multiple_faces` | "Terdeteksi lebih dari satu wajah. Pastikan hanya Anda yang ada di depan kamera." |
 | `FaceTooSmallError` | `face_too_small` | "Wajah terlalu jauh. Dekatkan wajah ke kamera." |
+| `SpoofError` (F-09) | `liveness_failed` | "Wajah terindikasi foto atau layar. Gunakan wajah asli langsung di depan kamera." |
+| `InconsistentFacesError` (F-09) | `faces_inconsistent` | "Foto-foto yang diambil bukan orang yang sama. Ulangi rekam wajah." |
 
 `DecryptionError` dan `ModelFileError` adalah error server (bukan kesalahan pengguna): catat dan jawab 500/503.
 

@@ -9,6 +9,8 @@ class FaceError(Exception):
 
     code = "face_error"
     message = "Wajah tidak bisa diproses. Coba lagi."
+    # F-09: nomor foto (mulai 1) saat beberapa foto diproses sekaligus; None bila satu foto.
+    photo: int | None = None
 
     def __init__(self, message: str | None = None) -> None:
         if message:
@@ -42,6 +44,20 @@ class MultipleFacesError(FaceError):
 class FaceTooSmallError(FaceError):
     code = "face_too_small"
     message = "Wajah terlalu jauh. Dekatkan wajah ke kamera."
+
+
+class SpoofError(FaceError):
+    """SB9-F-07: skor liveness di bawah ambang (foto cetak/layar)."""
+
+    code = "liveness_failed"
+    message = "Wajah terindikasi foto atau layar. Gunakan wajah asli langsung di depan kamera."
+
+
+class InconsistentFacesError(FaceError):
+    """F-09: foto-foto pendaftaran bukan orang yang sama."""
+
+    code = "faces_inconsistent"
+    message = "Foto-foto yang diambil bukan orang yang sama. Ulangi rekam wajah."
 
 
 class DecryptionError(Exception):

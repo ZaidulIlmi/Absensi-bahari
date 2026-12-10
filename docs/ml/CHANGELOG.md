@@ -16,3 +16,9 @@
 - Dependensi: onnxruntime 1.20.1, numpy, Pillow, cryptography. `scripts/evaluate.py` untuk angka evaluasi.
 - Hasil: orang sama 0,73–0,83, orang beda maks 0,30, foto cetak liveness ≤ 0,004, proses 0,22 s (`docs/ml/evaluation.md`).
 - Laporan: [tasks/F-08-mesin-pengenalan-wajah.md](tasks/F-08-mesin-pengenalan-wajah.md)
+
+## 2026-12-10 — F-09 Pendaftaran wajah guru
+- `enroll_samples` (3–5 foto: satu wajah asli per foto, semua orang yang sama) dan `best_similarity` (cosine tertinggi terhadap sampel tersimpan).
+- Error baru `SpoofError` (`liveness_failed`) dan `InconsistentFacesError` (`faces_inconsistent`); `FaceError.photo` menyimpan nomor foto.
+- Versi paket 0.3.0; backend memasang paket ini (`pip install -e ../ml`).
+- Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)
