@@ -51,8 +51,12 @@ _ROLES_BY_API: dict[str, frozenset[str]] = {
     "API-22": _AK,
     # GURU
     **{f"API-{n}": _G for n in range(23, 32)},
-    # SESI ABSENSI SISWA
+    # SESI ABSENSI SISWA — buka sesi, bundel offline, dan pindai hanya guru (D-46: Tabel 3.7
+    # memberi Admin TU R, U; `opened_by_teacher_id` NOT NULL). Admin melihat, mengoreksi, menutup.
     **{f"API-{n}": _GA for n in range(32, 39)},
+    "API-33": _G,
+    "API-35": _G,
+    "API-36": _G,
     # LAPORAN — guru hanya kelas walinya (dibatasi di F-14)
     "API-39": _ALL,
     "API-40": _AK,

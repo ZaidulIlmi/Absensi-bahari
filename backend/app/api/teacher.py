@@ -1,4 +1,5 @@
-"""GURU: profil dan absen masuk (/api/teacher) — API-23, API-27..29 (F-10), API-30, API-31 (F-11).
+"""GURU: profil dan absen masuk (/api/teacher) — API-23, API-27..29 (F-10), API-30, API-31 (F-11),
+API-24 kelas untuk pindai kartu siswa (F-12).
 
 SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02, SB9-NF-05, SB9-F-05 (riwayat).
 Hanya absen masuk.
@@ -13,7 +14,7 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, invalid
@@ -22,7 +23,14 @@ from app.api.schemas import UtcDateTime
 from app.core.clock import get_now
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
-from app.db.models import Classroom, TeacherAttendance, TeacherProfile, User
+from app.db.models import (
+    Classroom,
+    Student,
+    StudentSession,
+    TeacherAttendance,
+    TeacherProfile,
+    User,
+)
 from app.services import attendance as svc
 from app.services import offline
 from app.services.faces import MAX_PHOTO_BYTES
@@ -191,6 +199,68 @@ def teacher_me(
         homeroom_classes=[ClassRef(id=c.id, name=c.name) for c in classes],
         today=TodayOut(**_today(db, profile, now)),
     )
+
+
+class SessionRef(BaseModel):
+    id: int
+    status: str
+
+
+class TeacherClass(BaseModel):
+    id: int
+    name: str
+    grade: str
+    is_homeroom: bool
+    homeroom_teacher_name: str
+    student_count: int
+    session: SessionRef | None
+
+
+class TeacherClasses(BaseModel):
+    date: date
+    items: list[TeacherClass]
+
+
+@router.get("/classes", response_model=TeacherClasses, openapi_extra={"x-api-id": "API-24"})
+def teacher_classes(
+    user: User = Depends(require_api("API-24")),
+    db: Session = Depends(get_db),
+    now: datetime = Depends(get_now),
+) -> TeacherClasses:
+    """API-24 (SB9-F-03): kelas untuk S04. Kelas wali di atas; kelas lain ikut tampil agar guru
+    pengganti bisa memindai saat wali kelas berhalangan (C200 SB9-F-03, UC-03; D-46)."""
+    profile = _profile(db, user)
+    day = svc.local_now(svc.school_settings(db), now).date()
+    active = (
+        select(Student.classroom_id, func.count().label("n"))
+        .where(Student.is_active.is_(True))
+        .group_by(Student.classroom_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(Classroom, User.full_name, func.coalesce(active.c.n, 0), StudentSession)
+        .join(TeacherProfile, TeacherProfile.id == Classroom.homeroom_teacher_id)
+        .join(User, User.id == TeacherProfile.user_id)
+        .outerjoin(active, active.c.classroom_id == Classroom.id)
+        .outerjoin(
+            StudentSession,
+            (StudentSession.classroom_id == Classroom.id) & (StudentSession.date == day),
+        )
+    ).all()
+    items = [
+        TeacherClass(
+            id=c.id,
+            name=c.name,
+            grade=c.grade,
+            is_homeroom=c.homeroom_teacher_id == profile.id,
+            homeroom_teacher_name=homeroom,
+            student_count=count,
+            session=SessionRef(id=s.id, status=s.status) if s else None,
+        )
+        for c, homeroom, count, s in rows
+    ]
+    items.sort(key=lambda i: (not i.is_homeroom, i.name))
+    return TeacherClasses(date=day, items=items)
 
 
 @router.get(

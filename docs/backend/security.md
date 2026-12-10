@@ -43,7 +43,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   - setiap peran × setiap ID API-02..44 → 200 atau 403 sesuai matriks;
   - **setiap rute** di `app/api` wajib punya `x-api-id` dan dijaga tepat satu `require_api` dengan ID yang sama (kecuali API-00/01) — endpoint baru tanpa penjaga membuat tes gagal;
   - semua path di OpenAPI berasal dari `API_ROUTERS`.
-- Matriks lengkap: [`api.md` → Matriks hak akses](api.md#matriks-hak-akses-api-02api-44). Pembatasan baris (data guru sendiri, kelas wali) dicek di endpoint masing-masing (F-10, F-12, F-14).
+- Matriks lengkap: [`api.md` → Matriks hak akses](api.md#matriks-hak-akses-api-02api-44). Pembatasan baris (data guru sendiri, kelas wali) dicek di endpoint masing-masing (F-10, F-14). Sesi siswa (F-12) sengaja lintas kelas untuk guru pengganti (D-46).
 - Frontend juga menyembunyikan menu dan menampilkan "Akses ditolak", tetapi itu hanya kenyamanan; keputusan akhir di server.
 
 ## 5. Log audit (F-03 menulis, F-04 menampilkan) — SB9-NF-07
@@ -134,11 +134,20 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - **Risiko yang tersisa:** klien yang dimodifikasi bisa mengirim embedding hasil kamera orang yang sama yang diambil di tempat lain, atau skor liveness palsu. Batasannya: satu nonce per tanggal; embedding yang sama persis dengan sampel terdaftar ditolak (`embedding_replayed`, ambang 0,995); lokasi dan waktu tetap dicek; semua kejadian ditandai `source = offline` dan tercatat di log audit untuk pemeriksaan Admin TU. Absen online (API-29) tetap jalur utama karena wajah dan liveness dihitung di server.
 - **Model yang diunduh HP** dicek SHA-256-nya sebelum dipakai, sehingga model yang ditukar di perjalanan ditolak.
 
-## 12. Jalur data (SB9-NF-08)
+## 12. Sesi kelas dan pindai kartu siswa (F-12) — SB9-F-03, SB9-NF-07, SB9-C-02
+
+- Siswa tidak punya akun; kehadiran siswa hanya tercatat lewat akun guru (pindai atau ubah manual) atau otomatis saat sesi ditutup (SB9-C-02).
+- **Hak akses (D-46):** Guru membuka sesi, mengunduh bundel, dan mengirim pindaian (API-33/35/36) untuk kelas mana pun (guru pengganti, C200 UC-03). Guru dan Admin TU melihat, mengubah status manual, dan menutup sesi (API-32/34/37/38). Kepala Sekolah tidak membuka API sesi; ia memantau lewat laporan (F-14).
+- **Kode kartu tetap rahasia:** API-34 tidak pernah mengirim `qr_token`. Bundel offline (API-35) hanya berisi `sha256("sb9-session:<id>:<qr_token>")`. Hash ini berbeda per sesi, sehingga tidak bisa dipakai untuk membuat kartu atau dipakai di sesi lain. Server tetap mencocokkan kode asli saat sinkron.
+- **Cek ulang di server:** setiap pindaian (online atau offline) diperiksa di server: kode terdaftar dan siswa aktif, siswa dari kelas sesi itu, tanggal sesi, waktu tidak di masa depan, sesi belum ditutup, dan siswa belum tercatat. HP hanya mempercepat umpan balik.
+- **Akuntabilitas (SB9-NF-07):** setiap baris `student_attendances` menyimpan guru pemindai, perangkat (`device_info` atau user agent), waktu pindai, dan waktu diterima server. Log audit `student_session_opened`, `student_scan_synced` (satu per kiriman, berisi pindaian yang ditolak), `student_attendance_updated` (status lama dan baru), dan `student_session_closed`.
+- Kiriman ulang dengan `client_event_id` yang sama tidak membuat data ganda (UNIQUE). Satu kiriman dibatasi 100 pindaian.
+
+## 13. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 13. Rahasia
+## 14. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

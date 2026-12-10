@@ -58,6 +58,11 @@ ACTION_LABELS: dict[str, str] = {
     "teacher_checkin_failed": "Absen masuk guru gagal",
     # F-11 absen tanpa internet (SB9-NF-05, SB9-NF-07)
     "offline_pack_issued": "Paket absen offline diunduh",
+    # F-12 sesi kelas dan pindai kartu siswa (SB9-F-03, SB9-NF-07)
+    "student_session_opened": "Sesi absensi siswa dibuka",
+    "student_scan_synced": "Pindaian kartu siswa dikirim",
+    "student_attendance_updated": "Status absensi siswa diubah manual",
+    "student_session_closed": "Sesi absensi siswa ditutup",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",

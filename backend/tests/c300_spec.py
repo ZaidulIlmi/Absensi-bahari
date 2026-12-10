@@ -224,6 +224,11 @@ C300_API_ROLES: dict[str, frozenset[str]] = {
     "API-22": _AK,  # GET audit-logs (Tabel 3.7: kepsek R log audit)
     **{f"API-{n}": _G for n in range(23, 32)},
     **{f"API-{n}": _GA for n in range(32, 39)},
+    # D-46 (F-12): Tabel 3.7 Admin TU hanya R, U untuk kehadiran siswa; buka sesi dan pindai
+    # hanya guru (student_sessions.opened_by_teacher_id NOT NULL, D-17).
+    "API-33": _G,
+    "API-35": _G,
+    "API-36": _G,
     "API-39": _ALL,  # GET reports/classes (guru: kelas wali saja, dibatasi di F-14)
     "API-40": _AK,
     "API-41": _AK,

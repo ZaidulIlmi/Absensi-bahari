@@ -178,7 +178,7 @@ Kolom "Pengguna" Tabel 3.5 (per endpoint) dan Tabel 3.7 (per peran) C300 tidak s
 - **Kepala Sekolah boleh membaca** daftar guru (API-04), kelas (API-10), siswa (API-15), pengaturan (API-20), dan log audit (API-22): Tabel 3.7 memberi R; Tabel 3.5 hanya menulis Admin. Mengubah tetap Admin saja.
 - **Guru boleh membuka laporan siswa** API-39, API-42, API-43 untuk **kelas walinya saja**: C200 SB9-F-05 menyebut "Guru (Wali Kelas)" dan Tabel 3.7 memberi R "rekap kelas wali". Pembatasan baris dibuat di F-14.
 - Admin "R kehadiran guru" (Tabel 3.7) dipenuhi lewat API-40/41 (laporan), bukan API guru.
-- API-32..38 (sesi siswa) tetap Guru + Admin; kepsek memantau siswa lewat laporan/dashboard.
+- API-32..38 (sesi siswa) tetap Guru + Admin; kepsek memantau siswa lewat laporan/dashboard. **Pembaruan F-12 (D-46):** API-33/35/36 hanya Guru; guru boleh memindai kelas mana pun.
 
 Menu frontend disesuaikan: kepsek + Data Master & Pengaturan (baca saja), guru + Riwayat Saya & Rekap Kelas, semua peran + Akun Saya. **C300 Tabel 3.5 perlu diperbarui** mengikuti matriks di `docs/backend/api.md`.
 
@@ -314,3 +314,14 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **PWA:** vite-plugin-pwa (Workbox) mem-precache cangkang aplikasi dan wasm onnxruntime-web (`/ort/`, 11 MB). Model ONNX disimpan aplikasi sendiri di Cache Storage setelah SHA-256 cocok. Mesin wajah dipanaskan selagi online, agar saat internet putus kode, wasm, dan model sudah siap.
 - **S03 tetap di mode tanpa internet** setelah absen tersimpan, walau koneksi kembali, agar pesan "tersimpan di HP" tidak hilang. Hasil sinkron tampil di Beranda.
 - **Batas:** 1–20 kejadian per sinkron; paket berlaku 7 hari, diperbarui sekali sehari saat online atau bila tersisa < 2 hari.
+
+## D-46 — Sesi kelas dan pindai kartu siswa: akses lintas kelas, hash kode kartu, satu jalur sinkron (F-12)
+- **Guru boleh memindai kelas mana pun.** C200 SB9-F-03 dan UC-03 menulis pemindaian "lintas kelas" agar presensi tetap jalan saat wali kelas berhalangan, oleh akun "Scanner". Sistem hanya punya tiga peran (SB9-C-01), jadi semua akun guru mendapat hak ini. API-24 menampilkan kelas wali di atas, lalu kelas lain. Setiap pindaian menyimpan guru pemindai (`scanned_by_teacher_id`), perangkat, dan waktu (SB9-NF-07). Ini menggantikan catatan D-27 "Guru: kelas walinya (dibatasi di F-12)".
+- **Admin TU: lihat, koreksi, tutup; tidak membuka sesi atau memindai.** Tabel 3.7 C300 memberi Admin TU "R, U (lihat & koreksi status izin/sakit siswa)" dan Guru "C, R, U (buka sesi, pindai, tutup)". `student_sessions.opened_by_teacher_id` wajib berisi guru (D-17). Karena itu API-33, 35, 36 hanya Guru, sedangkan API-32, 34, 37, 38 Guru + Admin. **C300 Tabel 3.5 perlu diperbarui.**
+- **Bundel offline berisi hash, bukan kode kartu.** C300 API-35 menulis "roster + QR token". Kode kartu tidak pernah dikirim ke klien (D-36), jadi bundel berisi `sha256("sb9-session:<session_id>:<qr_token>")`. HP menghitung hash yang sama dari isi QR dengan Web Crypto untuk menampilkan nama siswa tanpa internet. Hash berbeda setiap sesi. Server tetap mencocokkan kode asli saat sinkron.
+- **Satu jalur kirim (API-36) untuk online dan offline.** Online mengirim satu kejadian per kartu, offline mengirim isi antrean (1–100). Setiap kejadian dicek ulang dan disimpan dalam savepoint sendiri. Hasil per kejadian: `recorded`, `duplicate` (id kejadian sama atau siswa sudah tercatat), atau `rejected`. `client_event_id` UNIQUE mencegah data ganda saat kirim ulang.
+- **Waktu dan status:** status dihitung dari `scanned_at` (waktu pindai di HP), bukan waktu sinkron. `terlambat` bila jam:menit > `student_late_after`, aturan yang sama dengan guru (D-44). Pindaian ditolak bila waktunya lebih dari 5 menit di depan jam server atau bertanggal lain dari sesi. `synced_late = 1` bila diterima setelah sesi ditutup atau setelah tanggal sesi.
+- **Buka sesi bersama dan tanpa buka ulang:** membuka kelas yang sesinya masih terbuka mengembalikan sesi yang sama (200), sehingga dua HP bisa memindai kelas yang sama. Sesi yang sudah ditutup tidak dibuka ulang (409); perbaikan dilakukan lewat ubah status manual (API-37), yang juga boleh setelah sesi ditutup.
+- **Pindaian offline yang tiba setelah sesi ditutup** diterima bila `scanned_at` ≤ `closed_at` dan siswa itu hanya berstatus otomatis (`auto`). Status manual tidak pernah ditimpa pindaian.
+- **Log audit:** buka, tutup, dan ubah manual tercatat per aksi; kiriman pindaian dicatat satu baris per kiriman (jumlah tercatat/ganda dan daftar yang ditolak). Jejak per siswa ada di baris `student_attendances`.
+

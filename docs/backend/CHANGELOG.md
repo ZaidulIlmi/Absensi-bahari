@@ -83,3 +83,11 @@
 - API-30 `POST /api/teacher/attendance/sync`: 1–20 kejadian, tiap kejadian dicek ulang penuh (nonce tanggal kejadian, umur ≤ 24 jam, jam dan status dari `captured_at`, satu absen per tanggal, akurasi, jarak, liveness, kemiripan embedding, tolak salinan sampel); `source = offline`, `synced_at`, `synced_late`; id ganda → `duplicate` tanpa data ganda; setiap kejadian tercatat.
 - `app/services/offline.py`.
 - Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)
+
+## 2026-12-10 — F-12 Sesi kelas dan pindai kartu siswa
+- API-24 `GET /api/teacher/classes`: semua kelas (kelas wali di atas), jumlah siswa aktif, sesi hari ini.
+- API-32 daftar sesi, API-33 buka sesi (sesi terbuka yang sama dipakai bersama; 409 bila sudah ditutup), API-34 detail + daftar siswa, API-35 bundel offline (hash kode kartu per sesi, bukan kode asli), API-36 kirim pindaian online/offline (1–100, cek ulang per kejadian, `client_event_id` idempoten), API-37 ubah status manual, API-38 tutup sesi (belum dipindai → `unscanned_default_status`, metode `auto`).
+- Hak akses: buka sesi, bundel, dan pindai hanya Guru (D-46); Admin TU lihat, koreksi, tutup.
+- Log audit `student_session_opened`, `student_scan_synced`, `student_attendance_updated`, `student_session_closed`.
+- `app/services/sessions.py`, `app/api/sessions.py`.
+- Laporan: [tasks/F-12-sesi-kelas-pindai-kartu.md](tasks/F-12-sesi-kelas-pindai-kartu.md)

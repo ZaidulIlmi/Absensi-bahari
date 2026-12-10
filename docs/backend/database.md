@@ -136,6 +136,13 @@ Aturan di API (F-06, D-36): `qr_token` diisi server (`app/services/qr_tokens.py`
 | synced_late | BOOLEAN | NN, DF 0 | SB9-F-03 |
 | created_at | DATETIME | NN, DF | SB9-D-01 |
 
+Aturan di API (F-12, D-46, tanpa perubahan skema):
+- Satu sesi per kelas per tanggal sekolah; dibuka guru (`opened_by_teacher_id`); `closed_at` diisi saat ditutup.
+- `method`: `qr` (pindai, API-36), `manual` (API-37), `auto` (tutup sesi, API-38, status dari `school_settings.unscanned_default_status`).
+- `client_event_id`: dari HP untuk `qr` (UUID); `manual-<hex>` untuk ubah manual; `auto-<sesi>-<siswa>` untuk status otomatis.
+- `scanned_at`: waktu pindai di HP (kosong untuk `auto` dan baris manual baru); `synced_at`: waktu diterima server; `synced_late = 1` bila diterima setelah sesi ditutup atau setelah tanggal sesi.
+- `scanned_by_teacher_id`: guru pemindai/pengubah; kosong untuk `auto` dan perubahan oleh Admin TU pada baris baru.
+
 ### teacher_attendances — SB9-F-01, SB9-F-02, SB9-F-07, SB9-D-08 (hanya absen masuk)
 | Kolom | Tipe | Constraint | Kode |
 |---|---|---|---|

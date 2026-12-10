@@ -9,6 +9,7 @@ from app.api import (
     classes,
     faces,
     health,
+    sessions,
     settings,
     students,
     teacher,
@@ -26,4 +27,5 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     faces.teacher_router,
     faces.admin_router,
     teacher.router,
+    sessions.router,
 )

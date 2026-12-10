@@ -57,6 +57,7 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-21 | PUT | `/api/admin/settings` | Admin | F-07 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
 | API-23 | GET | `/api/teacher/me` | Guru | F-10 | SB9-F-08, SB9-F-01 |
+| API-24 | GET | `/api/teacher/classes` | Guru | F-12 | SB9-F-03 |
 | API-25 | POST | `/api/teacher/face/enroll` | Guru | F-09 | SB9-F-02, SB9-F-09, SB9-NF-05 |
 | API-26 | DELETE | `/api/teacher/face` | Guru | F-09 | SB9-F-02, SB9-NF-05 |
 | API-27 | GET | `/api/teacher/attendance/today` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07 |
@@ -64,8 +65,15 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-29 | POST | `/api/teacher/attendance/check-in` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02 |
 | API-30 | POST | `/api/teacher/attendance/sync` | Guru | F-11 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07 |
 | API-31 | GET | `/api/teacher/offline-pack` | Guru | F-11 | SB9-F-01, SB9-F-02, SB9-NF-05 |
+| API-32 | GET | `/api/student-sessions` | Guru, Admin | F-12 | SB9-F-03 |
+| API-33 | POST | `/api/student-sessions/open` | Guru | F-12 | SB9-F-03 |
+| API-34 | GET | `/api/student-sessions/{session_id}` | Guru, Admin | F-12 | SB9-F-03, SB9-F-05 |
+| API-35 | GET | `/api/student-sessions/{session_id}/offline-bundle` | Guru | F-12 | SB9-F-03, SB9-NF-03 |
+| API-36 | POST | `/api/student-sessions/{session_id}/sync` | Guru | F-12 | SB9-F-03, SB9-NF-03, SB9-NF-07 |
+| API-37 | PATCH | `/api/student-sessions/{session_id}/attendance/{student_id}` | Guru, Admin | F-12 | SB9-F-03, SB9-F-06 |
+| API-38 | POST | `/api/student-sessions/{session_id}/close` | Guru, Admin | F-12 | SB9-F-03, SB9-F-05 |
 
-API-14, 24, 32..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-14, 39..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -554,6 +562,85 @@ Alur: saat online HP mengunduh paket (API-31); tanpa internet wajah dicek di HP 
 
 ---
 
+## API-24, API-32..38 — Sesi kelas dan pindai kartu siswa (F-12)
+
+Alur S04: guru memilih kelas (API-24) → buka sesi hari ini (API-33) → unduh bundel (API-35) → setiap kartu dicocokkan di HP lalu dikirim (API-36, online langsung; tanpa internet lewat antrean) → koreksi manual bila perlu (API-37) → tutup sesi (API-38). Satu sesi per kelas per tanggal sekolah. Kehadiran siswa hanya tercatat lewat guru (SB9-C-02). Keputusan: D-46.
+
+### API-24 — Kelas untuk guru
+- **Method / path:** `GET /api/teacher/classes` — **Peran:** Guru.
+- **Response 200:** `{"date": "2026-12-11", "items": [{"id", "name", "grade", "is_homeroom", "homeroom_teacher_name", "student_count", "session": {"id", "status"}|null}]}`. Kelas wali di atas, lalu kelas lain urut nama (guru pengganti, C200 UC-03 "lintas kelas"). `student_count` = siswa aktif; `session` = sesi kelas itu hari ini.
+- **Kode error:** 404 `teacher_profile_not_found`.
+
+### API-32 — Daftar sesi
+- **Method / path:** `GET /api/student-sessions?date=YYYY-MM-DD&classroom_id=` — **Peran:** Guru, Admin. `date` bawaan = hari ini (zona sekolah).
+- **Response 200:** `{"date", "items": [Sesi]}` urut nama kelas. **Sesi** = `{"id", "date", "status": "open"|"closed", "classroom": {"id", "name", "grade"}, "opened_by": "<nama guru>", "opened_at", "closed_at"|null, "counts": {"hadir", "terlambat", "sakit", "izin", "alpa", "belum", "total"}}`. `belum` = siswa tanpa catatan; `total` = jumlah siswa di daftar.
+
+### API-33 — Buka sesi
+- **Method / path:** `POST /api/student-sessions/open` — **Peran:** Guru (wali kelas atau guru pengganti).
+- **Request:** `{"classroom_id": 3}`.
+- **Response:** 201 Sesi baru (tanggal sekolah hari ini, `opened_by_teacher_id` = guru itu). Bila kelas itu sudah punya sesi **terbuka** hari ini → **200** sesi yang sama (dua HP/guru memakai sesi yang sama).
+- **Kode error:** 422 `invalid_field` (`classroom_id` kosong), 404 `classroom_not_found`, 409 `session_closed` ("Gagal: Sesi kelas 1A hari ini sudah ditutup. Ubah status siswa lewat daftar sesi."), 404 `teacher_profile_not_found`.
+- **Log audit:** `student_session_opened` (`session_id`, `classroom_id`, `date`, IP, user agent).
+
+### API-34 — Detail sesi + daftar siswa
+- **Method / path:** `GET /api/student-sessions/{session_id}` — **Peran:** Guru, Admin.
+- **Response 200:** Sesi + `"timezone"`, `"student_late_after"`, `"students": [{"student_id", "nis", "full_name", "status"|null, "method": "qr"|"manual"|"auto"|null, "scanned_at"|null, "scanned_by": "<nama guru>"|null, "note"|null}]` urut nama. Daftar = siswa aktif di kelas itu + siswa yang sudah punya catatan di sesi ini. Kode kartu tidak pernah dikirim.
+- **Kode error:** 404 `session_not_found`.
+
+### API-35 — Bundel offline
+- **Method / path:** `GET /api/student-sessions/{session_id}/offline-bundle` — **Peran:** Guru.
+- **Response 200:**
+  ```json
+  { "session": { "…Sesi…" }, "timezone": "Asia/Jakarta", "student_late_after": "07:00",
+    "generated_at": "2026-12-10T23:50:00Z",
+    "hash": "sha256(sb9-session:<session_id>:<qr_token>)",
+    "students": [{"student_id": 7, "nis": "2026001", "full_name": "Ahmad", "token_hash": "<64 hex>", "status": null}] }
+  ```
+- **D-46:** C300 menulis "roster + QR token". Yang dikirim adalah **hash SHA-256 kode kartu per sesi**, bukan kode asli, agar kode kartu (D-36) tidak tersalin ke HP. HP menghitung hash yang sama dari isi QR (Web Crypto) untuk mencocokkan nama siswa tanpa internet. Hash berbeda di setiap sesi.
+- Hanya siswa aktif di kelas itu.
+
+### API-36 — Kirim hasil pindai (online dan offline)
+- **Method / path:** `POST /api/student-sessions/{session_id}/sync` — **Peran:** Guru.
+- **Request:** `{"events": [ … 1–100 kejadian … ]}` (0 atau > 100 → 422). Satu kejadian: `{"client_event_id": "<UUID>", "qr_token": "<isi QR>", "scanned_at": "2026-12-10T23:51:00Z", "device_info": "Android 13; Chrome 128"}`. Online: satu kejadian per kartu; offline: isi antrean.
+- **Response 200:** `{"results": [{"client_event_id", "result": "recorded"|"duplicate"|"rejected", "code", "message", "student": {"id", "nis", "full_name"}|null, "attendance": {"status", "method", "scanned_at"}|null}], "counts": {…}}`. Setiap kejadian disimpan dalam savepoint sendiri; urutan hasil = urutan kiriman.
+- **Pemeriksaan per kejadian** (urutan):
+
+  | Kode | Hasil | Arti / pesan |
+  |---|---|---|
+  | `invalid_event` | rejected | Isian kosong/rusak (`client_event_id` 8–80 karakter `[A-Za-z0-9._:-]`, `qr_token` ≤ 80, `scanned_at`) |
+  | `duplicate` | duplicate | `client_event_id` sudah tersimpan → data yang sama, tanpa baris ganda |
+  | `scanned_in_future` | rejected | `scanned_at` > jam server + 5 menit |
+  | `wrong_date` | rejected | Tanggal `scanned_at` (zona sekolah) ≠ tanggal sesi |
+  | `invalid_code` | rejected | "Gagal: Kode barcode tidak valid atau tidak terdaftar" (C200 Fitur 3; termasuk siswa nonaktif) |
+  | `other_class` | rejected | "Gagal: Ahmad terdaftar di kelas 2B, bukan kelas 1A" |
+  | `session_closed` | rejected | Sesi sudah ditutup dan `scanned_at` setelah `closed_at` |
+  | `already_scanned` | duplicate | "Peringatan: Ahmad sudah tercatat hadir hari ini" (C200 UC-03 6e–6f) |
+  | `recorded` | recorded | "Berhasil: Ahmad tercatat hadir pukul 06.51 WIB" |
+
+- **Disimpan:** `method = qr`, `status` = `hadir`, atau `terlambat` bila jam:menit `scanned_at` > `student_late_after`; `scanned_at` = waktu pindai di HP; `scanned_by_teacher_id` = guru pengirim (SB9-NF-07: ID pemindai); `device_info` (atau user agent); `synced_at` = waktu server; `synced_late = 1` bila diterima setelah sesi ditutup atau setelah tanggal sesi.
+- **Pindaian offline setelah sesi ditutup:** bila `scanned_at` ≤ `closed_at` dan siswa itu hanya punya status otomatis (`method = auto`), status otomatis diganti hasil pindai. Status manual tidak ditimpa.
+- **Log audit:** satu baris `student_scan_synced` per kiriman (`session_id`, `classroom_id`, jumlah `recorded`/`duplicate`, daftar `rejected` berisi `client_event_id` + `code`, IP, user agent). Jejak per siswa ada di baris `student_attendances` (pemindai, perangkat, waktu).
+- **Kinerja (SB9-NF-03):** satu kartu < 1 detik di server (`test_sync_performance_one_second_per_card`).
+
+### API-37 — Ubah status manual
+- **Method / path:** `PATCH /api/student-sessions/{session_id}/attendance/{student_id}` — **Peran:** Guru, Admin (Tabel 3.7: Admin TU "koreksi status izin/sakit").
+- **Request:** `{"status": "hadir"|"terlambat"|"sakit"|"izin"|"alpa", "note": "Surat dokter"}` (`note` opsional, ≤ 255).
+- **Response 200:** satu baris daftar siswa (bentuk API-34). Baris baru dibuat bila belum ada (`client_event_id` = `manual-<hex>`); `method` menjadi `manual`; guru pengubah dicatat di `scanned_by_teacher_id` (Admin: tidak diubah). Boleh juga setelah sesi ditutup.
+- **Kode error:** 422 `invalid_field` (`status`, `note`), 404 `session_not_found`, 404 `student_not_in_session`.
+- **Log audit:** `student_attendance_updated` (`session_id`, `student_id`, `old_status`, `new_status`, `note`, IP, user agent).
+
+### API-38 — Tutup sesi
+- **Method / path:** `POST /api/student-sessions/{session_id}/close` — **Peran:** Guru, Admin.
+- **Response 200:** Sesi (status `closed`, `closed_at`) + `"auto_marked": 3`.
+- Siswa di daftar yang belum punya catatan diberi `school_settings.unscanned_default_status` (bawaan `alpa`), `method = auto`, `scanned_at`/`scanned_by_teacher_id` kosong, `client_event_id` = `auto-<sesi>-<siswa>`.
+- **Kode error:** 404 `session_not_found`, 409 `session_closed`.
+- **Log audit:** `student_session_closed` (`session_id`, `classroom_id`, `auto_marked`, `auto_status`, IP, user agent).
+
+- **Kode spesifikasi (API-24, 32..38):** SB9-F-03, SB9-F-05, SB9-F-06, SB9-NF-03, SB9-NF-07, SB9-C-02.
+- **Tes:** `backend/tests/test_sessions.py` (42 tes).
+
+---
+
 ## API-20/21 — Pengaturan sekolah (F-07)
 
 Satu baris `school_settings` (id = 1, dibuat seed). Batas nilai C200 ditulis sekali di `backend/app/core/settings_limits.py` dan dikirim di API-20 (`limits`), sehingga frontend tidak menulis angka sendiri (AGENTS.md 6.2, D-38).
@@ -671,7 +758,8 @@ Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C
 | API-21 | PUT admin/settings | ✔ | ✘ | ✘ | |
 | API-22 | GET admin/audit-logs | ✔ | ✔ | ✘ | Tabel 3.7: kepsek melihat log audit |
 | API-23..31 | /api/teacher/* (profil, wajah, absen, offline) | ✘ | ✘ | ✔ | Hanya data guru itu sendiri |
-| API-32..38 | /api/student-sessions/* | ✔ | ✘ | ✔ | Guru: kelas walinya (dibatasi di F-12) |
+| API-32, 34, 37, 38 | daftar/detail sesi, ubah status manual, tutup sesi | ✔ | ✘ | ✔ | Guru: kelas mana pun (wali atau pengganti, D-46) |
+| API-33, 35, 36 | buka sesi, bundel offline, kirim pindaian | ✘ | ✘ | ✔ | D-46: Tabel 3.7 Admin TU hanya R, U; `opened_by_teacher_id` wajib guru |
 | API-39 | GET reports/classes | ✔ | ✔ | ✔ | Guru: kelas walinya saja (F-14) |
 | API-40, 41 | laporan guru (JSON, unduh) | ✔ | ✔ | ✘ | |
 | API-42, 43 | laporan siswa (JSON, unduh) | ✔ | ✔ | ✔ | Guru: kelas walinya saja (C200 SB9-F-05, F-14) |
