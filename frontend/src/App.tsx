@@ -9,6 +9,7 @@ import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
 import { AccountPage } from './pages/AccountPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { DataMasterPage } from './pages/DataMasterPage';
+import { FaceEnrollPage } from './pages/FaceEnrollPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
@@ -21,6 +22,7 @@ const PAGES: Record<string, ReactNode> = {
   '/log-audit': <AuditLogPage />, // F-04
   '/data-master': <DataMasterPage />, // F-05 guru, F-06 kelas dan siswa
   '/pengaturan': <SettingsPage />, // F-07
+  '/guru/wajah': <FaceEnrollPage />, // F-09
 };
 
 function HomeRedirect() {

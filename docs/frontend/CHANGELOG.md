@@ -64,3 +64,10 @@
 - `src/test/setup.ts` dilewati untuk tes tanpa DOM.
 - CI frontend mengunduh model ONNX (`python -m sb9_ml.download`) sebelum tes.
 - Laporan: [tasks/F-08-mesin-pengenalan-wajah.md](tasks/F-08-mesin-pengenalan-wajah.md)
+
+## 2026-12-10 — F-09 Pendaftaran wajah guru
+- Halaman **Rekam Wajah** (`/guru/wajah`): status dari API-02, kotak kamera 62vh dengan bingkai oval (SDBM-UI-04), ambil 3 foto JPEG dan kirim ke API-25, pesan hasil/penolakan dari server, hapus data wajah sendiri (API-26).
+- Komponen `FaceCapture` (dipakai guru dan Admin TU) dan ikon `camera`.
+- S06 Guru: tombol "Rekam" (API-08) dan "Reset" (API-09) di kolom Wajah untuk Admin TU.
+- Tangkapan layar terang/gelap `docs/frontend/img/f09-wajah-*` (kamera tiruan Chromium).
+- Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)

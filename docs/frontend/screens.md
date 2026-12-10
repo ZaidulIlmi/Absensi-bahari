@@ -13,7 +13,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
 | — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | Halaman sementara |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
-| — | Rekam wajah | `/guru/wajah` | guru | F-09 | Halaman sementara |
+| — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
 | S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
@@ -240,3 +240,45 @@ Kepala Sekolah (baca saja):
 |---|---|---|
 | Komputer | ![](img/f07-pengaturan-kepsek-terang-komputer.png) | ![](img/f07-pengaturan-kepsek-gelap-komputer.png) |
 | HP | ![](img/f07-pengaturan-kepsek-terang-hp.png) | ![](img/f07-pengaturan-kepsek-gelap-hp.png) |
+
+---
+
+## Rekam Wajah (guru) dan rekam/reset wajah di S06 Guru — F-09
+
+- **Tujuan:** guru merekam sampel wajah awal sebelum absen masuk (C200 Fitur 9). Admin TU bisa merekam ulang atau mereset wajah guru dari Data Master.
+- **Peran:** Guru (halaman `/guru/wajah`, wajahnya sendiri); Admin TU (tombol "Rekam"/"Reset" di kolom Wajah tabel guru S06); Kepala Sekolah hanya melihat status wajah.
+- **Kode spesifikasi:** SB9-F-09, SB9-F-02, SB9-NF-05, SDBM-UI-04, SDBM-UI-01, SDBM-UI-03.
+- **Komponen** (`src/pages/FaceEnrollPage.tsx`, `src/components/FaceCapture.tsx`, `src/pages/TeachersSection.tsx`):
+  - judul "Rekam Wajah" dan keterangan "Yang disimpan hanya kode wajah terenkripsi, bukan foto";
+  - status dari API-02: kuning "Wajah Anda belum direkam. Rekam wajah sebelum absen masuk." atau hijau "Wajah sudah direkam pada … WIB";
+  - **kotak kamera** (`role="region"`, "Kotak kamera") setinggi **62vh** (≥ 60% tinggi layar, SDBM-UI-04) dengan gambar kamera depan dicerminkan dan **bingkai oval** garis putus-putus pink (penanda) berbingkai tipis warna latar agar terlihat di gambar terang maupun gelap;
+  - petunjuk: "Posisikan wajah di dalam oval, lihat lurus ke kamera, pastikan cahaya dari depan, dan hanya Anda yang terlihat. Lepas masker dan kacamata hitam.";
+  - tombol "Nyalakan kamera" → "Ambil 3 foto" + "Matikan kamera". Saat mengambil: "Foto 2 dari 3 — tahan posisi", lalu "Memeriksa dan menyimpan wajah…". Foto diambil tiap 0,7 detik sebagai JPEG;
+  - hasil: hijau "Berhasil: Data wajah tersimpan" (kamera dimatikan), atau merah dengan pesan server (mis. "Gagal: Foto 2: Wajah terindikasi foto atau layar…", "Gagal: Wajah ini sudah terdaftar untuk guru lain…") dan kamera tetap menyala untuk mengulang;
+  - pesan kamera: izin ditolak, kamera tidak ditemukan, kamera dipakai aplikasi lain, tanpa HTTPS;
+  - guru yang sudah merekam: tombol merah "Hapus data wajah saya" → konfirmasi "Hapus data wajah Anda?";
+  - S06 Guru (Admin TU): di kolom Wajah ada tombol "Rekam" (label pembaca layar "Rekam wajah <nama>") yang membuka panel "Rekam wajah <nama>" dengan komponen kamera yang sama, dan "Reset" (hanya bila sudah direkam) → konfirmasi "Reset data wajah <nama>?".
+- **Endpoint:** API-02 `GET /api/auth/me` (status), API-25 `POST /api/teacher/face/enroll`, API-26 `DELETE /api/teacher/face`, API-08 `POST /api/admin/teachers/{id}/face`, API-09 `DELETE /api/admin/teachers/{id}/face`.
+- **Tes:** `src/components/FaceCapture.test.tsx` (9), `src/pages/FaceEnrollPage.test.tsx` (3), `src/pages/TeachersFace.test.tsx` (3), `e2e/face.spec.ts` (2: kamera tiruan Chromium mengirim 3 JPEG sungguhan; HP 390×844 kotak kamera ≥ 60% tinggi layar, oval di tengah, tombol ≥ 48 px, tidak melebar).
+- **Catatan:** kamera hanya jalan di HTTPS atau localhost. Tangkapan layar memakai kamera tiruan Chromium (pola hijau), bukan wajah orang.
+
+Sebelum kamera dinyalakan (belum direkam):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f09-wajah-awal-terang-komputer.png) | ![](img/f09-wajah-awal-gelap-komputer.png) |
+| HP | ![](img/f09-wajah-awal-terang-hp.png) | ![](img/f09-wajah-awal-gelap-hp.png) |
+
+Kamera menyala dengan bingkai oval:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f09-wajah-kamera-terang-komputer.png) | ![](img/f09-wajah-kamera-gelap-komputer.png) |
+| HP | ![](img/f09-wajah-kamera-terang-hp.png) | ![](img/f09-wajah-kamera-gelap-hp.png) |
+
+Ditolak server (foto cetak/layar):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f09-wajah-ditolak-terang-komputer.png) | ![](img/f09-wajah-ditolak-gelap-komputer.png) |
+| HP | ![](img/f09-wajah-ditolak-terang-hp.png) | ![](img/f09-wajah-ditolak-gelap-hp.png) |

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
 import { DeleteDialog } from '../components/DeleteDialog';
+import { FaceCapture } from '../components/FaceCapture';
 import { FormField, INPUT_CLASS } from '../components/FormField';
 import { Icon } from '../components/icons';
 import { ActiveBadge, CheckboxField, ReadOnlyNote, RowActions, WarningHint } from '../components/MasterData';
@@ -236,7 +237,15 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
   );
 }
 
-function columnsFor(canEdit: boolean, onEdit: (t: Teacher) => void, onDelete: (t: Teacher) => void) {
+interface RowHandlers {
+  onEdit: (t: Teacher) => void;
+  onDelete: (t: Teacher) => void;
+  /** F-09: rekam (API-08) dan reset (API-09) wajah oleh Admin TU. */
+  onFace: (t: Teacher) => void;
+  onResetFace: (t: Teacher) => void;
+}
+
+function columnsFor(canEdit: boolean, { onEdit, onDelete, onFace, onResetFace }: RowHandlers) {
   const columns: Column<Teacher>[] = [
     {
       key: 'full_name',
@@ -262,15 +271,30 @@ function columnsFor(canEdit: boolean, onEdit: (t: Teacher) => void, onDelete: (t
     {
       key: 'face',
       header: 'Wajah',
-      render: (t) =>
-        t.face_enrolled ? (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap text-success">
-            <Icon name="success" className="h-5 w-5 shrink-0" />
-            Sudah direkam
-          </span>
-        ) : (
-          <span className="whitespace-nowrap text-text-muted">Belum direkam</span>
-        ),
+      render: (t) => (
+        <div className="flex flex-col items-start gap-2">
+          {t.face_enrolled ? (
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-success">
+              <Icon name="success" className="h-5 w-5 shrink-0" />
+              Sudah direkam
+            </span>
+          ) : (
+            <span className="whitespace-nowrap text-text-muted">Belum direkam</span>
+          )}
+          {canEdit && (
+            <div className="flex gap-2">
+              <Button variant="secondary" aria-label={`Rekam wajah ${t.full_name}`} onClick={() => onFace(t)}>
+                Rekam
+              </Button>
+              {t.face_enrolled && (
+                <Button variant="danger" aria-label={`Reset wajah ${t.full_name}`} onClick={() => onResetFace(t)}>
+                  Reset
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -299,6 +323,8 @@ export function TeachersSection() {
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'closed' });
   const [deleting, setDeleting] = useState<Teacher | null>(null);
+  const [facing, setFacing] = useState<Teacher | null>(null);
+  const [resetting, setResetting] = useState<Teacher | null>(null);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -309,6 +335,7 @@ export function TeachersSection() {
   function finish(message: string) {
     setMode({ kind: 'closed' });
     setDeleting(null);
+    setResetting(null);
     setNotice(message || null);
     setReload((n) => n + 1);
   }
@@ -316,7 +343,25 @@ export function TeachersSection() {
   function open(next: Mode) {
     setNotice(null);
     setDeleting(null);
+    setFacing(null);
+    setResetting(null);
     setMode(next);
+  }
+
+  /** Tutup panel lain lalu buka satu panel aksi baris (hapus, rekam wajah, reset wajah). */
+  function only(action: () => void) {
+    setNotice(null);
+    setMode({ kind: 'closed' });
+    setDeleting(null);
+    setFacing(null);
+    setResetting(null);
+    action();
+  }
+
+  async function enrollFace(t: Teacher, photos: string[]): Promise<string> {
+    await request(`/admin/teachers/${t.id}/face`, { method: 'POST', body: { photos } });
+    setReload((n) => n + 1);
+    return `Berhasil: Data wajah ${t.full_name} tersimpan`;
   }
 
   return (
@@ -395,6 +440,36 @@ export function TeachersSection() {
         />
       )}
 
+      {facing && (
+        <section
+          aria-label={`Rekam wajah ${facing.full_name}`}
+          className="flex flex-col gap-4 rounded-xl border-2 border-primary bg-surface p-4"
+        >
+          <h2 className="text-xl font-bold">Rekam wajah {facing.full_name}</h2>
+          <p className="text-text-muted">
+            Minta guru duduk di depan kamera komputer. Wajah yang sudah terdaftar untuk guru lain akan ditolak.
+          </p>
+          <FaceCapture key={facing.id} onSubmit={(photos) => enrollFace(facing, photos)} />
+          <div>
+            <Button variant="secondary" onClick={() => setFacing(null)}>
+              Tutup
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {resetting && (
+        <DeleteDialog
+          title={`Reset data wajah ${resetting.full_name}?`}
+          description="Semua sampel wajah guru ini dihapus. Guru tidak bisa absen masuk sampai wajahnya direkam ulang."
+          onConfirm={async () =>
+            (await request<{ message: string }>(`/admin/teachers/${resetting.id}/face`, { method: 'DELETE' })).message
+          }
+          onDone={finish}
+          onCancel={() => setResetting(null)}
+        />
+      )}
+
       {loadError && <StatusMessage variant="danger">{loadError}</StatusMessage>}
 
       <p aria-live="polite" className="sr-only">
@@ -403,15 +478,12 @@ export function TeachersSection() {
 
       <DataTable
         caption={`Daftar guru, urut nama (${data?.total ?? 0} guru)`}
-        columns={columnsFor(
-          canEdit,
-          (t) => open({ kind: 'edit', teacher: t }),
-          (t) => {
-            setNotice(null);
-            setMode({ kind: 'closed' });
-            setDeleting(t);
-          },
-        )}
+        columns={columnsFor(canEdit, {
+          onEdit: (t) => open({ kind: 'edit', teacher: t }),
+          onDelete: (t) => only(() => setDeleting(t)),
+          onFace: (t) => only(() => setFacing(t)),
+          onResetFace: (t) => only(() => setResetting(t)),
+        })}
         rows={data?.items ?? []}
         rowKey={(t) => t.id}
         emptyText={loading ? 'Memuat…' : 'Belum ada guru yang cocok'}

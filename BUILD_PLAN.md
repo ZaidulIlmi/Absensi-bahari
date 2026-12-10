@@ -149,7 +149,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - Dok: `docs/ml/models.md` (sumber, versi, lisensi, hash), `docs/ml/evaluation.md` (data uji, hasil, tingkat lolos palsu; target ≤ 2%).
   - Spesifikasi: SB9-F-02, SB9-F-07, SB9-NF-02, SB9-NF-05, SB9-NF-06
 
-- [ ] **F-09 Pendaftaran wajah guru** (ML + BE + FE)
+- [x] **F-09 Pendaftaran wajah guru** (ML + BE + FE)
   - Tes dulu: enroll berhasil mengubah `face_enrolled`; foto tidak tersimpan di disk/database; rekam ≤ 3 detik; hapus/reset wajah bekerja.
   - BE: API-25, API-26, API-08, API-09 memakai antarmuka ML.
   - FE: layar rekam wajah (kotak kamera ≥ 60% layar + bingkai pemandu, panduan posisi).

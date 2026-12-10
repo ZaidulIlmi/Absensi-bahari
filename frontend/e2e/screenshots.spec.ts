@@ -9,6 +9,9 @@ const sizes = [
   { name: 'hp', width: 390, height: 844 },
 ] as const;
 
+// F-09: kamera tiruan Chromium (pola uji berwarna) untuk layar Rekam Wajah.
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
+
 test.describe('tangkapan layar dokumentasi', () => {
   test.skip(!process.env.SCREENSHOTS, 'jalankan dengan SCREENSHOTS=1');
 
@@ -293,6 +296,49 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.goto('/pengaturan');
         await expect(page.getByText('06:00–09:00 WIB')).toBeVisible();
         await page.screenshot({ path: `${OUT}/f07-pengaturan-kepsek-${label}-${size.name}.png`, fullPage: true });
+      });
+
+      // F-09: Rekam Wajah guru dengan kamera tiruan Chromium, dan hasil ditolak (foto cetak).
+      test(`F-09 rekam wajah ${scheme} ${size.name}`, async ({ browser }) => {
+        const context = await browser.newContext({
+          permissions: ['camera'],
+          colorScheme: scheme,
+          viewport: { width: size.width, height: size.height },
+          locale: 'id-ID',
+          timezoneId: 'Asia/Jakarta',
+        });
+        const page = await context.newPage();
+        const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '198701012010011001' };
+        await page.route('**/api/auth/me', (route) =>
+          route.fulfill({ json: { ...user, face_enrolled: false, face_enrolled_at: null } }),
+        );
+        await page.route('**/api/teacher/face/enroll', (route) =>
+          route.fulfill({
+            status: 422,
+            json: {
+              detail: {
+                code: 'liveness_failed',
+                message: 'Gagal: Foto 2: Wajah terindikasi foto atau layar. Gunakan wajah asli langsung di depan kamera.',
+                field: 'photos',
+              },
+            },
+          }),
+        );
+        await page.addInitScript((u) => {
+          window.localStorage.setItem('sb9-auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600000, user: u }));
+        }, user);
+        const label = scheme === 'light' ? 'terang' : 'gelap';
+        await page.goto('/guru/wajah');
+        await expect(page.getByText(/Wajah Anda belum direkam/)).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f09-wajah-awal-${label}-${size.name}.png`, fullPage: true });
+        await page.getByRole('button', { name: 'Nyalakan kamera' }).click();
+        await expect(page.getByRole('button', { name: 'Ambil 3 foto' })).toBeVisible();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${OUT}/f09-wajah-kamera-${label}-${size.name}.png`, fullPage: true });
+        await page.getByRole('button', { name: 'Ambil 3 foto' }).click();
+        await expect(page.getByRole('alert')).toContainText('Wajah terindikasi foto atau layar');
+        await page.screenshot({ path: `${OUT}/f09-wajah-ditolak-${label}-${size.name}.png`, fullPage: true });
+        await context.close();
       });
 
       // F-03: Akun Saya (ganti kata sandi) sebagai guru.
