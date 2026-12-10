@@ -292,3 +292,15 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Kunci `FACE_EMBEDDING_KEY`** di `.env` (base64 32 byte), wajib di produksi; tanpa kunci fitur wajah menjawab 503. Batas badan permintaan 8 MB (413), foto ≤ 1 MB.
 - **Kotak kamera 62vh** (C200 SDBM-UI-04: ≥ 60% tinggi layar). Dengan `60vh` tepat, tinggi terukur 506,39 px dari target 506,4 px di layar 844 px (pembulatan piksel), jadi diberi cadangan 2%.
 - Admin TU juga bisa merekam wajah guru dari S06 (API-08) dengan komponen kamera yang sama, misalnya untuk guru yang HP-nya bermasalah.
+
+## D-44 — Absen masuk guru online: nonce, urutan pemeriksaan, jam, dan alur ≤ 3 langkah (F-10)
+- **Nonce dari API-27.** C300 punya tabel `teacher_nonces` dan menyebut "nonce sekali pakai" (3.6), tetapi tidak menulis endpoint pembuat nonce untuk absen online. API-27 (status hari ini) memberikan nonce baru setiap dipanggil bila guru sudah merekam wajah dan belum absen. Nonce berlaku **15 menit**, untuk tanggal sekolah itu, dan **ditandai terpakai pada percobaan pertama** (berhasil atau gagal), sehingga permintaan yang direkam lalu dikirim ulang ditolak. Setelah gagal, S03 otomatis mengambil nonce baru.
+- **Urutan pemeriksaan API-29:** kiriman ulang (`client_event_id`) → wajah terekam → jam absen → belum absen → isian → nonce → akurasi GPS → jarak haversine di server → liveness → kemiripan → status. Pemeriksaan keadaan dijalankan sebelum isian, agar guru yang sudah absen mendapat pesan "sudah absen" (bukan error isian).
+- **Jam absen ditegakkan:** absen hanya antara `teacher_checkin_start` dan `teacher_checkin_end` (per menit, inklusif), dari jam **server**. Di luar itu ditolak 409. Status C300 hanya `hadir`/`terlambat`; guru yang tidak absen dihitung "tidak hadir" di laporan (F-14).
+- **Terlambat** bila jam:menit sekolah **lebih dari** `teacher_late_after` (batas 07:00 → 07.00.59 masih hadir, 07.01 terlambat).
+- **Pesan C200 dipakai apa adanya** untuk luar radius (Fitur 1, ditambah "Jarak Anda N m" sesuai UC-02 6b dan radius dari Pengaturan), wajah tidak cocok (Fitur 2), dan anti-spoofing (Fitur 7).
+- **Kiriman ulang idempoten:** `client_event_id` yang sama dijawab 200 dengan data yang sama (koneksi putus setelah tersimpan), selain UNIQUE (`teacher_id`, `date`).
+- **Alur ≤ 3 langkah (SDBM-UI-02):** C200 UC-02 menulis tombol "Ambil Lokasi" dan "Buka Kamera". Keduanya diganti langkah otomatis: S03 membaca lokasi saat dibuka dan menyalakan kamera bila lokasi valid. Hasilnya 2 klik dari Beranda ("Absen Masuk", "Ambil Foto"). Tombol "Ambil Lokasi Lagi" muncul bila lokasi gagal.
+- **API-23** berisi titik dan jam absen sekolah (subset `school_settings`) agar Beranda/S03 bisa menampilkan jam absen dan jarak tanpa memberi guru akses ke API-20.
+- **Jam di tes** dikendalikan lewat dependency `get_now` (`app/core/clock.py`).
+- **Server asli tidak diuji untuk absen berhasil:** baris kehadiran dan log audit tidak bisa dihapus lewat aplikasi, jadi guru uji tidak bisa dibersihkan dari database pengembangan. Tes otomatis memakai MariaDB dan model ML asli.

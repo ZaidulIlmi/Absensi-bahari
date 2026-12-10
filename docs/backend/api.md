@@ -56,10 +56,14 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-20 | GET | `/api/admin/settings` | Admin, Kepsek | F-07 | SB9-F-01, SB9-F-02 |
 | API-21 | PUT | `/api/admin/settings` | Admin | F-07 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
+| API-23 | GET | `/api/teacher/me` | Guru | F-10 | SB9-F-08, SB9-F-01 |
 | API-25 | POST | `/api/teacher/face/enroll` | Guru | F-09 | SB9-F-02, SB9-F-09, SB9-NF-05 |
 | API-26 | DELETE | `/api/teacher/face` | Guru | F-09 | SB9-F-02, SB9-NF-05 |
+| API-27 | GET | `/api/teacher/attendance/today` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07 |
+| API-28 | GET | `/api/teacher/attendance/history` | Guru | F-10 | SB9-F-05 |
+| API-29 | POST | `/api/teacher/attendance/check-in` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02 |
 
-API-14, API-23, 24, 27..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-14, 24, 30..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -431,6 +435,79 @@ Kode error rekam (semua `field: "photos"` kecuali 409/503):
 - **Kode error:** 404 `face_not_enrolled`, 404 `teacher_not_found`.
 - **Kode spesifikasi (API-08/09/25/26):** SB9-F-09, SB9-F-02, SB9-F-07, SB9-NF-05, SB9-NF-07.
 - **Tes:** `backend/tests/test_faces.py` (memakai paket ML asli dan foto uji publik).
+
+---
+
+## API-23, API-27..29 — Beranda dan absen masuk guru (F-10)
+
+Hanya **absen masuk** (tidak ada absen pulang, AGENTS.md 6.8). Semua waktu dari server (dependency `get_now`, UTC); tanggal dan jam sekolah memakai `school_settings.timezone`. Batas (radius, akurasi, ambang wajah/liveness, jam) dibaca dari `school_settings` setiap permintaan (D-44).
+
+Bentuk status hari ini (`TodayOut`, dipakai API-23 dan API-27):
+```json
+{
+  "date": "2026-12-11", "timezone": "Asia/Jakarta",
+  "checkin_start": "06:00", "checkin_end": "09:00", "late_after": "07:00",
+  "face_enrolled": true, "checked_in": false, "attendance": null,
+  "school": { "name": "SD Bahari Muhammadiyah 9", "latitude": -7.218542, "longitude": 112.783415, "radius_m": 100, "max_accuracy_m": 100 }
+}
+```
+`attendance` = `{id, date, check_in_at (UTC Z), status: "hadir"|"terlambat", distance_m, source: "online"|"offline"}` bila sudah absen.
+
+### API-23 — Profil guru (S02 Beranda)
+- **Method / path:** `GET /api/teacher/me` — **Peran:** Guru.
+- **Response 200:** `{"teacher": {id, full_name, nip, face_enrolled, face_enrolled_at}, "homeroom_classes": [{id, name}], "today": TodayOut}` (tanpa nonce).
+- **Kode error:** 404 `teacher_profile_not_found`, 503 bila `school_settings` belum ada.
+
+### API-27 — Status hari ini + nonce (S03)
+- **Method / path:** `GET /api/teacher/attendance/today` — **Peran:** Guru.
+- **Response 200:** `TodayOut` + `nonce` (32+ karakter acak) dan `nonce_expires_at` (UTC). Nonce **hanya** diberikan bila wajah sudah direkam dan belum absen hari ini; selain itu `null`.
+- Setiap panggilan membuat nonce baru di `teacher_nonces` (berlaku **15 menit**, hanya untuk tanggal sekolah itu, sekali pakai). Nonce hari sebelumnya milik guru itu dibersihkan.
+
+### API-29 — Absen masuk (GPS + wajah)
+- **Method / path:** `POST /api/teacher/attendance/check-in` — **Peran:** Guru.
+- **Request:**
+  ```json
+  { "nonce": "…", "latitude": -7.21827, "longitude": 112.78341, "accuracy_m": 12.0,
+    "photo": "<base64 JPEG, boleh data URL, ≤ 1 MB>", "client_event_id": "<UUID>", "captured_at": "2026-12-10T23:44:58Z" }
+  ```
+  `captured_at` opsional (waktu foto di perangkat, disimpan untuk keterangan). `client_event_id` 8–80 karakter `A-Z a-z 0-9 . _ : -`.
+- **Urutan pemeriksaan** (berhenti di yang pertama gagal):
+  1. `client_event_id` sudah tersimpan untuk guru ini → **200** dengan data yang sama (kiriman ulang, tanpa absen ganda);
+  2. wajah sudah direkam → 409 `face_not_enrolled`;
+  3. jam sekolah dalam `teacher_checkin_start`–`teacher_checkin_end` (per menit, inklusif) → 409 `outside_checkin_hours`;
+  4. belum absen hari ini → 409 `already_checked_in`;
+  5. isian per kolom (422 `invalid_field` + `field`);
+  6. nonce: milik guru ini (409 `invalid_nonce`), belum dipakai (409 `nonce_used`), tanggal hari ini dan ≤ 15 menit (409 `nonce_expired`). **Nonce langsung ditandai terpakai**, juga bila langkah berikutnya gagal;
+  7. `accuracy_m` ≤ `max_accuracy_m` → 422 `gps_inaccurate`;
+  8. jarak **haversine** dari koordinat kiriman ke titik sekolah ≤ `radius_m` → 422 `outside_radius` (jarak dari perangkat tidak dipercaya);
+  9. `sb9_ml.verify`: satu wajah, **liveness ≥ ambang** (422 `liveness_failed`), lalu **cosine tertinggi terhadap semua sampel ≥ ambang** (422 `face_mismatch`); error deteksi lain: `no_face`, `multiple_faces`, `face_too_small`, `invalid_image`;
+  10. status: jam sekolah (jam:menit) **lebih dari** `teacher_late_after` → `terlambat`, selain itu `hadir` (07.00:59 masih hadir bila batas 07:00).
+- **Response 201:** `{"id", "date", "check_in_at", "status", "distance_m", "message": "Berhasil: Absen masuk tercatat pukul 06.45 WIB (Hadir)"}`.
+- Disimpan di `teacher_attendances`: `check_in_at` = waktu server, `captured_at`, koordinat, `accuracy_m`, `distance_m`, `liveness_score`, `method = face`, `source = online`, `client_event_id`, `device_info` (user agent). Foto tidak disimpan.
+- **Log audit setiap percobaan (SB9-NF-07):** `teacher_checkin` (`attendance_id`, `status`, `distance_m`, `accuracy_m`, `liveness`, `similarity`, IP, user agent) atau `teacher_checkin_failed` (`reason` = kode error, plus skor/jarak yang sudah dihitung).
+- **Pesan error:**
+
+  | Status | `code` | Pesan |
+  |---|---|---|
+  | 409 | `face_not_enrolled` | "Gagal: Wajah belum direkam. Rekam wajah dulu di menu Rekam Wajah" |
+  | 409 | `outside_checkin_hours` | "Gagal: Absen masuk hanya pukul 06.00–09.00 WIB" |
+  | 409 | `already_checked_in` | "Gagal: Anda sudah absen masuk hari ini pukul 06.45 WIB" |
+  | 409 | `invalid_nonce` / `nonce_used` / `nonce_expired` | "Gagal: Kode sesi absen tidak berlaku / sudah dipakai / kedaluwarsa. Muat ulang halaman lalu coba lagi" |
+  | 422 | `gps_inaccurate` | "Gagal: Sinyal GPS kurang akurat (±150 m, batas ±100 m). Coba lagi di tempat terbuka." |
+  | 422 | `outside_radius` | "Gagal: Anda berada di luar area SD Bahari Muhammadiyah 9 (Radius > 100m). Jarak Anda 250 m." (C200 Fitur 1 + jarak, UC-02 6b) |
+  | 422 | `liveness_failed` | "Gagal: Terindikasi penggunaan media fisik/digital (Anti-spoofing Triggered)" (C200 Fitur 7) |
+  | 422 | `face_mismatch` | "Gagal: Wajah tidak cocok dengan data induk terdaftar" (C200 Fitur 2) |
+  | 503 | `face_service_unavailable` | kunci, model, atau pengaturan sekolah belum siap |
+
+- **Waktu (SB9-NF-02, ≤ 3 s):** tes otomatis dengan model asli dan MariaDB: ambil nonce + absen 0,42–0,55 s.
+
+### API-28 — Riwayat absen sendiri
+- **Method / path:** `GET /api/teacher/attendance/history?date_from=&date_to=` — **Peran:** Guru.
+- Bawaan: 30 hari terakhir sampai hari ini (tanggal sekolah). Maksimal 366 hari.
+- **Response 200:** `{"date_from", "date_to", "items": [{date, check_in_at, status, distance_m, source}]}`, terbaru dulu, hanya milik guru itu.
+- **Kode error:** 422 `invalid_date_range` ("Gagal: Tanggal awal harus sebelum atau sama dengan tanggal akhir" / "Gagal: Rentang tanggal maksimal 366 hari").
+- **Kode spesifikasi (API-23, 27..29):** SB9-F-01, SB9-F-02, SB9-F-07, SB9-F-05, SB9-F-08, SB9-NF-01, SB9-NF-02, SB9-NF-07.
+- **Tes:** `backend/tests/test_checkin.py` (46 tes, model ML asli).
 
 ---
 

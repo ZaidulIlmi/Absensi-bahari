@@ -70,3 +70,10 @@
 - API-02 `/auth/me` ditambah `face_enrolled` dan `face_enrolled_at` untuk guru.
 - Backend memakai paket `sb9_ml` (`pip install -e ../ml`); CI backend mengunduh model + foto uji.
 - Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)
+
+## 2026-12-10 — F-10 Absen masuk guru online (GPS + wajah)
+- API-23 `GET /api/teacher/me` (profil, kelas wali, status hari ini, titik/jam absen), API-27 `GET /api/teacher/attendance/today` (status + nonce sekali pakai 15 menit), API-28 riwayat (bawaan 30 hari), API-29 `POST /api/teacher/attendance/check-in`.
+- API-29: jam absen, satu absen per hari, nonce (dipakai sekali, juga bila gagal), akurasi GPS, jarak haversine dihitung ulang di server, liveness lalu kemiripan wajah (`sb9_ml.verify`), status hadir/terlambat dari jam server; kiriman ulang `client_event_id` yang sama tidak membuat data ganda.
+- Pesan C200 Fitur 1/2/7 dan UC-02 (jarak ditampilkan); setiap percobaan tercatat (`teacher_checkin`, `teacher_checkin_failed`).
+- `app/core/clock.py` (`get_now`) agar waktu bisa ditetapkan di tes; `app/services/geo.py` (haversine), `app/services/attendance.py`.
+- Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)

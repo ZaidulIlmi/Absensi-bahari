@@ -77,6 +77,8 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `face_enrolled` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel, skor liveness per foto, IP, user agent (**tanpa embedding**) |
   | `face_enroll_failed` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, `reason` (mis. `liveness_failed`, `face_registered_elsewhere`), nomor foto atau `matched_teacher_id`, IP, user agent |
   | `face_deleted` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel dihapus, IP, user agent |
+  | `teacher_checkin` (F-10) | guru | `attendance_id`, status, jarak, akurasi GPS, skor liveness dan kemiripan, IP, user agent (**tanpa foto**) |
+  | `teacher_checkin_failed` (F-10) | guru | `reason` (mis. `outside_radius`, `gps_inaccurate`, `nonce_used`, `liveness_failed`, `face_mismatch`, `outside_checkin_hours`, `already_checked_in`), jarak/skor yang sudah dihitung, IP, user agent |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
@@ -114,11 +116,20 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Hak akses: guru hanya merekam/menghapus wajahnya sendiri (API-25/26); Admin TU untuk semua guru (API-08/09); Kepala Sekolah tidak bisa.
 - Batas badan permintaan 8 MB (`MAX_REQUEST_BYTES`) ditolak sebelum dibaca (413); Nginx juga dibatasi (`deployment.md`).
 
-## 10. Jalur data (SB9-NF-08)
+## 10. Absen masuk guru (F-10) — SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07
+
+- **Lokasi dicek ulang di server:** jarak haversine dari koordinat kiriman ke titik `school_settings` (jarak dari perangkat tidak dipakai) dan akurasi GPS ≤ batas. Keterbatasan: aplikasi GPS palsu di HP tetap bisa mengirim koordinat palsu; risiko ditekan oleh verifikasi wajah + liveness (orangnya harus ada), batas akurasi, dan log audit setiap percobaan (C300 3.6).
+- **Nonce sekali pakai** (`teacher_nonces`, API-27): acak 256 bit, milik satu guru, satu tanggal, berlaku 15 menit, dan ditandai terpakai pada percobaan pertama (berhasil maupun gagal). Permintaan yang direkam lalu dikirim ulang (replay) ditolak `nonce_used`.
+- **Wajah:** liveness ≥ ambang lalu kemiripan tertinggi terhadap sampel terenkripsi milik guru itu ≥ ambang. Ambang hanya bisa diperketat Admin TU (F-07). Foto tidak disimpan.
+- **Satu absen per hari** dijaga dua lapis: cek di API dan constraint UNIQUE (`teacher_id`, `date`); kiriman ulang dengan `client_event_id` yang sama mengembalikan data yang sudah ada.
+- **Jam absen dari server**, bukan dari perangkat: jam HP yang diubah tidak memengaruhi status hadir/terlambat (`captured_at` hanya keterangan).
+- Setiap percobaan (berhasil dan gagal, termasuk alasan dan skor) tercatat di log audit (SB9-NF-07, C200 UC-02 6b/12b/12d).
+
+## 11. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 11. Rahasia
+## 12. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

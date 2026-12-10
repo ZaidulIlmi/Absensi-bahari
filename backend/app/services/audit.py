@@ -53,6 +53,9 @@ ACTION_LABELS: dict[str, str] = {
     "face_enrolled": "Wajah guru direkam",
     "face_enroll_failed": "Rekam wajah gagal",
     "face_deleted": "Data wajah guru dihapus",
+    # F-10 absen masuk guru (SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07)
+    "teacher_checkin": "Absen masuk guru",
+    "teacher_checkin_failed": "Absen masuk guru gagal",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",
