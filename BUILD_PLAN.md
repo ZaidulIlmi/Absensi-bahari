@@ -136,7 +136,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - BE: API-10..13, API-15..19. FE: layar **S06** bagian Kelas dan Siswa, unggah CSV.
   - Spesifikasi: SB9-F-06, SB9-F-04, SB9-D-02
 
-- [ ] **F-07 Pengaturan sekolah** (BE + FE)
+- [x] **F-07 Pengaturan sekolah** (BE + FE)
   - Tes dulu: nilai di luar batas C200 ditolak (mis. radius > 100 m, ambang wajah < 0,60); perubahan tercatat.
   - BE: API-20/21. FE: halaman pengaturan (koordinat sekolah lewat peta/isian, jam absen, ambang).
   - Spesifikasi: SB9-F-01, SB9-F-02, SB9-F-07

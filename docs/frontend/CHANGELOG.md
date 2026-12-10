@@ -50,3 +50,10 @@
 - `request()` mengirim `FormData` tanpa `Content-Type` JSON (unggah berkas).
 - Tangkapan layar terang/gelap `docs/frontend/img/f06-s06-*`.
 - Laporan: [tasks/F-06-kelola-kelas-dan-siswa.md](tasks/F-06-kelola-kelas-dan-siswa.md)
+
+## 2026-12-10 — F-07 Pengaturan sekolah
+- Halaman **Pengaturan** (`/pengaturan`): titik sekolah (isian, tempel "lintang, bujur" dari peta, tombol "Pakai lokasi saya sekarang" dengan GPS perangkat, tautan "Lihat di peta" OpenStreetMap), radius, batas akurasi GPS, jam absen guru/siswa, zona waktu, ambang wajah dan liveness, batas umur absen offline.
+- Pemeriksaan di perangkat memakai batas dari server (API-20 `limits`); nilai di luar batas C200 ditandai merah per kolom; error server ditempel ke kolomnya. Kepala Sekolah melihat ringkasan baca saja.
+- Ikon baru `location`.
+- Tangkapan layar terang/gelap `docs/frontend/img/f07-pengaturan-*`.
+- Laporan: [tasks/F-07-pengaturan-sekolah.md](tasks/F-07-pengaturan-sekolah.md)

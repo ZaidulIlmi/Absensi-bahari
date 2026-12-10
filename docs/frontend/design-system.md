@@ -92,7 +92,7 @@ Cara kerja:
 | `Button` | `src/components/Button.tsx` | Tombol `primary` (isi biru), `secondary` (garis biru), `danger` (garis + teks merah, untuk hapus; F-05) | SDBM-UI-01 |
 | `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
 | `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
-| `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden` | SDBM-UI-03 |
+| `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden`; F-07 menambah `location` (penanda lokasi) | SDBM-UI-03 |
 | `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi; nama pengguna dan tombol **Keluar** di menu (F-03) | SDBM-UI-05 |
 | Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
 | `FormField`, `INPUT_CLASS` | `src/components/FormField.tsx` | Isian berlabel dengan petunjuk dan pesan salah per kolom (F-05) | SDBM-UI-01, SDBM-UI-03 |
@@ -165,6 +165,16 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - **Petunjuk kuning** (`WarningHint`) dipakai untuk akibat dari pilihan di formulir (mis. "Perhatian: kartu lama tidak bisa dipindai lagi…"). Petunjuk ini **bukan** `role="status"`, agar tidak bersaing dengan pesan berhasil/gagal yang dibacakan pembaca layar.
 - **Hasil proses massal** (impor CSV): `StatusMessage` hijau untuk jumlah yang berhasil, petunjuk kuning untuk jumlah yang gagal, lalu `DataTable` berisi baris gagal dengan alasan berwarna `danger` (teks, bukan hanya warna).
 - **Unggah berkas:** isian `type="file"` dengan label, `accept=".csv,text/csv"`, pemeriksaan di perangkat sebelum kirim (tanpa berkas, > 1 MB) dengan pesan merah. Badan `FormData` dikirim lewat `request()` tanpa `Content-Type` JSON. Contoh berkas disediakan sebagai tautan unduh `data:` (tanpa panggilan server).
+
+### Formulir pengaturan panjang (F-07)
+
+- Formulir panjang dibagi **kartu bagian** (`<section aria-labelledby>` + `h2` di dalam kartu `surface`, garis `primary-soft`), bukan `fieldset/legend`: judul tidak menimpa garis kartu dan tetap rapi saat terbungkus di HP.
+- Dua kolom di layar ≥ `md`, satu kolom di HP.
+- **Batas angka dari server** (API-20 `limits`) dipakai untuk petunjuk ("Antara 10 dan 100 meter.") dan pemeriksaan di perangkat; frontend tidak menulis angka C200 sendiri.
+- Angka desimal ditampilkan dengan koma ("0,60") dan menerima koma atau titik; koordinat memakai titik (format peta).
+- Hasil tindakan di dalam formulir (mis. GPS terbaca) memakai `StatusMessage` hijau/kuning/merah tepat di bawah tombolnya.
+- Formulir diberi `key={updated_at}`: diisi ulang hanya setelah data di server berubah, sehingga isian yang sedang diketik tidak hilang saat data dimuat ulang di belakang.
+- Mode baca saja (kepsek) memakai daftar `<dl>` ringkas, bukan isian `disabled` (isian nonaktif bawaan browser kontrasnya rendah).
 
 ### Waktu (F-04)
 

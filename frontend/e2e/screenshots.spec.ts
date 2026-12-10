@@ -227,6 +227,74 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.screenshot({ path: `${OUT}/f06-s06-impor-${label}-${size.name}.png`, fullPage: true });
       });
 
+      // F-07: Pengaturan sekolah — formulir admin (lokasi dari GPS), isian ditolak, kepsek baca saja.
+      test(`F-07 pengaturan ${scheme} ${size.name}`, async ({ page }) => {
+        const admin = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
+        const kepsek = { id: 3, username: 'kepsek', full_name: 'Ibu Kepala', role: 'kepsek', nip: null };
+        const settings = {
+          school_name: 'SD Bahari Muhammadiyah 9',
+          latitude: -7.218542,
+          longitude: 112.783415,
+          radius_m: 100,
+          max_accuracy_m: 50,
+          teacher_checkin_start: '06:00',
+          teacher_checkin_end: '09:00',
+          teacher_late_after: '07:00',
+          student_late_after: '07:00',
+          face_threshold: 0.6,
+          liveness_threshold: 0.5,
+          unscanned_default_status: 'alpa',
+          max_sync_age_hours: 24,
+          timezone: 'Asia/Jakarta',
+          updated_at: '2026-12-09T01:00:00Z',
+          limits: {
+            radius_m: { min: 10, max: 100 },
+            max_accuracy_m: { min: 5, max: 100 },
+            face_threshold: { min: 0.6, max: 0.99 },
+            liveness_threshold: { min: 0.5, max: 0.99 },
+            max_sync_age_hours: { min: 1, max: 72 },
+          },
+          timezones: [
+            { value: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
+            { value: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
+            { value: 'Asia/Jayapura', label: 'WIT (Asia/Jayapura)' },
+          ],
+        };
+        let user: object = admin;
+        await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
+        await page.route('**/api/admin/settings', (route) => route.fulfill({ json: settings }));
+        await page.context().grantPermissions(['geolocation']);
+        await page.context().setGeolocation({ latitude: -7.2405123, longitude: 112.7372456, accuracy: 12 });
+        await page.addInitScript(() => {
+          const raw = window.sessionStorage.getItem('shot-user');
+          if (raw) window.localStorage.setItem('sb9-auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600000, user: JSON.parse(raw) }));
+        });
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const label = scheme === 'light' ? 'terang' : 'gelap';
+
+        await page.goto('/masuk');
+        await page.evaluate((u) => window.sessionStorage.setItem('shot-user', JSON.stringify(u)), admin);
+        await page.goto('/pengaturan');
+        const form = page.getByRole('form', { name: 'Pengaturan sekolah' });
+        await form.getByRole('button', { name: 'Pakai lokasi saya sekarang' }).click();
+        await expect(form.getByText(/Lokasi terbaca/)).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f07-pengaturan-${label}-${size.name}.png`, fullPage: true });
+
+        await form.getByRole('button', { name: 'Kembalikan' }).click();
+        await form.getByLabel('Radius absen (meter)').fill('150');
+        await form.getByLabel('Ambang kemiripan wajah').fill('0,5');
+        await form.getByRole('button', { name: 'Simpan pengaturan' }).click();
+        await expect(form.getByText('Radius harus antara 10 dan 100 meter')).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f07-pengaturan-salah-${label}-${size.name}.png`, fullPage: true });
+
+        user = kepsek;
+        await page.evaluate((u) => window.sessionStorage.setItem('shot-user', JSON.stringify(u)), kepsek);
+        await page.goto('/pengaturan');
+        await expect(page.getByText('06:00–09:00 WIB')).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f07-pengaturan-kepsek-${label}-${size.name}.png`, fullPage: true });
+      });
+
       // F-03: Akun Saya (ganti kata sandi) sebagai guru.
       test(`F-03 akun ${scheme} ${size.name}`, async ({ page }) => {
         const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '198701012010011001' };

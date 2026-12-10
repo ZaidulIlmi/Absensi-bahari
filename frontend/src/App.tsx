@@ -12,13 +12,15 @@ import { DataMasterPage } from './pages/DataMasterPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { ThemeProvider } from './theme/ThemeProvider';
 
 // Halaman yang sudah dibangun; menu lain masih memakai PlaceholderPage.
 const PAGES: Record<string, ReactNode> = {
   '/akun': <AccountPage />,
   '/log-audit': <AuditLogPage />, // F-04
-  '/data-master': <DataMasterPage />, // F-05 (bagian Guru); Kelas dan Siswa di F-06
+  '/data-master': <DataMasterPage />, // F-05 guru, F-06 kelas dan siswa
+  '/pengaturan': <SettingsPage />, // F-07
 };
 
 function HomeRedirect() {

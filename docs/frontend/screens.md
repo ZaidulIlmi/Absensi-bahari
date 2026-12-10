@@ -19,7 +19,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
-| — | Pengaturan | `/pengaturan` | admin; kepsek baca saja | F-07 | Halaman sementara |
+| — | Pengaturan sekolah | `/pengaturan` | admin; kepsek baca saja | F-07 | **Selesai** |
 
 "Halaman sementara" = menu dan rute sudah ada, isinya hanya judul, kode layar, dan fitur yang akan membangunnya (`src/pages/PlaceholderPage.tsx`). Sejak F-03 semua halaman kecuali `/masuk` dan `/pratinjau` wajib login, dan peran serta menu sudah dicocokkan dengan Tabel 3.7 C300 (D-14, D-27).
 
@@ -200,3 +200,43 @@ Hasil impor CSV: 177 dari 180 baris masuk, 3 baris gagal dengan alasannya:
 |---|---|---|
 | Komputer | ![](img/f06-s06-impor-terang-komputer.png) | ![](img/f06-s06-impor-gelap-komputer.png) |
 | HP | ![](img/f06-s06-impor-terang-hp.png) | ![](img/f06-s06-impor-gelap-hp.png) |
+
+---
+
+## Pengaturan sekolah — F-07
+
+- **Tujuan:** Admin TU mengatur titik sekolah dan radius absen, batas akurasi GPS, jam absen guru/siswa, zona waktu, ambang kemiripan wajah dan liveness, serta batas umur absen offline. Nilai ini dipakai fitur absen (F-10..F-12). Kepala Sekolah melihat saja.
+- **Peran:** Admin TU (ubah), Kepala Sekolah (ringkasan baca saja + "Mode baca saja"), Guru → "Akses ditolak" (server juga 403).
+- **Kode spesifikasi:** SB9-F-01, SB9-F-02, SB9-F-07, SDBM-UI-01, SDBM-UI-03.
+- **Komponen** (`src/pages/SettingsPage.tsx`):
+  - judul "Pengaturan", keterangan, dan "Terakhir diubah: 09/12/2026 08.00.00 WIB";
+  - kartu **Lokasi sekolah**: Nama sekolah, Lintang (latitude), Bujur (longitude). Menempel "-7.2185, 112.7834" ke Lintang mengisi kedua kolom. Tombol **"Pakai lokasi saya sekarang"** (ikon penanda lokasi) membaca GPS perangkat: hijau "Lokasi terbaca (akurasi ±12 m)…", kuning bila akurasi lebih buruk dari batas, merah bila izin ditolak/GPS mati/waktu habis/browser tidak mendukung. Tautan **"Lihat di peta (OpenStreetMap, tab baru)"**. Radius absen (meter) dan Batas akurasi GPS (meter);
+  - kartu **Jam absen**: Jam buka absen guru, Jam tutup absen guru, Guru terlambat setelah, Siswa terlambat setelah (pemilih jam bawaan perangkat, petunjuk "Waktu sekolah (WIB)"), Zona waktu (WIB/WITA/WIT), keterangan "Siswa yang tidak dipindai saat sesi ditutup dicatat **Alpa**";
+  - kartu **Pengenalan wajah dan absen tanpa internet**: Ambang kemiripan wajah (mis. "0,60", koma desimal diterima), Ambang liveness, Batas umur absen offline (jam);
+  - setiap kolom angka punya petunjuk rentang **dari server** (API-20 `limits`), mis. "Antara 10 dan 100 meter. Guru hanya bisa absen di dalam radius ini.";
+  - tombol **"Simpan pengaturan"** dan **"Kembalikan"** (isi ulang nilai tersimpan). Nilai di luar batas ditandai merah per kolom tanpa memanggil server, dengan pesan merah di atas formulir; error dari server juga ditempel ke kolomnya. Berhasil: hijau "Berhasil: Pengaturan sekolah disimpan".
+  - Kepala Sekolah: daftar ringkas (nama, titik, radius, akurasi, jam absen guru "06:00–09:00 WIB", batas terlambat, ambang, umur offline, status siswa tidak dipindai).
+- **Endpoint:** API-20 `GET /api/admin/settings`, API-21 `PUT /api/admin/settings` (semua kolom).
+- **Tes:** `src/pages/SettingsPage.test.tsx` (22 tes), `e2e/settings.spec.ts` (4 tes: radius 150 dan ambang 0,5 ditolak lalu simpan berhasil, "Pakai lokasi saya sekarang" dengan GPS tiruan, kepsek baca saja, HP 360 px).
+- **Catatan:** pemilih jam memakai `<input type="time">`; formatnya mengikuti bahasa perangkat (HP berbahasa Indonesia biasanya menampilkan 24 jam; Chromium di tangkapan layar menampilkan "AM"). Nilai yang dikirim selalu `HH:MM`. Geolocation hanya jalan di HTTPS atau localhost.
+
+Formulir Admin TU setelah "Pakai lokasi saya sekarang":
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f07-pengaturan-terang-komputer.png) | ![](img/f07-pengaturan-gelap-komputer.png) |
+| HP | ![](img/f07-pengaturan-terang-hp.png) | ![](img/f07-pengaturan-gelap-hp.png) |
+
+Radius 150 m dan ambang wajah 0,5 ditolak (batas C200):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f07-pengaturan-salah-terang-komputer.png) | ![](img/f07-pengaturan-salah-gelap-komputer.png) |
+| HP | ![](img/f07-pengaturan-salah-terang-hp.png) | ![](img/f07-pengaturan-salah-gelap-hp.png) |
+
+Kepala Sekolah (baca saja):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f07-pengaturan-kepsek-terang-komputer.png) | ![](img/f07-pengaturan-kepsek-gelap-komputer.png) |
+| HP | ![](img/f07-pengaturan-kepsek-terang-hp.png) | ![](img/f07-pengaturan-kepsek-gelap-hp.png) |
