@@ -143,7 +143,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 ### Fase 2 — Presensi guru
 
-- [ ] **F-08 Mesin pengenalan wajah** (ML)
+- [x] **F-08 Mesin pengenalan wajah** (ML) — catatan: lolos palsu liveness ≤ 2% menunggu evaluasi data tim (D-41)
   - Tes dulu: 0 wajah ditolak; 2 wajah ditolak; foto cetak/layar ditolak liveness; dua foto orang yang sama → similarity ≥ 0,60; orang berbeda → < 0,60; waktu proses ≤ 3 detik di CPU; embedding hasil ONNX Runtime Python dan onnxruntime-web sama (selisih kecil, ambang ditulis di tes).
   - ML: deteksi wajah, liveness, embedding, cosine similarity, enkripsi/dekripsi embedding AES-256; antarmuka `detect`, `check_liveness`, `embed`, `compare` ditulis di `docs/ml/interface.md`; ekspor model yang sama untuk browser.
   - Dok: `docs/ml/models.md` (sumber, versi, lisensi, hash), `docs/ml/evaluation.md` (data uji, hasil, tingkat lolos palsu; target ≤ 2%).

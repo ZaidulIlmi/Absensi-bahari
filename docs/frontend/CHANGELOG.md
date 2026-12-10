@@ -57,3 +57,10 @@
 - Ikon baru `location`.
 - Tangkapan layar terang/gelap `docs/frontend/img/f07-pengaturan-*`.
 - Laporan: [tasks/F-07-pengaturan-sekolah.md](tasks/F-07-pengaturan-sekolah.md)
+
+## 2026-12-10 — F-08 Mesin pengenalan wajah (tes kesamaan)
+- Dependensi `onnxruntime-web` 1.20.1 (versi sama dengan ONNX Runtime Python), disiapkan untuk absen offline F-11. Belum diimpor aplikasi, jadi ukuran bundel tidak berubah.
+- Tes `src/ml/parity.test.ts` (lingkungan Node): onnxruntime-web menghasilkan angka yang sama dengan ONNX Runtime Python untuk YuNet, SFace, dan MiniFASNetV2 (toleransi 0,001; terukur ≤ 3×10⁻⁶).
+- `src/test/setup.ts` dilewati untuk tes tanpa DOM.
+- CI frontend mengunduh model ONNX (`python -m sb9_ml.download`) sebelum tes.
+- Laporan: [tasks/F-08-mesin-pengenalan-wajah.md](tasks/F-08-mesin-pengenalan-wajah.md)
