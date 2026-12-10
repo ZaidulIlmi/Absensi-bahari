@@ -71,3 +71,11 @@
 - S06 Guru: tombol "Rekam" (API-08) dan "Reset" (API-09) di kolom Wajah untuk Admin TU.
 - Tangkapan layar terang/gelap `docs/frontend/img/f09-wajah-*` (kamera tiruan Chromium).
 - Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)
+
+## 2026-12-10 — F-10 Absen masuk guru online (S02, S03, Riwayat Saya)
+- **S02 Beranda Guru** (`/guru`, API-23): status absen hari ini, tombol besar "Absen Masuk", jam absen, kelas wali, menu cepat.
+- **S03 Absensi Guru** (`/guru/absen`, API-27/29): lokasi dibaca otomatis (jarak haversine di perangkat), kamera otomatis bila lokasi valid, "Ambil Foto" → hasil hijau/merah; nonce baru otomatis setelah gagal; layar terkunci bila sudah absen. Absen ≤ 3 langkah (2 klik) dari Beranda.
+- **Riwayat Saya** (`/guru/riwayat`, API-28): 30 hari terakhir, filter tanggal.
+- `FaceCapture` mendukung `count` dan `autoStart`; `ButtonLink`; `formatTime`, `formatLongDate`, `hhmm`; `lib/geo.ts`.
+- Tangkapan layar terang/gelap `docs/frontend/img/f10-*`.
+- Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)

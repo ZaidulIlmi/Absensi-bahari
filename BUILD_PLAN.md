@@ -155,7 +155,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - FE: layar rekam wajah (kotak kamera ≥ 60% layar + bingkai pemandu, panduan posisi).
   - Spesifikasi: SB9-F-09, SB9-F-02, SB9-NF-05, SDBM-UI-04
 
-- [ ] **F-10 Absen masuk guru online (GPS + wajah)** (ML + BE + FE)
+- [x] **F-10 Absen masuk guru online (GPS + wajah)** (ML + BE + FE)
   - Tes dulu: luar radius ditolak; akurasi GPS buruk ditolak; nonce bekas ditolak; satu absen per hari; status hadir/terlambat benar; maksimal 3 langkah dari beranda (Playwright); total ≤ 3 detik.
   - BE: API-23, API-27, API-28, API-29; hitung ulang jarak (haversine) dari `school_settings`; catat semua percobaan.
   - FE: layar **S02** Beranda Guru dan **S03** Absensi Guru; pesan status hijau/merah.

@@ -93,7 +93,10 @@ Cara kerja:
 | `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
 | `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
 | `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden`; F-07 menambah `location`, F-09 `camera` | SDBM-UI-03 |
-| `FaceCapture` | `src/components/FaceCapture.tsx` | Kotak kamera 62vh + bingkai oval, ambil 3 foto JPEG, kirim lewat `onSubmit` (F-09) | SDBM-UI-04, SDBM-UI-03 |
+| `FaceCapture` | `src/components/FaceCapture.tsx` | Kotak kamera 62vh + bingkai oval; `count` foto JPEG (3 rekam wajah F-09, 1 absen F-10), `autoStart` untuk absen ≤ 3 langkah | SDBM-UI-04, SDBM-UI-03, SDBM-UI-02 |
+| `ButtonLink` | `src/components/Button.tsx` | Tautan berpenampilan tombol (mis. "Absen Masuk" S02 → S03) dengan varian yang sama dengan `Button` (F-10) | SDBM-UI-01 |
+| `formatTime`, `formatLongDate`, `hhmm` | `src/lib/format.ts` | "06.45 WIB", "Jumat, 11 Desember 2026", "06.00" (F-10) | — |
+| `distanceM` | `src/lib/geo.ts` | Jarak haversine di perangkat, sama dengan server (F-10) | SB9-F-01 |
 | `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi; nama pengguna dan tombol **Keluar** di menu (F-03) | SDBM-UI-05 |
 | Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
 | `FormField`, `INPUT_CLASS` | `src/components/FormField.tsx` | Isian berlabel dengan petunjuk dan pesan salah per kolom (F-05) | SDBM-UI-01, SDBM-UI-03 |
@@ -184,6 +187,12 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - Gambar kamera depan dicerminkan (`-scale-x-100`) agar terasa seperti cermin; foto yang dikirim tidak dicerminkan.
 - Status langkah di bagian bawah kotak (`aria-live="polite"`), pesan hasil dengan `StatusMessage` di bawah petunjuk.
 - Kamera dimatikan setelah berhasil, saat tombol "Matikan kamera", dan saat komponen ditutup.
+
+### Alur tugas guru (F-10) — SDBM-UI-02
+
+- Tugas kritis (absen masuk) maksimal 3 langkah dari Beranda: tombol utama besar di S02 (penuh lebar di HP, huruf `xl`), lalu langkah otomatis (lokasi, kamera) tanpa tombol tambahan bila tidak ada masalah; tombol hanya muncul untuk keputusan pengguna ("Ambil Foto") atau pemulihan ("Ambil Lokasi Lagi").
+- Setiap langkah diberi nomor ("1. Lokasi", "2. Foto wajah") dan hasilnya langsung terlihat sebagai `StatusMessage` hijau/merah.
+- Jam ditulis dengan titik ("06.45 WIB"), tanggal lengkap berbahasa Indonesia.
 
 ### Waktu (F-04)
 

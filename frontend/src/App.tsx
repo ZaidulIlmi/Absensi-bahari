@@ -14,6 +14,9 @@ import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TeacherCheckInPage } from './pages/TeacherCheckInPage';
+import { TeacherHistoryPage } from './pages/TeacherHistoryPage';
+import { TeacherHomePage } from './pages/TeacherHomePage';
 import { ThemeProvider } from './theme/ThemeProvider';
 
 // Halaman yang sudah dibangun; menu lain masih memakai PlaceholderPage.
@@ -23,6 +26,9 @@ const PAGES: Record<string, ReactNode> = {
   '/data-master': <DataMasterPage />, // F-05 guru, F-06 kelas dan siswa
   '/pengaturan': <SettingsPage />, // F-07
   '/guru/wajah': <FaceEnrollPage />, // F-09
+  '/guru': <TeacherHomePage />, // F-10 S02
+  '/guru/absen': <TeacherCheckInPage />, // F-10 S03
+  '/guru/riwayat': <TeacherHistoryPage />, // F-10
 };
 
 function HomeRedirect() {

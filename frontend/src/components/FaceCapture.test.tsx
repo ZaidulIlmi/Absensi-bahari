@@ -106,6 +106,21 @@ describe('FaceCapture', () => {
     expect(screen.getByRole('button', { name: 'Nyalakan kamera' })).toBeInTheDocument();
   });
 
+  it('mode absen (F-10): kamera menyala sendiri, 1 foto, tombol "Ambil Foto"', async () => {
+    camera = mockCamera();
+    const onSubmit = vi.fn(async () => 'Berhasil: Absen masuk tercatat');
+    render(<FaceCapture onSubmit={onSubmit} count={1} autoStart />);
+    const button = await screen.findByRole('button', { name: 'Ambil Foto' });
+    expect(camera.getUserMedia).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CAPTURE_INTERVAL_MS);
+    });
+    vi.useRealTimers();
+    expect(onSubmit).toHaveBeenCalledWith(['data:image/jpeg;base64,Rk9UTy1']);
+  });
+
   it('kamera dimatikan saat komponen ditutup', async () => {
     camera = mockCamera();
     const { unmount } = render(<FaceCapture onSubmit={vi.fn()} />);

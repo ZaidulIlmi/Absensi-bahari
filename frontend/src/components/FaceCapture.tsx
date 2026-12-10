@@ -1,4 +1,4 @@
-// Kamera rekam wajah (F-09; SB9-F-09, SDBM-UI-04): kotak bidik 62vh (≥ 60% tinggi layar) dengan bingkai
+// Kamera wajah (F-09 rekam, F-10 absen; SB9-F-09, SB9-F-02, SDBM-UI-04): kotak bidik 62vh (≥ 60% tinggi layar) dengan bingkai
 // oval, lalu 3 foto JPEG diambil berurutan dan dikirim lewat `onSubmit` (API-25 / API-08).
 // Foto hanya ada di memori browser sampai dikirim; tidak disimpan (SB9-NF-05).
 import { useEffect, useRef, useState } from 'react';
@@ -26,9 +26,13 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 interface FaceCaptureProps {
   /** Kirim foto (data URL JPEG); kembalikan pesan berhasil, atau lempar ApiError. */
   onSubmit: (photos: string[]) => Promise<string>;
+  /** Jumlah foto: 3 untuk rekam wajah (F-09), 1 untuk absen masuk (F-10). */
+  count?: number;
+  /** F-10 (SDBM-UI-02): kamera langsung menyala tanpa tombol, agar absen ≤ 3 langkah. */
+  autoStart?: boolean;
 }
 
-export function FaceCapture({ onSubmit }: FaceCaptureProps) {
+export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false }: FaceCaptureProps) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [phase, setPhase] = useState<Phase>('off');
@@ -42,6 +46,15 @@ export function FaceCapture({ onSubmit }: FaceCaptureProps) {
   }
 
   useEffect(() => stopCamera, []);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoStart && !started.current) {
+      started.current = true;
+      void startCamera();
+    }
+    // startCamera hanya dipanggil sekali saat layar dibuka.
+  }, [autoStart]);
 
   async function startCamera() {
     setError(null);
@@ -83,12 +96,12 @@ export function FaceCapture({ onSubmit }: FaceCaptureProps) {
     setSuccess(null);
     setPhase('capturing');
     const photos: string[] = [];
-    for (let i = 0; i < CAPTURE_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       setTaken(i);
       await wait(CAPTURE_INTERVAL_MS);
       photos.push(grab());
     }
-    setTaken(CAPTURE_COUNT);
+    setTaken(count);
     setPhase('sending');
     try {
       const message = await onSubmit(photos);
@@ -138,8 +151,10 @@ export function FaceCapture({ onSubmit }: FaceCaptureProps) {
         {(phase === 'capturing' || phase === 'sending') && (
           <p className="absolute inset-x-0 bottom-0 bg-background p-3 text-center font-semibold" aria-live="polite">
             {phase === 'capturing'
-              ? `Foto ${Math.min(taken + 1, CAPTURE_COUNT)} dari ${CAPTURE_COUNT} — tahan posisi`
-              : 'Memeriksa dan menyimpan wajah…'}
+              ? count > 1
+                ? `Foto ${Math.min(taken + 1, count)} dari ${count} — tahan posisi`
+                : 'Tahan posisi…'
+              : 'Memeriksa wajah…'}
           </p>
         )}
       </div>
@@ -156,7 +171,7 @@ export function FaceCapture({ onSubmit }: FaceCaptureProps) {
         {live ? (
           <>
             <Button onClick={capture} disabled={busy}>
-              {phase === 'capturing' ? 'Mengambil foto…' : phase === 'sending' ? 'Menyimpan…' : `Ambil ${CAPTURE_COUNT} foto`}
+              {phase === 'capturing' ? 'Mengambil foto…' : phase === 'sending' ? 'Memeriksa…' : count > 1 ? `Ambil ${count} foto` : 'Ambil Foto'}
             </Button>
             <Button variant="secondary" onClick={turnOff} disabled={busy}>
               Matikan kamera

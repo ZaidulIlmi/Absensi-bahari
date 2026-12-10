@@ -341,6 +341,84 @@ test.describe('tangkapan layar dokumentasi', () => {
         await context.close();
       });
 
+      // F-10: S02 Beranda Guru, S03 Absensi Guru (lokasi valid + kamera, dan di luar radius), Riwayat.
+      test(`F-10 absen guru ${scheme} ${size.name}`, async ({ browser }) => {
+        const school = { name: 'SD Bahari Muhammadiyah 9', latitude: -7.218542, longitude: 112.783415, radius_m: 100, max_accuracy_m: 100 };
+        const today = {
+          date: '2026-12-11',
+          timezone: 'Asia/Jakarta',
+          checkin_start: '06:00',
+          checkin_end: '09:00',
+          late_after: '07:00',
+          face_enrolled: true,
+          checked_in: false,
+          attendance: null,
+          school,
+        };
+        const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso, S.Pd.', role: 'guru', nip: '198701012010011001' };
+        const label = scheme === 'light' ? 'terang' : 'gelap';
+        const open = async (point: { latitude: number; longitude: number }) => {
+          const context = await browser.newContext({
+            permissions: ['camera', 'geolocation'],
+            geolocation: { ...point, accuracy: 12 },
+            colorScheme: scheme,
+            viewport: { width: size.width, height: size.height },
+            locale: 'id-ID',
+            timezoneId: 'Asia/Jakarta',
+          });
+          const page = await context.newPage();
+          await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
+          await page.route('**/api/teacher/me', (route) =>
+            route.fulfill({
+              json: {
+                teacher: { id: 3, full_name: user.full_name, nip: user.nip, face_enrolled: true, face_enrolled_at: '2026-12-01T00:00:00Z' },
+                homeroom_classes: [{ id: 7, name: '4A' }],
+                today,
+              },
+            }),
+          );
+          await page.route('**/api/teacher/attendance/today', (route) =>
+            route.fulfill({ json: { ...today, nonce: 'n', nonce_expires_at: '2026-12-11T00:00:00Z' } }),
+          );
+          await page.route('**/api/teacher/attendance/history', (route) =>
+            route.fulfill({
+              json: {
+                date_from: '2026-11-12',
+                date_to: '2026-12-11',
+                items: [
+                  { date: '2026-12-11', check_in_at: '2026-12-10T23:45:00Z', status: 'hadir', distance_m: 30, source: 'online' },
+                  { date: '2026-12-10', check_in_at: '2026-12-10T00:12:00Z', status: 'terlambat', distance_m: 18, source: 'online' },
+                  { date: '2026-12-09', check_in_at: '2026-12-08T23:38:00Z', status: 'hadir', distance_m: 42, source: 'offline' },
+                ],
+              },
+            }),
+          );
+          await page.addInitScript((u) => {
+            window.localStorage.setItem('sb9-auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600000, user: u }));
+          }, user);
+          return { page, context };
+        };
+
+        const near = await open({ latitude: school.latitude + 30 / 111_320, longitude: school.longitude });
+        await near.page.goto('/guru');
+        await expect(near.page.getByRole('main').getByRole('link', { name: 'Absen Masuk' })).toBeVisible();
+        await near.page.screenshot({ path: `${OUT}/f10-s02-beranda-${label}-${size.name}.png`, fullPage: true });
+        await near.page.getByRole('main').getByRole('link', { name: 'Absen Masuk' }).click();
+        await expect(near.page.getByRole('button', { name: 'Ambil Foto' })).toBeVisible();
+        await near.page.waitForTimeout(500);
+        await near.page.screenshot({ path: `${OUT}/f10-s03-kamera-${label}-${size.name}.png`, fullPage: true });
+        await near.page.goto('/guru/riwayat');
+        await expect(near.page.getByText('Terlambat')).toBeVisible();
+        await near.page.screenshot({ path: `${OUT}/f10-riwayat-${label}-${size.name}.png`, fullPage: true });
+        await near.context.close();
+
+        const far = await open({ latitude: school.latitude + 250 / 111_320, longitude: school.longitude });
+        await far.page.goto('/guru/absen');
+        await expect(far.page.getByRole('alert')).toBeVisible();
+        await far.page.screenshot({ path: `${OUT}/f10-s03-luar-radius-${label}-${size.name}.png`, fullPage: true });
+        await far.context.close();
+      });
+
       // F-03: Akun Saya (ganti kata sandi) sebagai guru.
       test(`F-03 akun ${scheme} ${size.name}`, async ({ page }) => {
         const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '198701012010011001' };

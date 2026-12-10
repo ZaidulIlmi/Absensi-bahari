@@ -8,10 +8,10 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Akun Saya (profil + ganti kata sandi) | `/akun` | admin, kepsek, guru | F-03 | **Selesai** |
 | — | Akses ditolak | (rute mana pun di luar menu peran) | semua | F-03 | **Selesai** |
 | — | Pratinjau tema dan komponen | `/pratinjau` | publik (data contoh) | F-01 | Selesai (alat pengembang, D-15) |
-| S02 | Beranda Guru | `/guru` | guru | F-10 | Halaman sementara |
-| S03 | Absensi Guru | `/guru/absen` | guru | F-10 | Halaman sementara |
+| S02 | Beranda Guru | `/guru` | guru | F-10 | **Selesai** |
+| S03 | Absensi Guru | `/guru/absen` | guru | F-10 (online), F-11 (tanpa internet) | **Selesai** untuk online |
 | S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
-| — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | Halaman sementara |
+| — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
 | — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
@@ -282,3 +282,54 @@ Ditolak server (foto cetak/layar):
 |---|---|---|
 | Komputer | ![](img/f09-wajah-ditolak-terang-komputer.png) | ![](img/f09-wajah-ditolak-gelap-komputer.png) |
 | HP | ![](img/f09-wajah-ditolak-terang-hp.png) | ![](img/f09-wajah-ditolak-gelap-hp.png) |
+
+---
+
+## S02 Beranda Guru, S03 Absensi Guru, Riwayat Saya — F-10
+
+- **Tujuan:** guru melihat status absen hari ini dan absen masuk dengan GPS + wajah dalam **≤ 3 langkah** dari beranda (SDBM-UI-02). Hanya absen masuk.
+- **Peran:** Guru. Admin/kepsek tidak punya menu ini (server 403).
+- **Kode spesifikasi:** SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-F-05, SDBM-UI-02, SDBM-UI-03, SDBM-UI-04.
+- **Alur (2 klik):** S02 **"Absen Masuk"** → S03 membaca lokasi otomatis → bila valid kamera depan menyala otomatis → **"Ambil Foto"** → hasil. Diuji Playwright (klik dihitung, lokasi valid ≤ 2 detik setelah klik).
+- **Komponen S02** (`src/pages/TeacherHomePage.tsx`, API-23):
+  - judul "Beranda" + S02, "Selamat datang, <nama> · Jumat, 11 Desember 2026";
+  - kartu "Absen masuk hari ini": belum absen → tombol besar biru **"Absen Masuk"** (tautan ke S03) + "Absen dibuka 06.00–09.00 WIB, terlambat setelah 07.00."; sudah absen → hijau "Sudah absen masuk pukul 06.45 WIB (Hadir)" atau kuning "(Terlambat)"; wajah belum direkam → kuning + tombol "Rekam Wajah sekarang";
+  - kartu "Kelas wali" (chip nama kelas atau "Bukan wali kelas.");
+  - menu cepat: Pindai Kartu Siswa, Riwayat Saya, Rekam Wajah.
+- **Komponen S03** (`src/pages/TeacherCheckInPage.tsx`, API-27 + API-29):
+  - "1. Lokasi": "Mencari lokasi Anda…", lalu hijau "Lokasi valid: 30 m dari sekolah (batas 100 m)", atau merah: di luar radius (pesan C200 + jarak), GPS kurang akurat, izin lokasi ditolak, GPS mati, waktu habis — dengan tombol **"Ambil Lokasi Lagi"**; kamera tidak dibuka selama lokasi belum valid (C200 UC-02 6b);
+  - "2. Foto wajah": komponen `FaceCapture` mode absen (1 foto, kamera menyala otomatis, tombol **"Ambil Foto"**, kotak 62vh + oval);
+  - hasil: hijau "Berhasil: Absen masuk tercatat pukul 06.45 WIB (Hadir)" + "Kembali ke Beranda"; merah dari server (wajah tidak cocok, anti-spoofing, nonce, jam) dengan kamera tetap menyala dan **nonce baru diambil otomatis** untuk mencoba lagi;
+  - sudah absen → layar terkunci dengan jam absen (C200 UC-02 2a); wajah belum direkam → arahkan ke Rekam Wajah.
+- **Riwayat Saya** (`src/pages/TeacherHistoryPage.tsx`, API-28): filter "Dari tanggal" / "Sampai tanggal" + "Tampilkan", rentang yang ditampilkan, tabel "Riwayat absen masuk" (Tanggal, Jam masuk WIB, Status hijau/kuning bertulisan, Jarak, Cara Online/Tanpa internet), 25 baris per halaman.
+- **Endpoint:** API-23 `GET /api/teacher/me`, API-27 `GET /api/teacher/attendance/today`, API-29 `POST /api/teacher/attendance/check-in`, API-28 `GET /api/teacher/attendance/history`.
+- **Tes:** `src/pages/TeacherHomePage.test.tsx` (4), `TeacherCheckInPage.test.tsx` (8), `TeacherHistoryPage.test.tsx` (2), `src/lib/geo.test.ts` (3), `e2e/checkin.spec.ts` (3: alur 2 klik + lokasi ≤ 2 s, luar radius tanpa kamera, HP 390×844).
+- **Catatan:** jarak di layar dihitung perangkat (haversine yang sama dengan server); keputusan akhir tetap di server. Lokasi dan kamera hanya jalan di HTTPS atau localhost. Tangkapan layar memakai GPS dan kamera tiruan Chromium.
+
+S02 Beranda Guru (belum absen):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f10-s02-beranda-terang-komputer.png) | ![](img/f10-s02-beranda-gelap-komputer.png) |
+| HP | ![](img/f10-s02-beranda-terang-hp.png) | ![](img/f10-s02-beranda-gelap-hp.png) |
+
+S03 lokasi valid, kamera menyala:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f10-s03-kamera-terang-komputer.png) | ![](img/f10-s03-kamera-gelap-komputer.png) |
+| HP | ![](img/f10-s03-kamera-terang-hp.png) | ![](img/f10-s03-kamera-gelap-hp.png) |
+
+S03 di luar radius:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f10-s03-luar-radius-terang-komputer.png) | ![](img/f10-s03-luar-radius-gelap-komputer.png) |
+| HP | ![](img/f10-s03-luar-radius-terang-hp.png) | ![](img/f10-s03-luar-radius-gelap-hp.png) |
+
+Riwayat Saya:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f10-riwayat-terang-komputer.png) | ![](img/f10-riwayat-gelap-komputer.png) |
+| HP | ![](img/f10-riwayat-terang-hp.png) | ![](img/f10-riwayat-gelap-hp.png) |

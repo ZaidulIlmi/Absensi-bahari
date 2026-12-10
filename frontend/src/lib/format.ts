@@ -28,3 +28,30 @@ export function formatDateTime(iso: string, timeZone: string): string {
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}.${get('minute')}.${get('second')} ${timeZoneLabel(timeZone)}`;
 }
+
+/** F-10: "2026-12-10T23:45:00Z" + Asia/Jakarta → "06.45 WIB". */
+export function formatTime(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('hour')}.${get('minute')} ${timeZoneLabel(timeZone)}`;
+}
+
+/** F-10: tanggal sekolah "2026-12-11" → "Jumat, 11 Desember 2026" (tanpa geser zona). */
+export function formatLongDate(day: string, withWeekday = true): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'UTC',
+    ...(withWeekday ? { weekday: 'long' } : {}),
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+/** F-10: "06:00" → "06.00" (penulisan jam bahasa Indonesia). */
+export function hhmm(value: string): string {
+  return value.replace(':', '.');
+}
