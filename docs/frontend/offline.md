@@ -1,5 +1,7 @@
 # Offline (PWA, IndexedDB, sinkronisasi)
 
+Bagian **Pindai kartu siswa tanpa internet (F-12)** ada di akhir dokumen ini.
+
 Absen masuk guru tetap bisa dilakukan saat internet sekolah mati (F-11; SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-05, SB9-NF-06, SB9-NF-07). Keputusan rinci: `docs/decisions.md` D-45.
 
 ## Ringkasan alur
@@ -37,6 +39,8 @@ Pengembangan dan `vite preview`: plugin `sb9-offline-assets` menyajikan `/models
 | `pack` | `id = 'current'` | Paket offline: `teacherId`, `userId`, `generatedAt`, `expiresAt`, **`key` = CryptoKey AES-GCM yang tidak bisa diekspor**, `samples` (embedding masih terenkripsi), `nonces` (7 hari), `settings` (titik, radius, akurasi, jam, ambang, zona waktu, batas umur), `models` |
 | `queue` | `client_event_id` (indeks `date`) | Absen yang menunggu dikirim: `nonce`, `captured_at` (jam HP), koordinat, `accuracy_m`, **embedding 128 angka**, `liveness`, `device_info`, `date` sekolah |
 | `notices` | `client_event_id` (indeks `at`) | Hasil sinkronisasi terakhir (diterima/ganda/ditolak + pesan) untuk Beranda |
+| `scanBundles` (versi 2, F-12) | `sessionId` (indeks `date`) | Bundel sesi kelas (API-35): ringkasan sesi, zona waktu, `student_late_after`, siswa dengan **hash kode kartu** dan status |
+| `scanQueue` (versi 2, F-12) | `client_event_id` (indeks `sessionId`) | Pindaian yang menunggu dikirim: `student_id`, isi QR, `scanned_at`, `device_info` |
 
 - Embedding terdaftar hanya dibuka di memori saat mencocokkan wajah (`decryptSamples`), dengan data terkait `teacher:<id>`.
 - Foto tidak pernah disimpan; yang masuk antrean hanya embedding dan skor (SB9-NF-05).
@@ -75,3 +79,32 @@ Kapan memakai mode ini: `navigator.onLine === false`, atau server tidak terjangk
 - Sesi login 8 jam (D-28): absen offline setelah sesi habis lewat `/absen-offline`; pengiriman menunggu guru masuk lagi saat online.
 - Klien yang dimodifikasi bisa mengirim embedding/skor palsu. Mitigasi di server: nonce sekali pakai per hari, embedding yang sama persis dengan sampel terdaftar ditolak (`embedding_replayed`), cek radius/umur/jam, dan semua kejadian tercatat dengan `source = offline` (D-45).
 - Ukuran unduhan pertama ±52 MB (model 40,7 MB + wasm 11 MB).
+
+## Pindai kartu siswa tanpa internet (F-12)
+
+SB9-F-03, SB9-NF-03, SB9-NF-07; keputusan D-46.
+
+```
+Mulai Pindai (online)                 Setiap kartu                                   Internet kembali
+─────────────────────                 ────────────                                   ────────────────
+API-33 buka sesi                      Isi QR → sha256("sb9-session:<id>:<isi>")      Event "online" / tiap 30 detik
+API-35 bundel → scanBundles           Cocok bundel? tidak → merah, tidak dicatat     API-36 per sesi (≤ 100 per kiriman)
+                                      Sudah tercatat? → kuning                       Server cek ulang → hasil ke S04
+                                      Baru → scanQueue + hijau (online, langsung     Ditolak → status dibatalkan + merah
+                                      dikirim) / kuning "Tersimpan di HP"
+```
+
+- **Bundel** disimpan saat sesi dibuka/dimuat online dan diperbarui setelah setiap hasil server atau ubah manual. Isinya hash kode kartu, bukan kode asli. S04 tanpa internet memuat bundel ini. Daftar kelas tanpa internet menampilkan sesi terbuka hari ini milik akun itu.
+- **Antrean pindai** (`src/scan/scanQueue.ts` → `syncScans`): dikirim per sesi, maksimal 100 per kiriman. Pengiriman dijalankan saat:
+  - setelah setiap pindaian bila online;
+  - saat event `online` dan tiap 30 detik selama S04 terbuka;
+  - oleh `OfflineProvider` saat aplikasi dibuka, saat online lagi, tiap menit, dan sebelum "Keluar".
+
+  Pengiriman **dijalankan berurutan**, sehingga S04 dan `OfflineProvider` tidak mengirim pindaian yang sama dua kali. Hasil disiarkan lewat event `sb9-scan-results` ke S04 yang sedang terbuka. Kejadian dihapus dari antrean setelah server menjawab. Bila server menjawab 404 (sesi sudah tidak ada), kejadian dibuang sebagai ditolak.
+- **Waktu dan status:** `scanned_at` = jam HP saat kartu terbaca. Status di HP (hadir/terlambat) dihitung dengan aturan yang sama dengan server (`student_late_after`, zona sekolah). Server menghitung ulang dan nilainya yang dipakai.
+- **Isi QR di antrean:** isi kartu ikut disimpan sampai terkirim, karena server harus mencocokkan kode asli. Antrean dihapus setelah terkirim dan saat "Keluar" (`clearOfflineData` menghapus `scanBundles` dan `scanQueue`).
+- **Tutup sesi** butuh internet. Antrean dikirim dulu, agar pindaian yang masih di HP tidak ikut ditandai Alpa. Pindaian offline yang baru tiba setelah sesi ditutup tetap diterima server bila waktunya sebelum sesi ditutup (D-46).
+- **Keterbatasan:**
+  - membuka sesi baru butuh internet;
+  - ubah status manual butuh internet;
+  - kartu siswa yang baru didaftarkan setelah bundel diunduh baru dikenali setelah bundel dimuat ulang online.

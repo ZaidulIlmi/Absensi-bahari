@@ -2,11 +2,13 @@
 // saat online (dan untuk guru) antrean dikirim dulu (API-30), lalu paket offline diperbarui bila
 // perlu (API-31) dan model diunduh ke cache. Juga dipanggil ulang saat koneksi kembali dan tiap menit
 // selama masih ada antrean. "Keluar" menghapus data offline dari HP.
+// F-12: antrean pindai kartu siswa ikut dikirim pada saat yang sama.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
 import { clearOfflineData, offlineDb } from './db';
 import { ensureModels, loadPack, packNeedsRefresh, savePack, type PackResponse, type StoredPack } from './pack';
+import { syncScans } from '../scan/scanQueue';
 import { syncQueue, type SyncNotice } from './queue';
 
 export type PackStatus = 'idle' | 'preparing' | 'ready' | 'unavailable' | 'error';
@@ -68,6 +70,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const sync = useCallback(async () => {
     if (!isGuru || !navigator.onLine) return;
     await syncQueue(request).catch(() => undefined);
+    await syncScans(request).catch(() => undefined); // F-12: pindaian kartu siswa yang tertunda
     await reload();
   }, [isGuru, request, reload]);
 
@@ -81,6 +84,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         stored = null;
       }
       await syncQueue(request).catch(() => undefined);
+      await syncScans(request).catch(() => undefined); // F-12
       if (packNeedsRefresh(stored, new Date())) {
         setStatus('preparing');
         setMessage(null);
@@ -129,6 +133,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       if (navigator.onLine && (await offlineDb.queue.count()) > 0) await syncQueue(request).catch(() => undefined);
+      if (navigator.onLine && (await offlineDb.scanQueue.count()) > 0) await syncScans(request).catch(() => undefined);
       await clearOfflineData();
     } catch {
       // Penyimpanan tidak tersedia: tetap keluar.

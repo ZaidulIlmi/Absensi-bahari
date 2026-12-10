@@ -172,7 +172,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 ### Fase 3 — Presensi siswa
 
-- [ ] **F-12 Sesi kelas dan pindai kartu siswa** (BE + FE)
+- [x] **F-12 Sesi kelas dan pindai kartu siswa** (BE + FE) (2026-12-10; guru boleh lintas kelas, Admin TU lihat/koreksi/tutup — D-46)
   - Tes dulu: buka/tutup sesi; tutup sesi → yang belum dipindai jadi `alpa`; pindai ≤ 1 detik/kartu; 20 pindaian offline → 20/20 tersinkron tanpa duplikat (`client_event_id`); ubah status manual tercatat.
   - BE: API-24, API-32..38. FE: layar **S04** (kamera ≥ 60% layar, bunyi/getar saat berhasil, daftar siswa terpindai), antrean Dexie.
   - Spesifikasi: SB9-F-03, SB9-NF-03, SB9-NF-07, SB9-C-02, SDBM-UI-02, SDBM-UI-04

@@ -89,3 +89,21 @@
 - Perbaikan tes lama yang membaca tabel sebelum data tiba (`AuditLogPage.test.tsx`, `TeacherHistoryPage.test.tsx`).
 - Dokumen baru `docs/frontend/offline.md`; tangkapan layar `docs/frontend/img/f11-*`.
 - Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)
+
+## 2026-12-10 — F-12 Sesi kelas dan pindai kartu siswa (S04)
+- **S04** `/guru/pindai`:
+  - pilih kelas (kelas wali di atas, guru pengganti bisa memilih kelas lain);
+  - "Mulai Pindai" membuka sesi, lalu kamera belakang langsung menyala (2 klik dari Beranda).
+- **`QrScanner`**:
+  - kotak 62vh dengan bingkai persegi;
+  - dekode QR dengan BarcodeDetector bila ada, selain itu **jsQR 1.4.0** (Apache-2.0);
+  - kartu yang masih ditahan tidak dipindai dua kali.
+- **Umpan balik:** hijau + bip + getar (tercatat), merah (kode tidak terdaftar, pesan C200), kuning (sudah tercatat / tersimpan di HP); bunyi Web Audio (`src/scan/feedback.ts`).
+- **Tanpa internet:**
+  - bundel sesi (hash kode kartu) dan antrean pindai di Dexie versi 2 (`scanBundles`, `scanQueue`);
+  - dikirim otomatis saat online, berurutan dengan `OfflineProvider`.
+- Ubah status manual per siswa dan "Tutup Sesi" dengan konfirmasi.
+- Pesan kamera dipindah ke `src/lib/camera.ts` (dipakai `FaceCapture` dan `QrScanner`).
+- `qrcode` 1.5.4 (devDependency) untuk membuat kartu QR di tes dan video kamera tiruan e2e.
+- Tangkapan layar terang/gelap `docs/frontend/img/f12-*`.
+- Laporan: [tasks/F-12-sesi-kelas-pindai-kartu.md](tasks/F-12-sesi-kelas-pindai-kartu.md)

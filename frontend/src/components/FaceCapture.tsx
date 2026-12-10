@@ -3,6 +3,7 @@
 // Foto hanya ada di memori browser sampai dikirim; tidak disimpan (SB9-NF-05).
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../auth/api';
+import { CAMERA_UNSUPPORTED, cameraErrorMessage } from '../lib/camera';
 import { Button } from './Button';
 import { Icon } from './icons';
 import { StatusMessage } from './StatusMessage';
@@ -12,14 +13,6 @@ export const CAPTURE_INTERVAL_MS = 700;
 const JPEG_QUALITY = 0.9;
 
 type Phase = 'off' | 'starting' | 'ready' | 'capturing' | 'sending';
-
-const CAMERA_ERRORS: Record<string, string> = {
-  NotAllowedError: 'Gagal: Izin kamera ditolak. Izinkan kamera untuk situs ini, lalu coba lagi.',
-  SecurityError: 'Gagal: Izin kamera ditolak. Izinkan kamera untuk situs ini, lalu coba lagi.',
-  NotFoundError: 'Gagal: Kamera tidak ditemukan di perangkat ini.',
-  OverconstrainedError: 'Gagal: Kamera tidak ditemukan di perangkat ini.',
-  NotReadableError: 'Gagal: Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.',
-};
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -60,7 +53,7 @@ export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false
     setError(null);
     setSuccess(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('Gagal: Kamera hanya bisa dipakai lewat HTTPS atau di peramban yang mendukung kamera.');
+      setError(CAMERA_UNSUPPORTED);
       return;
     }
     setPhase('starting');
@@ -76,8 +69,7 @@ export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false
       }
       setPhase('ready');
     } catch (err) {
-      const name = err instanceof DOMException ? err.name : '';
-      setError(CAMERA_ERRORS[name] ?? 'Gagal: Kamera tidak bisa dinyalakan. Coba lagi.');
+      setError(cameraErrorMessage(err));
       setPhase('off');
     }
   }

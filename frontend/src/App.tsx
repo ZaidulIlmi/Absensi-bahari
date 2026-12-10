@@ -15,6 +15,7 @@ import { OfflineCheckInPage } from './pages/OfflineCheckInPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StudentScanPage } from './pages/StudentScanPage';
 import { TeacherCheckInPage } from './pages/TeacherCheckInPage';
 import { TeacherHistoryPage } from './pages/TeacherHistoryPage';
 import { TeacherHomePage } from './pages/TeacherHomePage';
@@ -31,6 +32,7 @@ const PAGES: Record<string, ReactNode> = {
   '/guru': <TeacherHomePage />, // F-10 S02
   '/guru/absen': <TeacherCheckInPage />, // F-10 S03
   '/guru/riwayat': <TeacherHistoryPage />, // F-10
+  '/guru/pindai': <StudentScanPage />, // F-12 S04
 };
 
 function HomeRedirect() {

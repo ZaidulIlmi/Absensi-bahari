@@ -11,7 +11,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | S02 | Beranda Guru | `/guru` | guru | F-10 | **Selesai** |
 | S03 | Absensi Guru | `/guru/absen` | guru | F-10 (online), F-11 (tanpa internet) | **Selesai** |
 | — | Absen tanpa internet (tanpa login) | `/absen-offline` | publik (HP yang punya paket offline) | F-11 | **Selesai** |
-| S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
+| S04 | Pindai kartu siswa | `/guru/pindai` (pilih kelas), `/guru/pindai?sesi=<id>` (pindai) | guru | F-12 | **Selesai** |
 | — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
 | — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
@@ -383,3 +383,58 @@ S01 dengan tombol "Absen tanpa internet":
 |---|---|---|
 | Komputer | ![](img/f11-s01-tautan-terang-komputer.png) | ![](img/f11-s01-tautan-gelap-komputer.png) |
 | HP | ![](img/f11-s01-tautan-terang-hp.png) | ![](img/f11-s01-tautan-gelap-hp.png) |
+
+## S04 Pindai Kartu Siswa — F-12
+
+- **Tujuan:** guru (wali kelas atau guru pengganti) mencatat kehadiran siswa dengan memindai kartu QR memakai kamera HP (SB9-F-03, SB9-C-02, C200 UC-03).
+- **Peran:** guru. Admin TU tidak membuka sesi atau memindai (D-46).
+- **Alur (2 klik dari Beranda, SDBM-UI-02):** S02 **"Pindai Kartu Siswa"** → pilih kelas **"Mulai Pindai"** → kamera belakang menyala otomatis dan setiap kartu langsung tercatat. Diuji Playwright (klik dihitung).
+- **Pilih kelas** (`src/pages/StudentScanPage.tsx`, API-24 + API-33):
+  - kartu per kelas: nama, badge pink **"Kelas wali"**, jumlah siswa, "Wali kelas: …" untuk kelas lain, status sesi hari ini;
+  - tombol **"Mulai Pindai"** / "Lanjutkan Pindai", atau **"Lihat hasil"** bila sesi sudah ditutup;
+  - tanpa internet: kuning "Tidak ada internet…" dan tombol **"Lanjutkan pindai <kelas>"** untuk sesi hari ini yang sudah tersimpan di HP.
+- **Sesi pindai** (`src/pages/ScanSession.tsx`, API-35/36/37/38):
+  - judul "Pindai Kartu Siswa — 4A" + S04, tanggal, pembuka sesi;
+  - ringkasan berwarna: Hadir (hijau), Terlambat (kuning), Sakit/Izin (biru), Alpa (merah), Belum;
+  - **pesan hasil pindai** di atas kamera (warna + ikon + teks, SDBM-UI-03):
+    - hijau "Berhasil: Ahmad Fauzi (4A) tercatat Hadir pukul 06.50 WIB" + bunyi bip + getar;
+    - merah "Gagal: Kode barcode tidak valid atau tidak terdaftar" (C200 Fitur 3) + nada rendah, tidak dicatat;
+    - kuning "Peringatan: … sudah tercatat Hadir" (UC-03 6e–6f) + dua bip;
+    - tanpa internet: kuning "Tersimpan di HP: … Dikirim otomatis saat ada internet.";
+  - **kotak kamera** `QrScanner` 62vh (≥ 60% tinggi layar, SDBM-UI-04) dengan **bingkai persegi** pink putus-putus, teks "Arahkan kartu ke dalam kotak, jarak 10–30 cm";
+  - "N pindaian menunggu internet" (kuning) bila antrean belum terkirim;
+  - daftar **"Sudah dipindai"** (terbaru di atas, jam pindai);
+  - **"Daftar siswa"** dengan pilihan status per siswa (ubah manual, API-37; butuh internet);
+  - **"Tutup Sesi"** → panel konfirmasi "N siswa belum dipindai akan ditandai Alpa…" → **"Ya, tutup sesi"** (API-38). Setelah ditutup kamera hilang, status masih bisa diubah.
+- **Endpoint:** API-24, API-33, API-35, API-36, API-37, API-38.
+- **Tes:**
+  - `src/pages/StudentScanPage.test.tsx` (11);
+  - `src/components/QrScanner.test.tsx` (5);
+  - `src/scan/scan.test.ts` (11), `decoder.test.ts` (6), `feedback.test.ts` (2);
+  - `e2e/scan.spec.ts` (4), dengan kamera tiruan berisi kartu QR dan dekoder sungguhan:
+    - ≤ 3 langkah, hijau/merah/kuning;
+    - kotak ≥ 60% layar HP;
+    - tanpa internet → kuning → terkirim otomatis;
+    - ubah manual dan tutup sesi.
+- **Catatan:** tangkapan layar memakai kartu QR uji (bukan data siswa asli) dan jam browser 06.50 WIB.
+
+Pilih kelas:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f12-s04-kelas-terang-komputer.png) | ![](img/f12-s04-kelas-gelap-komputer.png) |
+| HP | ![](img/f12-s04-kelas-terang-hp.png) | ![](img/f12-s04-kelas-gelap-hp.png) |
+
+Memindai (2 kartu tercatat):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f12-s04-pindai-terang-komputer.png) | ![](img/f12-s04-pindai-gelap-komputer.png) |
+| HP | ![](img/f12-s04-pindai-terang-hp.png) | ![](img/f12-s04-pindai-gelap-hp.png) |
+
+Sesi ditutup (yang belum dipindai menjadi Alpa):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f12-s04-ditutup-terang-komputer.png) | ![](img/f12-s04-ditutup-gelap-komputer.png) |
+| HP | ![](img/f12-s04-ditutup-terang-hp.png) | ![](img/f12-s04-ditutup-gelap-hp.png) |
