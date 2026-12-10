@@ -196,7 +196,7 @@ Larangan ubah/hapus lewat aplikasi (F-04): event ORM di `app/db/models.py` menol
 | timezone | VARCHAR(60) | NN, DF `Asia/Jakarta` | SB9-D-05 |
 | updated_at | DATETIME | NN, DF CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP | SB9-F-06 |
 
-Validasi rentang nilai (radius ≤ 100 m, ambang wajah ≥ 0,60, liveness ≥ 0,50, format jam) dilakukan di API-21 (F-07).
+Validasi rentang nilai dilakukan di API-21 (F-07, D-38): radius 10–100 m, akurasi GPS 5–100 m, ambang wajah 0,60–0,99, liveness 0,50–0,99, umur absen offline 1–72 jam, jam `HH:MM` dengan buka < tutup dan buka ≤ terlambat guru ≤ tutup, zona waktu WIB/WITA/WIT. Batasnya ada di `app/core/settings_limits.py`. `unscanned_default_status` belum bisa diubah lewat API (tetap `alpa`). Tidak ada perubahan skema di F-07.
 
 ## Seed (`python -m app.db.seed`)
 

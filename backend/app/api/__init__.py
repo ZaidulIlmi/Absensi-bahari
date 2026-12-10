@@ -3,7 +3,7 @@
 
 from fastapi import APIRouter
 
-from app.api import audit_logs, auth, classes, health, students, teachers
+from app.api import audit_logs, auth, classes, health, settings, students, teachers
 
 API_ROUTERS: tuple[APIRouter, ...] = (
     health.router,
@@ -12,4 +12,5 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     teachers.router,
     classes.router,
     students.router,
+    settings.router,
 )

@@ -53,3 +53,10 @@
 - Bantuan bersama `app/api/common.py` (validasi kolom, error 409/422, `saving()` penangkap tabrakan UNIQUE) dipakai juga oleh `teachers.py`; fixture tes `api_client` dan `auth_headers`.
 - Dependensi baru `python-multipart`.
 - Laporan: [tasks/F-06-kelola-kelas-dan-siswa.md](tasks/F-06-kelola-kelas-dan-siswa.md)
+
+## 2026-12-10 — F-07 Pengaturan sekolah
+- API-20 `GET /api/admin/settings` (Admin, Kepsek) dan API-21 `PUT /api/admin/settings` (Admin) untuk satu baris `school_settings`.
+- Nilai di luar batas C200 ditolak 422 per kolom: radius > 100 m, ambang wajah < 0,60, liveness < 0,50; juga koordinat, jam (format dan urutan), akurasi GPS, umur absen offline, zona waktu (D-38).
+- Batas ditulis sekali di `app/core/settings_limits.py` dan dikirim di API-20 (`limits`, `timezones`) untuk frontend.
+- Log audit `settings_updated` dengan perubahan lama → baru; tanpa log bila tidak ada yang berubah.
+- Laporan: [tasks/F-07-pengaturan-sekolah.md](tasks/F-07-pengaturan-sekolah.md)

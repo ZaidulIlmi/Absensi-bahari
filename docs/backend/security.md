@@ -73,6 +73,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `student_created` / `student_deleted` (F-06) | Admin TU | `student_id`, NIS, nama, nama kelas, IP, user agent (**tanpa kode kartu**) |
   | `student_updated` (F-06) | Admin TU | `student_id`, NIS, `changes`; kartu baru hanya ditulis `"qr_token": "dibuat ulang"`, IP, user agent |
   | `students_imported` (F-06) | Admin TU | nama berkas, jumlah baris, berhasil, gagal, IP, user agent |
+  | `settings_updated` (F-07) | Admin TU | `changes` = `{kolom: [lama, baru]}` (radius, ambang wajah/liveness, koordinat, jam, dll.), IP, user agent |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
@@ -93,11 +94,17 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Impor CSV (API-19) dibatasi 1 MB dan 2000 baris, dibaca dengan modul `csv` Python (tanpa evaluasi rumus atau makro), dan tidak pernah disimpan ke disk.
 - Siswa yang punya riwayat absensi dan kelas yang punya siswa/sesi tidak bisa dihapus, agar laporan tetap utuh (D-36).
 
-## 8. Jalur data (SB9-NF-08)
+## 8. Pengaturan sekolah dan batas C200 (F-07) — SB9-F-01, SB9-F-02, SB9-F-07
+
+- Hanya Admin TU yang mengubah pengaturan (API-21); Kepala Sekolah hanya membaca (API-20). Guru tidak membuka API-20/21; nilai yang guru butuhkan untuk absen dikirim lewat API-23/API-31 (F-10, F-11).
+- Batas keamanan presensi **dicek di server**, bukan hanya di formulir: radius ≤ 100 m, ambang kemiripan wajah ≥ 0,60, ambang liveness ≥ 0,50 (`app/core/settings_limits.py`). Admin bisa memperketat (radius lebih kecil, ambang lebih tinggi), tetapi tidak bisa melonggarkan di bawah C200.
+- Setiap perubahan tercatat dengan nilai lama dan baru, sehingga pelonggaran/pengetatan bisa ditelusuri (SB9-NF-07).
+
+## 9. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 9. Rahasia
+## 10. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`. Contoh tanpa nilai asli di `backend/.env.example`.
 

@@ -233,3 +233,29 @@ C300 API-07: "Hapus data guru (ditolak jika masih wali kelas atau punya riwayat 
 - **CSV saja.** SB9-D-02/D-03 menyebut impor Excel/CSV (XLSX). Untuk F-06 dipilih CSV agar tidak menambah dependensi pembaca XLSX dan permukaan serangan berkas Office; petunjuk di S06 menjelaskan "Simpan Sebagai → CSV" dari Excel, dan contoh CSV bisa diunduh. Pemisah `,` atau `;` (Excel berbahasa Indonesia memakai titik koma) serta encoding UTF-8/ANSI Windows diterima. **XLSX dicatat sebagai pekerjaan lanjutan.**
 - **NIS yang sudah ada tidak diperbarui.** Impor hanya menambah siswa baru; mengubah data lama (mis. pindah kelas) lewat API-17, agar impor tidak diam-diam menimpa data.
 - **Batas:** 1 MB dan 2000 baris per berkas (±11 kali jumlah siswa sekolah, SB9-D-04), untuk mencegah unggahan raksasa membebani server. Berkas dibaca di memori dan tidak disimpan.
+
+## D-38 — Batas isian pengaturan sekolah (F-07)
+C200 hanya memberi batas satu arah (radius ≤ 100 m, kemiripan wajah ≥ 0,60, liveness ≥ 0,50). API-21 memakai rentang tertutup agar nilai yang tidak masuk akal juga ditolak:
+
+| Kolom | Rentang | Alasan batas tambahan |
+|---|---|---|
+| `radius_m` | 10–100 m | < 10 m lebih kecil dari ketelitian GPS HP (±5–10 m), guru di dalam sekolah bisa tertolak |
+| `max_accuracy_m` | 5–100 m | C200 hanya "accuracy > 0"; tidak lebih longgar dari radius maksimum |
+| `face_threshold` | 0,60–0,99 | 1,00 berarti wajah harus identik sempurna; tidak pernah lolos |
+| `liveness_threshold` | 0,50–0,99 | sama |
+| `max_sync_age_hours` | 1–72 jam | absen offline (F-11) dikirim paling lambat 3 hari |
+| `timezone` | WIB, WITA, WIT | zona waktu Indonesia (SB9-D-05) |
+
+- Jam guru: buka < tutup dan buka ≤ batas terlambat ≤ tutup. Jam siswa hanya dicek formatnya.
+- Koordinat (0, 0) ditolak karena itu nilai kosong, bukan lokasi sekolah.
+- Angka batas ditulis sekali di `backend/app/core/settings_limits.py` dan dikirim di API-20 (`limits`); frontend menampilkannya sebagai petunjuk dan memeriksa dengan angka itu (AGENTS.md 6.2).
+- **PUT wajib semua kolom yang bisa diubah** (sesuai arti PUT); kolom yang tidak dikirim dijawab "Kolom ini wajib diisi".
+- **`unscanned_default_status` belum bisa diubah** (tetap `alpa`, bawaan C300). Status lain (hadir/izin/sakit) sebagai bawaan siswa yang tidak dipindai akan merusak arti rekap; bila mitra butuh, dibahas di F-12.
+- Bila baris `school_settings` belum ada (seed belum dijalankan), API-20/21 menjawab 404 `settings_not_found`, bukan membuat baris baru dengan nilai tebakan.
+
+## D-39 — Titik sekolah lewat isian, tempel dari peta, atau GPS perangkat; tanpa peta di dalam aplikasi (F-07)
+BUILD_PLAN F-07 menulis "koordinat sekolah lewat peta/isian". Dipilih pengguna (2026-12-10): **isian + "Pakai lokasi saya sekarang"**, bukan peta interaktif.
+- Isian lintang/bujur; menempel "-7.2185, 112.7834" (salinan Google Maps/OpenStreetMap) ke kolom Lintang mengisi kedua kolom.
+- Tombol "Pakai lokasi saya sekarang" memakai Geolocation API browser (akurasi tinggi, 6 angka desimal ≈ 0,1 m). Bila akurasi lebih buruk dari batas akurasi GPS, koordinat tetap diisi dengan peringatan kuning.
+- Tautan "Lihat di peta" membuka OpenStreetMap di tab baru untuk memeriksa titik.
+- Alasan: tanpa dependensi baru (Leaflet) dan tanpa memuat ubin peta pihak ketiga di dalam aplikasi (IP admin tidak terkirim ke server peta, CSP F-17 tetap ketat). Peta interaktif bisa ditambahkan nanti bila Admin TU kesulitan.

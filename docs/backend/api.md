@@ -49,9 +49,11 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-17 | PATCH | `/api/admin/students/{student_id}` | Admin | F-06 | SB9-F-06, SB9-F-04 |
 | API-18 | DELETE | `/api/admin/students/{student_id}` | Admin | F-06 | SB9-F-06 |
 | API-19 | POST | `/api/admin/students/import` | Admin | F-06 | SB9-F-06, SB9-D-02, SB9-D-03 |
+| API-20 | GET | `/api/admin/settings` | Admin, Kepsek | F-07 | SB9-F-01, SB9-F-02 |
+| API-21 | PUT | `/api/admin/settings` | Admin | F-07 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
 
-API-08, 09, 14, 20, 21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-08, 09, 14 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -371,6 +373,60 @@ Bentuk siswa (`StudentOut`), dipakai API-15..17:
 - **Log audit:** `students_imported` dengan `filename`, `total_rows`, `imported`, `failed` (jumlah), `ip`, `user_agent`.
 - **Kode spesifikasi (API-15..19):** SB9-F-06, SB9-F-04, SB9-D-02, SB9-D-03 (CSV saja, D-37), SB9-NF-07.
 - **Tes:** `backend/tests/test_students.py`.
+
+---
+
+## API-20/21 — Pengaturan sekolah (F-07)
+
+Satu baris `school_settings` (id = 1, dibuat seed). Batas nilai C200 ditulis sekali di `backend/app/core/settings_limits.py` dan dikirim di API-20 (`limits`), sehingga frontend tidak menulis angka sendiri (AGENTS.md 6.2, D-38).
+
+| Kolom | Aturan API-21 | Pesan bila salah (`field`) | Kode |
+|---|---|---|---|
+| `school_name` | wajib, ≤ 160 karakter | "Gagal: Nama sekolah maksimal 160 karakter" | SB9-D-01 |
+| `latitude`, `longitude` | wajib; −90..90 dan −180..180; tidak boleh (0, 0) | "Gagal: Lintang harus antara -90 dan 90" / "Gagal: Bujur harus antara -180 dan 180" / "Gagal: Koordinat 0, 0 bukan lokasi sekolah. Isi titik sekolah yang benar" | SB9-F-01, SB9-C-03 |
+| `radius_m` | bilangan bulat **10–100** (C200: ≤ 100 m) | "Gagal: Radius harus antara 10 dan 100 meter" / "Gagal: Radius harus bilangan bulat" | SB9-F-01 |
+| `max_accuracy_m` | bilangan bulat 5–100 | "Gagal: Batas akurasi GPS harus antara 5 dan 100 meter" | SB9-F-01 |
+| `teacher_checkin_start`, `teacher_checkin_end`, `teacher_late_after`, `student_late_after` | `HH:MM` (00:00–23:59, "7:05" dirapikan "07:05"), waktu sekolah | "Gagal: Format jam harus JJ:MM, mis. 07:00" | SB9-D-08 |
+| (urutan jam guru) | buka < tutup; buka ≤ terlambat ≤ tutup | `teacher_checkin_end`: "Gagal: Jam tutup absen guru harus setelah jam buka"; `teacher_late_after`: "Gagal: Batas terlambat guru harus di antara jam buka dan jam tutup absen" | SB9-D-08 |
+| `face_threshold` | **0,60–0,99** (C200: ≥ 0,60) | "Gagal: Ambang kemiripan wajah harus antara 0,60 dan 0,99" | SB9-F-02 |
+| `liveness_threshold` | **0,50–0,99** (C200: ≥ 0,50) | "Gagal: Ambang liveness harus antara 0,50 dan 0,99" | SB9-F-07 |
+| `max_sync_age_hours` | bilangan bulat 1–72 | "Gagal: Batas umur absen offline harus antara 1 dan 72 jam" | SB9-F-03 (F-11) |
+| `timezone` | `Asia/Jakarta` (WIB), `Asia/Makassar` (WITA), `Asia/Jayapura` (WIT) | "Gagal: Zona waktu harus WIB, WITA, atau WIT" | SB9-D-05 |
+
+Kolom kosong → "Gagal: Kolom ini wajib diisi". `unscanned_default_status` hanya dibaca (selalu `alpa`, D-38).
+
+### API-20 — Ambil pengaturan
+- **Method / path:** `GET /api/admin/settings` — **Peran:** Admin TU, Kepala Sekolah (baca saja, D-27).
+- **Response 200:**
+  ```json
+  {
+    "school_name": "SD Bahari Muhammadiyah 9",
+    "latitude": -7.218542, "longitude": 112.783415,
+    "radius_m": 100, "max_accuracy_m": 100,
+    "teacher_checkin_start": "06:00", "teacher_checkin_end": "09:00",
+    "teacher_late_after": "07:00", "student_late_after": "07:00",
+    "face_threshold": 0.6, "liveness_threshold": 0.5,
+    "unscanned_default_status": "alpa", "max_sync_age_hours": 24,
+    "timezone": "Asia/Jakarta", "updated_at": "2026-12-09T01:00:00Z",
+    "limits": {
+      "radius_m": {"min": 10, "max": 100}, "max_accuracy_m": {"min": 5, "max": 100},
+      "face_threshold": {"min": 0.6, "max": 0.99}, "liveness_threshold": {"min": 0.5, "max": 0.99},
+      "max_sync_age_hours": {"min": 1, "max": 72}
+    },
+    "timezones": [{"value": "Asia/Jakarta", "label": "WIB (Asia/Jakarta)"}, {"value": "Asia/Makassar", "label": "WITA (Asia/Makassar)"}, {"value": "Asia/Jayapura", "label": "WIT (Asia/Jayapura)"}]
+  }
+  ```
+- **Kode error:** 401, 403 (guru), 404 `settings_not_found` ("Gagal: Pengaturan sekolah belum disiapkan. Hubungi pengelola server") bila seed belum dijalankan.
+
+### API-21 — Ubah pengaturan
+- **Method / path:** `PUT /api/admin/settings` — **Peran:** Admin TU.
+- **Request:** **semua** kolom yang bisa diubah (PUT): `school_name`, `latitude`, `longitude`, `radius_m`, `max_accuracy_m`, empat jam, `face_threshold`, `liveness_threshold`, `max_sync_age_hours`, `timezone`. Kolom lain (mis. `unscanned_default_status`) ditolak 422.
+- **Response 200:** bentuk sama dengan API-20 (nilai baru, `updated_at` baru).
+- **Log audit:** `settings_updated` dengan `changes` = `{kolom: [lama, baru]}`, `ip`, `user_agent`. Bila tidak ada yang berubah, tidak ada log.
+- **Kode error:** 422 `invalid_field` (lihat tabel; satu kolom per respons, yaitu kolom salah yang pertama diperiksa), 422 bawaan FastAPI bila angka berupa teks, 404 `settings_not_found`.
+- **Catatan:** zona waktu baru langsung dipakai untuk menampilkan waktu di API-22. Simpan di server dev rata-rata 0,015 s (maks. 0,020 s dari 10 kali; target ≤ 1 s).
+- **Kode spesifikasi:** SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07.
+- **Tes:** `backend/tests/test_settings.py`.
 
 ---
 
