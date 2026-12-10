@@ -28,3 +28,9 @@
 - Error baru `FaceMismatchError` (`face_mismatch`); `FaceError.liveness` / `similarity` menyimpan skor untuk log audit.
 - Versi paket 0.4.0.
 - Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)
+
+## 2026-12-10 — F-11 Absen guru tanpa internet (pipeline di browser)
+- Fixture kesamaan `tests/fixtures/parity.json` ditambah `pipeline`: kotak, 5 titik, liveness, embedding Python untuk 5 foto uji (`PIPELINE_PHOTOS`).
+- `python -m sb9_ml.parity --write-rgb`: piksel RGB hasil `load_image` (Pillow + EXIF) untuk foto uji, agar pipeline browser diuji pada piksel yang sama.
+- Pipeline wajah browser (`frontend/src/ml/image.ts`, `engine.ts`) meniru `engine.py`: hasil sama dengan Python (selisih kotak/titik < 1 px, liveness < 0,01, cosine embedding ≥ 0,999).
+- Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)

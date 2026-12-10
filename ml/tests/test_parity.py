@@ -49,3 +49,53 @@ def test_perintah_parity_menulis_fixture(tmp_path, monkeypatch, capsys):
     assert data["tolerance"] == PARITY_TOLERANCE
     assert "recognizer.fc1" in data["outputs"]
     capsys.readouterr()
+
+
+# --- F-11: hasil lengkap pipeline Python untuk foto uji (dibandingkan dengan pipeline browser) ---
+
+
+def test_fixture_pipeline_foto_cocok_dengan_python():
+    from sb9_ml.parity import PIPELINE_PHOTOS, pipeline
+
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert set(fixture["pipeline"]) == set(PIPELINE_PHOTOS)
+    current = pipeline()
+    for name, expected in fixture["pipeline"].items():
+        got = current[name]
+        np.testing.assert_allclose(got["embedding"], expected["embedding"], atol=1e-4, err_msg=name)
+        np.testing.assert_allclose(got["box"], expected["box"], atol=0.5, err_msg=name)
+        assert abs(got["liveness"] - expected["liveness"]) < 1e-4, name
+        assert len(expected["embedding"]) == 128
+        assert len(expected["landmarks"]) == 5
+
+
+def test_pipeline_memuat_foto_asli_dan_palsu():
+    from sb9_ml.parity import PIPELINE_PHOTOS
+
+    assert {
+        "obama_2005.jpg",
+        "obama_2012.jpg",
+        "biden_2021.jpg",
+        "real_T1.jpg",
+        "spoof_F1.jpg",
+    } <= set(PIPELINE_PHOTOS)
+
+
+def test_write_rgb_menulis_piksel_seukuran_fixture(tmp_path):
+    from sb9_ml.parity import PIPELINE_PHOTOS, write_rgb
+
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    paths = write_rgb(tmp_path)
+    assert len(paths) == len(PIPELINE_PHOTOS)
+    for name, path in zip(PIPELINE_PHOTOS, paths, strict=True):
+        width, height = fixture["pipeline"][name]["size"]
+        assert path.stat().st_size == width * height * 3
+
+
+def test_perintah_write_rgb(monkeypatch, capsys):
+    from sb9_ml import parity
+
+    monkeypatch.setattr(parity, "write_rgb", lambda: [])
+    monkeypatch.setattr(parity, "FIXTURE", parity.FIXTURE)
+    assert parity.main(["--write-rgb"]) == 0
+    capsys.readouterr()

@@ -112,5 +112,6 @@ Semua error wajah turunan `FaceError` dan punya `code` (untuk kode error API), `
 ## Alat pengembang
 
 - `python -m sb9_ml.download [--test-data]` — unduh model/foto uji dengan cek SHA-256.
-- `python -m sb9_ml.parity --write` — tulis fixture kesamaan Python ↔ onnxruntime-web.
+- `python -m sb9_ml.parity --write` — tulis fixture kesamaan Python ↔ onnxruntime-web. F-11: juga `pipeline` (kotak, titik, liveness, embedding untuk foto uji).
+- `python -m sb9_ml.parity --write-rgb` — F-11: tulis piksel RGB foto uji (`ml/tests/data/*.rgb`) untuk tes pipeline browser.
 - `python scripts/evaluate.py` — cetak angka evaluasi untuk `evaluation.md`.

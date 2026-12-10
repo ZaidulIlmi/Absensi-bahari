@@ -41,6 +41,8 @@ Ditulis dengan numpy + Pillow tanpa OpenCV (`ml/src/sb9_ml/engine.py`) agar bisa
 
 `python -m sb9_ml.parity --write` menulis `ml/tests/fixtures/parity.json` (masukan tetap `(i·A + B) mod 256` + keluaran ONNX Runtime Python). `frontend/src/ml/parity.test.ts` menjalankan onnxruntime-web pada masukan yang sama. Toleransi **0,001 per angka**; hasil terukur: selisih maksimum 1,4×10⁻⁶ (YuNet), 3,0×10⁻⁶ (SFace), 4,8×10⁻⁷ (MiniFASNetV2). Lihat `evaluation.md`.
 
+**Pra-pemrosesan di browser (F-11):** `frontend/src/ml/image.ts` meniru Pillow (resize BILINEAR dengan filter segitiga + koefisien titik tetap 22 bit; transform AFFINE bilinear dengan pusat piksel +0,5, di luar gambar hitam) dan `frontend/src/ml/engine.ts` meniru `engine.py` (letterbox YuNet, dekode + NMS, potongan liveness 2,7×, transformasi kemiripan 2D kuadrat terkecil = Umeyama tanpa pantulan). `src/ml/engine.test.ts` membandingkan hasil browser dengan `parity.json → pipeline` pada piksel yang sama (`python -m sb9_ml.parity --write-rgb`): kotak dan titik < 1 px, liveness < 0,01, cosine embedding ≥ 0,999. Catatan: dengan pembaca JPEG berbeda (jpeg-js vs libjpeg) piksel bisa beda sampai 17 tingkat dan liveness `obama_2005` bergeser 0,13; di aplikasi kamera langsung menghasilkan piksel sehingga tidak ada pembacaan JPEG berbeda di sisi pembanding.
+
 ## Mengganti model
 
 1. Catat file baru di `assets.py` (URL tetap/terkunci versi, SHA-256, lisensi) dan di tabel ini.

@@ -50,3 +50,17 @@ Waktu onnxruntime-web (Node, wasm 1 thread, masukan tetap): YuNet 140 ms, SFace 
    - Bila lolos palsu > 2%: naikkan `liveness_threshold` lewat halaman Pengaturan (F-07), atau tambah liveness aktif (kedip/menoleh) sebagai pekerjaan lanjutan.
 3. MiniFASNetV2 dilatih dengan kamera HP; serangan topeng 3D tidak diuji.
 4. Waktu diukur di laptop pengembang, bukan VPS 2 vCPU produksi. Diukur ulang di F-18.
+
+## F-11 — 2026-12-10: pipeline wajah di browser
+
+Lingkungan: onnxruntime-web 1.20.1 (wasm, 1 thread) di Node (Vitest) dan Chromium (Playwright).
+
+| Uji | Hasil |
+|---|---|
+| Pipeline browser vs Python, 5 foto uji, piksel sama (`*.rgb`) | kotak dan 5 titik selisih < 1 px; liveness selisih < 0,01; cosine embedding ≥ 0,999 (`frontend/src/ml/engine.test.ts`) |
+| Keputusan offline (ambang 0,60 / 0,50) | obama_2012 vs sampel obama_2005 lolos; biden_2021 ditolak (wajah tidak cocok); spoof_F1 ditolak liveness; 0 dan 2 wajah ditolak |
+| Verifikasi di browser (Node, wasm 1 thread) | ≤ 3 detik per foto (tes otomatis) |
+| Ujung ke ujung di Chromium | kamera tiruan memutar obama_2012, sampel paket = obama_2005: wajah dicocokkan di browser, absen masuk antrean, tersinkron saat online (`frontend/e2e/offline.spec.ts`) |
+| Pembaca JPEG berbeda (jpeg-js vs Pillow) | piksel beda sampai 17 tingkat; liveness obama_2005 0,7743 vs 0,8999 (masih di atas 0,50). Tidak terjadi di aplikasi karena foto kamera tidak dibaca ulang dengan dua pembaca berbeda |
+
+Keterbatasan: kecepatan di HP Android/iOS sungguhan belum diukur (F-18/F-19).
