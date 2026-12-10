@@ -68,6 +68,11 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `teacher_created` (F-05) | Admin TU | `teacher_id`, `user_id`, username, NIP, nama, IP, user agent |
   | `teacher_updated` (F-05) | Admin TU | `teacher_id`, username, `changes` = `{kolom: [lama, baru]}`; kata sandi hanya `"diatur ulang"`, IP, user agent |
   | `teacher_deleted` (F-05) | Admin TU | `teacher_id`, `user_id`, username, NIP, nama, IP, user agent |
+  | `classroom_created` / `classroom_deleted` (F-06) | Admin TU | `classroom_id`, nama, tingkat, `homeroom_teacher_id`, IP, user agent |
+  | `classroom_updated` (F-06) | Admin TU | `classroom_id`, nama, `changes` = `{kolom: [lama, baru]}`, IP, user agent |
+  | `student_created` / `student_deleted` (F-06) | Admin TU | `student_id`, NIS, nama, nama kelas, IP, user agent (**tanpa kode kartu**) |
+  | `student_updated` (F-06) | Admin TU | `student_id`, NIS, `changes`; kartu baru hanya ditulis `"qr_token": "dibuat ulang"`, IP, user agent |
+  | `students_imported` (F-06) | Admin TU | nama berkas, jumlah baris, berhasil, gagal, IP, user agent |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
@@ -79,11 +84,20 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Menonaktifkan guru langsung memutus aksesnya: login ditolak (403) dan token yang masih berlaku ditolak di permintaan berikutnya (401 `account_inactive`), karena status dibaca ulang dari database (D-28).
 - Guru yang sudah punya riwayat (absen, sesi, pindaian, log audit) tidak bisa dihapus, hanya dinonaktifkan, agar laporan dan log audit tetap utuh (D-34).
 
-## 7. Jalur data (SB9-NF-08)
+## 7. Data siswa dan kode kartu (F-06) — SB9-F-04, SB9-F-06
+
+- Hanya Admin TU yang menambah/mengubah/menghapus/mengimpor kelas dan siswa (API-11..13, 16..19); Kepala Sekolah hanya membaca (API-10, 15).
+- **Kode kartu (`students.qr_token`)** dibuat server dari `secrets.token_urlsafe(24)` (192 bit acak), tidak diturunkan dari NIS atau nama, sehingga kartu tidak bisa ditebak atau dibuat dari data siswa. Kode dicek unik terhadap database (`app/services/qr_tokens.py`).
+- Kode kartu **tidak pernah dikirim** di respons API-15..19 dan tidak ditulis di log audit; kode hanya keluar sebagai isi QR di PDF kartu (API-14, F-13). Isian `qr_token` dari klien ditolak (422).
+- Kartu hilang atau rusak: API-17 `reset_qr_token: true` membuat kode baru; kartu lama langsung tidak berlaku saat dipindai (F-12).
+- Impor CSV (API-19) dibatasi 1 MB dan 2000 baris, dibaca dengan modul `csv` Python (tanpa evaluasi rumus atau makro), dan tidak pernah disimpan ke disk.
+- Siswa yang punya riwayat absensi dan kelas yang punya siswa/sesi tidak bisa dihapus, agar laporan tetap utuh (D-36).
+
+## 8. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 8. Rahasia
+## 9. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`. Contoh tanpa nilai asli di `backend/.env.example`.
 

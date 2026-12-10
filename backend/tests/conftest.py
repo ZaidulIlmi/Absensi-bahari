@@ -78,3 +78,16 @@ def session(conn: Connection):
     """Session ORM di atas `conn`; commit di dalam kode menjadi savepoint."""
     with Session(bind=conn, join_transaction_mode="create_savepoint") as s:
         yield s
+
+
+@pytest.fixture
+def api_client(session: Session):
+    """Klien HTTP ke aplikasi dengan sesi database uji (F-06; tes lama punya fixture sendiri)."""
+    from fastapi.testclient import TestClient
+
+    from app.api.deps import get_db
+    from app.main import create_app
+
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: session
+    return TestClient(app)

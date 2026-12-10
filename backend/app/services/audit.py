@@ -39,6 +39,14 @@ ACTION_LABELS: dict[str, str] = {
     "teacher_created": "Guru ditambahkan",
     "teacher_updated": "Data guru diubah",
     "teacher_deleted": "Guru dihapus",
+    # F-06 kelola kelas dan siswa (SB9-F-06, SB9-F-04)
+    "classroom_created": "Kelas ditambahkan",
+    "classroom_updated": "Data kelas diubah",
+    "classroom_deleted": "Kelas dihapus",
+    "student_created": "Siswa ditambahkan",
+    "student_updated": "Data siswa diubah",
+    "student_deleted": "Siswa dihapus",
+    "students_imported": "Siswa diimpor dari CSV",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",

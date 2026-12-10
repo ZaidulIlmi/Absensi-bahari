@@ -16,6 +16,7 @@ dependencies = [
     "pyjwt>=2.8",
     # zoneinfo di Windows (dan server tanpa /usr/share/zoneinfo) butuh basis data zona waktu ini
     "tzdata>=2024.1",
+    "python-multipart>=0.0.9",  # F-06: unggah CSV siswa (API-19)
 ]
 
 [project.optional-dependencies]
@@ -55,7 +56,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N"]
 
 [tool.ruff.lint.flake8-bugbear]
 # Pola dependency FastAPI (Depends di nilai bawaan parameter) memang disengaja.
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "app.api.deps.require_api"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "app.api.deps.require_api"]
 
 [tool.ruff.lint.per-file-ignores]
 # File migrasi dibuat otomatis oleh Alembic (gaya templat Alembic).

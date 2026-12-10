@@ -42,3 +42,14 @@
 - Log audit `teacher_created`, `teacher_updated` (perubahan lama → baru, tanpa kata sandi), `teacher_deleted`.
 - `UtcDateTime` dipindah ke `app/api/schemas.py` untuk dipakai bersama.
 - Laporan: [tasks/F-05-kelola-guru.md](tasks/F-05-kelola-guru.md)
+
+## 2026-12-09 — F-06 Kelola kelas dan siswa
+- API-10..13 `/api/admin/classes`: daftar (Admin, Kepsek; jumlah siswa aktif/total, urut tingkat lalu nama), tambah, ubah nama/tingkat/wali kelas, hapus (Admin). Tingkat 1–6, wali kelas harus guru aktif, nama unik.
+- API-15..18 `/api/admin/students`: daftar berhalaman (`limit`/`offset`, filter kelas, cari nama/NIS, status), tambah, ubah (pindah/lepas kelas, nonaktifkan, `reset_qr_token`), hapus.
+- Kode kartu `qr_token` dibuat acak oleh server (`app/services/qr_tokens.py`, 192 bit, dicek unik) dan tidak pernah dikirim di respons atau log audit.
+- API-19 `POST /api/admin/students/import`: impor CSV (`nis`, `nama`, `kelas`; koma/titik koma; UTF-8/ANSI; maks. 1 MB, 2000 baris). Baris valid disimpan, baris gagal dilaporkan dengan nomor baris dan alasan (D-37).
+- Hapus ditolak (409) untuk kelas yang masih punya siswa atau riwayat sesi, dan siswa yang punya riwayat absensi (D-36).
+- Log audit `classroom_created/updated/deleted`, `student_created/updated/deleted`, `students_imported`.
+- Bantuan bersama `app/api/common.py` (validasi kolom, error 409/422, `saving()` penangkap tabrakan UNIQUE) dipakai juga oleh `teachers.py`; fixture tes `api_client` dan `auth_headers`.
+- Dependensi baru `python-multipart`.
+- Laporan: [tasks/F-06-kelola-kelas-dan-siswa.md](tasks/F-06-kelola-kelas-dan-siswa.md)

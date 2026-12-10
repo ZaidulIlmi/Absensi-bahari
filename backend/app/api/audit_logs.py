@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.api.common import like_pattern
 from app.api.deps import get_db, require_api
 from app.api.schemas import UtcDateTime
 from app.core.config import Settings, get_settings
@@ -70,11 +71,6 @@ def _parse_detail(raw: str | None) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else {"teks": raw}
 
 
-def _like(term: str) -> str:
-    escaped = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-    return f"%{escaped}%"
-
-
 @router.get("", response_model=AuditLogPage, openapi_extra={"x-api-id": "API-22"})
 def list_audit_logs(
     _user: User = Depends(require_api("API-22")),
@@ -108,7 +104,7 @@ def list_audit_logs(
     if end:
         conditions.append(AuditLog.created_at < end)
     if q and q.strip():
-        pattern = _like(q.strip())
+        pattern = like_pattern(q.strip())
         conditions.append(
             or_(
                 User.username.like(pattern, escape="!"),

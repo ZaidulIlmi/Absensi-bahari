@@ -22,6 +22,7 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
 | 401 | `account_inactive` | Akun dinonaktifkan setelah token dibuat |
 | 403 | `forbidden` | Peran tidak berhak ("Gagal: Anda tidak memiliki akses ke fitur ini") |
 | 409 | `duplicate` | Data unik sudah dipakai (mulai F-05); membawa `field` |
+| 413 | `file_too_large` | Berkas unggahan terlalu besar (mulai F-06) |
 | 422 | (daftar FastAPI) | Isian tidak valid |
 | 429 | `too_many_attempts` | Terlalu banyak percobaan; header `Retry-After` (detik) |
 
@@ -39,9 +40,18 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-05 | POST | `/api/admin/teachers` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-06 | PATCH | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-07 | DELETE | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
+| API-10 | GET | `/api/admin/classes` | Admin, Kepsek | F-06 | SB9-F-06 |
+| API-11 | POST | `/api/admin/classes` | Admin | F-06 | SB9-F-06 |
+| API-12 | PATCH | `/api/admin/classes/{classroom_id}` | Admin | F-06 | SB9-F-06 |
+| API-13 | DELETE | `/api/admin/classes/{classroom_id}` | Admin | F-06 | SB9-F-06 |
+| API-15 | GET | `/api/admin/students` | Admin, Kepsek | F-06 | SB9-F-06 |
+| API-16 | POST | `/api/admin/students` | Admin | F-06 | SB9-F-06, SB9-F-04 |
+| API-17 | PATCH | `/api/admin/students/{student_id}` | Admin | F-06 | SB9-F-06, SB9-F-04 |
+| API-18 | DELETE | `/api/admin/students/{student_id}` | Admin | F-06 | SB9-F-06 |
+| API-19 | POST | `/api/admin/students/import` | Admin | F-06 | SB9-F-06, SB9-D-02, SB9-D-03 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
 
-API-08..21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-08, 09, 14, 20, 21 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -204,6 +214,163 @@ Bentuk guru (`TeacherOut`), dipakai API-04..06:
 - **Kode error lain:** 404 `teacher_not_found`.
 - **Kode spesifikasi (API-04..07):** SB9-F-06, SB9-F-09, SB9-NF-07.
 - **Tes:** `backend/tests/test_teachers.py` (47 tes).
+
+---
+
+## API-10..13 — Kelola kelas (F-06)
+
+Aturan bersama (SB9-F-06, C300 3.2 `classrooms`, D-36):
+- Isian diperiksa di server; error per kolom membawa `field`, sama dengan API-04..07.
+- Setiap perubahan dicatat di log audit (SB9-NF-07): `classroom_created`, `classroom_updated` (`changes` = `{kolom: [lama, baru]}`), `classroom_deleted`, ditambah `ip` dan `user_agent`.
+- Simpan ≤ 1 detik (SB9-F-06): di server dev, tambah/ubah maks. 0,021 s.
+
+| Kolom | Aturan | Pesan bila salah (`field`) |
+|---|---|---|
+| `name` | wajib, ≤ 80 karakter, unik (tidak membedakan huruf besar/kecil) | "Gagal: Kolom ini wajib diisi" / "Gagal: Nama kelas maksimal 80 karakter" / 409 "Gagal: Nama kelas sudah dipakai" |
+| `grade` | wajib, `"1"`..`"6"` (teks, sesuai kolom `VARCHAR(20)`) | "Gagal: Tingkat kelas harus 1 sampai 6" |
+| `homeroom_teacher_id` | wajib, `teacher_profiles.id` guru yang **aktif**; satu guru boleh menjadi wali beberapa kelas | "Gagal: Guru tidak ditemukan" / "Gagal: Wali kelas harus guru yang aktif" |
+
+Bentuk kelas (`ClassOut`), dipakai API-10..12:
+```json
+{
+  "id": 7,
+  "name": "4A",
+  "grade": "4",
+  "homeroom_teacher": { "id": 3, "full_name": "Budi Santoso, S.Pd.", "nip": "198701012010011001", "is_active": true },
+  "active_student_count": 28,
+  "student_count": 30,
+  "created_at": "2026-12-09T01:00:00Z"
+}
+```
+`student_count` menghitung semua siswa di kelas (aktif dan nonaktif); `active_student_count` hanya yang aktif.
+
+### API-10 — Daftar kelas
+- **Method / path:** `GET /api/admin/classes` — **Peran:** Admin TU, Kepala Sekolah (baca saja, D-27).
+- **Response 200:** `{"items": [ClassOut…], "total": 6}`, urut tingkat lalu nama. Tanpa halaman (sekolah punya ±6 kelas, SB9-D-04).
+- **Kode error:** 401, 403 (guru).
+
+### API-11 — Tambah kelas
+- **Method / path:** `POST /api/admin/classes` — **Peran:** Admin TU.
+- **Request:** `{"name": "4A", "grade": "4", "homeroom_teacher_id": 3}` (semua wajib; kolom lain ditolak 422).
+- **Response 201:** `ClassOut`.
+- **Kode error:** 422 `invalid_field`, 409 `duplicate` (`name`), 409 `duplicate` tanpa `field` bila dua permintaan bersamaan bertabrakan di constraint UNIQUE.
+
+### API-12 — Ubah kelas
+- **Method / path:** `PATCH /api/admin/classes/{classroom_id}` — **Peran:** Admin TU.
+- **Request (semua opsional):** `name`, `grade`, `homeroom_teacher_id`. Ganti wali kelas di sini membuat guru lama bisa dinonaktifkan/dihapus (API-07).
+- **Response 200:** `ClassOut` terbaru. Bila tidak ada yang berubah, tidak ada log audit.
+- **Kode error:** 404 `classroom_not_found` ("Gagal: Data kelas tidak ditemukan"), 409 `duplicate` (`name`), 422 `invalid_field`.
+
+### API-13 — Hapus kelas
+- **Method / path:** `DELETE /api/admin/classes/{classroom_id}` — **Peran:** Admin TU.
+- **Response 200:** `{"message": "Berhasil: Kelas 4A dihapus"}`.
+- **Ditolak (409) bila** (C300 3.2, D-25):
+
+  | `code` | Kapan | Pesan |
+  |---|---|---|
+  | `classroom_has_students` | masih ada siswa, aktif maupun nonaktif | "Gagal: Kelas 4A masih punya 2 siswa. Pindahkan atau hapus siswanya dulu" |
+  | `classroom_has_history` | sudah punya sesi absensi siswa | "Gagal: Kelas 4A sudah punya riwayat sesi absensi, tidak bisa dihapus" |
+
+- **Kode error lain:** 404 `classroom_not_found`.
+- **Kode spesifikasi (API-10..13):** SB9-F-06, SB9-NF-07.
+- **Tes:** `backend/tests/test_classes.py`.
+
+---
+
+## API-15..19 — Kelola siswa dan impor CSV (F-06)
+
+Aturan bersama (SB9-F-06, SB9-F-04, C300 3.2 `students`, D-36):
+- **Kode kartu (`qr_token`) dibuat server** dengan `secrets.token_urlsafe(24)` (32 karakter acak, tidak diturunkan dari NIS/nama), dicek unik ke database (`app/services/qr_tokens.py`). Kode ini **tidak pernah dikirim** di respons API-15..19 dan tidak dicatat di log audit; kode hanya keluar sebagai isi QR di PDF kartu (API-14, F-13).
+- Setiap perubahan dicatat di log audit: `student_created`, `student_updated` (`changes`; pindah kelas ditulis dengan nama kelas; kartu baru ditulis `"qr_token": "dibuat ulang"`), `student_deleted`, `students_imported`.
+- Simpan ≤ 1 detik (SB9-F-06): di server dev, tambah siswa rata-rata 0,008 s (maks. 0,016 s), ubah + kartu baru maks. 0,010 s, impor 180 siswa 0,021 s.
+
+| Kolom | Aturan | Pesan bila salah (`field`) |
+|---|---|---|
+| `nis` | wajib, 1–40 karakter `A-Z a-z 0-9 . -`, unik (tidak membedakan huruf besar/kecil) | "Gagal: NIS hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)" / 409 "Gagal: NIS sudah terdaftar dalam basis data" |
+| `full_name` | wajib, ≤ 120 karakter | "Gagal: Kolom ini wajib diisi" / "Gagal: Nama maksimal 120 karakter" |
+| `classroom_id` | wajib saat tambah; harus kelas yang ada. Saat ubah boleh `null` (lulus/pindah sekolah) | "Gagal: Kelas tidak ditemukan" |
+
+Bentuk siswa (`StudentOut`), dipakai API-15..17:
+```json
+{
+  "id": 41,
+  "nis": "2024001",
+  "full_name": "Ahmad Fauzi",
+  "classroom": { "id": 7, "name": "4A" },
+  "is_active": true,
+  "created_at": "2026-12-09T01:00:00Z"
+}
+```
+`classroom` = `null` bila siswa tidak punya kelas.
+
+### API-15 — Daftar siswa
+- **Method / path:** `GET /api/admin/students` — **Peran:** Admin TU, Kepala Sekolah (baca saja).
+- **Query (semua opsional):**
+
+  | Parameter | Tipe | Keterangan |
+  |---|---|---|
+  | `classroom_id` | int ≥ 1 | Hanya siswa kelas ini (nama mengikuti kolom `students.classroom_id`) |
+  | `q` | string ≤ 80 | Cari di nama dan NIS (huruf `%`/`_` dianggap biasa) |
+  | `is_active` | bool | Filter status |
+  | `limit` | int 1–200, bawaan 50 | Baris per halaman (S06 memakai 25) |
+  | `offset` | int ≥ 0 | Lewati N baris |
+
+- **Response 200:** `{"items": [StudentOut…], "total": 172, "limit": 25, "offset": 0}`, urut nama.
+- **Kode error:** 401, 403 (guru), 422 bawaan untuk parameter di luar batas.
+
+### API-16 — Tambah siswa
+- **Method / path:** `POST /api/admin/students` — **Peran:** Admin TU.
+- **Request:** `{"nis": "2024001", "full_name": "Ahmad Fauzi", "classroom_id": 7}` (semua wajib; kolom lain, termasuk `qr_token`, ditolak 422).
+- **Response 201:** `StudentOut` (aktif; kode kartu sudah dibuat).
+- **Kode error:** 422 `invalid_field`, 409 `duplicate` (`nis`), 409 `duplicate` tanpa `field` bila bertabrakan bersamaan.
+
+### API-17 — Ubah siswa
+- **Method / path:** `PATCH /api/admin/students/{student_id}` — **Peran:** Admin TU.
+- **Request (semua opsional):** `nis`, `full_name`, `classroom_id` (pindah kelas; `null` = lepas dari kelas), `is_active`, `reset_qr_token: true` (kartu hilang/rusak: kode baru dibuat dan kartu lama tidak berlaku lagi).
+- **Response 200:** `StudentOut` terbaru. Bila tidak ada yang berubah, tidak ada log audit.
+- **Kode error:** 404 `student_not_found` ("Gagal: Data siswa tidak ditemukan"), 409 `duplicate` (`nis`), 422 `invalid_field`.
+
+### API-18 — Hapus siswa
+- **Method / path:** `DELETE /api/admin/students/{student_id}` — **Peran:** Admin TU.
+- **Response 200:** `{"message": "Berhasil: Data siswa dihapus"}`.
+- **Ditolak (409) bila** siswa sudah punya riwayat absensi (`student_attendances`): `code` `student_has_history`, "Gagal: Siswa sudah punya riwayat absensi. Nonaktifkan siswa, jangan dihapus" (C300 API-18, D-36).
+- **Kode error lain:** 404 `student_not_found`.
+
+### API-19 — Impor siswa dari CSV
+- **Method / path:** `POST /api/admin/students/import` — **Peran:** Admin TU.
+- **Request:** `multipart/form-data`, kolom `file` = berkas CSV.
+  - Baris pertama berisi judul kolom **`nis`, `nama`, `kelas`** (urutan bebas, huruf besar/kecil bebas). Judul lain yang diterima: `nisn`; `nama lengkap`, `nama siswa`, `full_name`; `rombel`, `class`. Kolom tambahan diabaikan.
+  - Pemisah koma `,` atau titik koma `;` (Excel berbahasa Indonesia), dikenali dari baris judul.
+  - Encoding UTF-8 (dengan/tanpa BOM) atau ANSI Windows (cp1252).
+  - `kelas` harus sama dengan nama kelas yang sudah ada (huruf besar/kecil bebas).
+  - Baris kosong dilewati. Maks. **1 MB** dan **2000 baris** data.
+- **Perilaku:** baris yang valid **disimpan**, baris yang salah **dilaporkan** (D-37). NIS yang sudah terdaftar **tidak diperbarui**, hanya dilaporkan.
+- **Response 200:**
+  ```json
+  {
+    "total_rows": 183,
+    "imported": 180,
+    "failed": [
+      { "line": 14, "nis": "", "full_name": "Intan Permata", "kelas": "2A", "reason": "NIS wajib diisi" }
+    ]
+  }
+  ```
+  `line` = nomor baris di berkas (baris judul = 1). Alasan yang mungkin: "NIS wajib diisi", "Nama wajib diisi", "Kelas wajib diisi", "Format NIS tidak valid", "Nama maksimal 120 karakter", `Kelas "7Z" tidak ditemukan`, "NIS ganda di berkas (sama dengan baris 32)", "NIS sudah terdaftar".
+- **Kode error (seluruh berkas ditolak, tidak ada yang disimpan):**
+
+  | Status | `code` | Pesan |
+  |---|---|---|
+  | 413 | `file_too_large` | "Gagal: Ukuran berkas maksimal 1 MB" |
+  | 422 | `invalid_csv` | "Gagal: Baris pertama harus berisi judul kolom nis, nama, kelas" |
+  | 422 | `invalid_csv` | "Gagal: Berkas CSV tidak berisi data siswa" |
+  | 422 | `invalid_csv` | "Gagal: Berkas bukan CSV yang bisa dibaca" |
+  | 422 | `invalid_csv` | "Gagal: Maksimal 2000 baris siswa per berkas" |
+  | 409 | `duplicate` | "Gagal: Sebagian NIS baru saja didaftarkan pengguna lain, ulangi impor" (tabrakan bersamaan) |
+  | 422 | (daftar FastAPI) | kolom `file` tidak dikirim |
+
+- **Log audit:** `students_imported` dengan `filename`, `total_rows`, `imported`, `failed` (jumlah), `ip`, `user_agent`.
+- **Kode spesifikasi (API-15..19):** SB9-F-06, SB9-F-04, SB9-D-02, SB9-D-03 (CSV saja, D-37), SB9-NF-07.
+- **Tes:** `backend/tests/test_students.py`.
 
 ---
 

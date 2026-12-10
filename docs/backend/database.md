@@ -90,6 +90,8 @@ Aturan tambahan di API (F-05, tanpa perubahan skema): `users.username` tidak bol
 | homeroom_teacher_id | INT | NN, FK → teacher_profiles.id (RESTRICT) | SB9-F-06 |
 | created_at | DATETIME | NN, DF | SB9-D-01 |
 
+Aturan di API (F-06, D-36): `grade` diisi `"1"`..`"6"`; wali kelas harus guru aktif (satu guru boleh wali beberapa kelas); kelas yang masih punya siswa (aktif maupun nonaktif) atau sesi absensi tidak bisa dihapus (API-13).
+
 ### students — SB9-D-01, SB9-F-03, SB9-F-04
 | Kolom | Tipe | Constraint | Kode |
 |---|---|---|---|
@@ -100,6 +102,8 @@ Aturan tambahan di API (F-05, tanpa perubahan skema): `users.username` tidak bol
 | qr_token | VARCHAR(80) bin | NN, UQ; isi kode QR kartu | SB9-F-03, SB9-F-04 |
 | is_active | BOOLEAN | NN, DF 1 | SB9-D-05 |
 | created_at | DATETIME | NN, DF | SB9-D-01 |
+
+Aturan di API (F-06, D-36): `qr_token` diisi server (`app/services/qr_tokens.py`, 32 karakter acak `secrets.token_urlsafe(24)`, dicek unik) saat siswa ditambah/diimpor atau saat kartu dibuat ulang; tidak pernah dikirim ke klien. `classroom_id` wajib saat tambah, boleh dikosongkan saat ubah (lulus/pindah, D-17). Siswa yang punya baris di `student_attendances` tidak bisa dihapus (API-18), hanya dinonaktifkan (`is_active = 0`).
 
 ### student_sessions — SB9-F-03
 | Kolom | Tipe | Constraint | Kode |

@@ -14,15 +14,22 @@ seperti itu dinonaktifkan saja (D-34).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
-from contextlib import contextmanager
+from functools import partial
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import exists, or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.common import (
+    MSG_REQUIRED,
+    clean_code,
+    clean_text,
+    duplicate,
+    invalid,
+    like_pattern,
+    saving,
+)
 from app.api.deps import get_db, require_api
 from app.api.schemas import UtcDateTime
 from app.core.errors import api_error
@@ -43,9 +50,7 @@ router = APIRouter(prefix="/admin/teachers", tags=["admin"])
 MAX_NAME = 120  # users.full_name VARCHAR(120)
 MAX_QUERY = 80
 USERNAME_PATTERN = re.compile(r"[A-Za-z0-9._-]{3,80}")
-NIP_PATTERN = re.compile(r"[A-Za-z0-9.-]{1,40}")
 
-MSG_REQUIRED = "Gagal: Kolom ini wajib diisi"
 MSG_USERNAME_FORMAT = (
     "Gagal: Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (3–80 karakter)"
 )
@@ -108,49 +113,35 @@ class MessageOut(BaseModel):
 # --- validasi ----------------------------------------------------------------------------------
 
 
-def _invalid(field: str, message: str):
-    return api_error(422, "invalid_field", message, field=field)
+_saving = partial(saving, race_message=MSG_DUPLICATE_RACE)
 
 
 def _clean_name(value: str) -> str:
-    name = value.strip()
-    if not name:
-        raise _invalid("full_name", MSG_REQUIRED)
-    if len(name) > MAX_NAME:
-        raise _invalid("full_name", f"Gagal: Nama maksimal {MAX_NAME} karakter")
-    return name
+    too_long = f"Gagal: Nama maksimal {MAX_NAME} karakter"
+    return clean_text(value, "full_name", max_length=MAX_NAME, too_long=too_long)
 
 
 def _clean_nip(value: str) -> str:
-    nip = value.strip()
-    if not nip:
-        raise _invalid("nip", MSG_REQUIRED)
-    if not NIP_PATTERN.fullmatch(nip):
-        raise _invalid("nip", MSG_NIP_FORMAT)
-    return nip
+    return clean_code(value, "nip", format_message=MSG_NIP_FORMAT)
 
 
 def _clean_username(value: str) -> str:
     username = value.strip()
     if not username:
-        raise _invalid("username", MSG_REQUIRED)
+        raise invalid("username", MSG_REQUIRED)
     if not USERNAME_PATTERN.fullmatch(username):
-        raise _invalid("username", MSG_USERNAME_FORMAT)
+        raise invalid("username", MSG_USERNAME_FORMAT)
     return username
 
 
 def _check_password(value: str) -> str:
     if not value:
-        raise _invalid("password", MSG_REQUIRED)
+        raise invalid("password", MSG_REQUIRED)
     if len(value) < MIN_PASSWORD_LENGTH:
-        raise _invalid("password", f"Gagal: Kata sandi minimal {MIN_PASSWORD_LENGTH} karakter")
+        raise invalid("password", f"Gagal: Kata sandi minimal {MIN_PASSWORD_LENGTH} karakter")
     if len(value) > MAX_PASSWORD_LENGTH:
-        raise _invalid("password", f"Gagal: Kata sandi maksimal {MAX_PASSWORD_LENGTH} karakter")
+        raise invalid("password", f"Gagal: Kata sandi maksimal {MAX_PASSWORD_LENGTH} karakter")
     return value
-
-
-def _duplicate(field: str, message: str):
-    return api_error(409, "duplicate", message, field=field)
 
 
 def _check_username_free(db: Session, username: str) -> None:
@@ -159,9 +150,9 @@ def _check_username_free(db: Session, username: str) -> None:
     Perbandingan memakai kolasi database (tidak membedakan huruf besar/kecil), sama seperti login.
     """
     if db.scalar(select(exists().where(User.username == username))):
-        raise _duplicate("username", "Gagal: Username sudah dipakai")
+        raise duplicate("username", "Gagal: Username sudah dipakai")
     if db.scalar(select(exists().where(TeacherProfile.nip == username))):
-        raise _duplicate("username", "Gagal: Username sudah dipakai sebagai NIP guru lain")
+        raise duplicate("username", "Gagal: Username sudah dipakai sebagai NIP guru lain")
 
 
 def _check_nip_free(db: Session, nip: str, *, teacher: TeacherProfile | None = None) -> None:
@@ -172,20 +163,9 @@ def _check_nip_free(db: Session, nip: str, *, teacher: TeacherProfile | None = N
         same_nip = same_nip & (TeacherProfile.id != teacher.id)
         same_username = same_username & (User.id != teacher.user_id)
     if db.scalar(select(exists().where(same_nip))):
-        raise _duplicate("nip", "Gagal: NIP sudah terdaftar")
+        raise duplicate("nip", "Gagal: NIP sudah terdaftar")
     if db.scalar(select(exists().where(same_username))):
-        raise _duplicate("nip", "Gagal: NIP sudah dipakai sebagai username akun lain")
-
-
-@contextmanager
-def _saving(db: Session) -> Iterator[None]:
-    """Tulis lalu commit; tabrakan unik dari permintaan bersamaan dijawab 409, bukan 500."""
-    try:
-        yield
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise api_error(409, "duplicate", MSG_DUPLICATE_RACE) from None
+        raise duplicate("nip", "Gagal: NIP sudah dipakai sebagai username akun lain")
 
 
 # --- pembentuk respons -------------------------------------------------------------------------
@@ -235,11 +215,6 @@ def _one_out(db: Session, profile: TeacherProfile, user: User) -> TeacherOut:
     return _to_out(profile, user, _homerooms(db, [profile.id])[profile.id])
 
 
-def _like(term: str) -> str:
-    escaped = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-    return f"%{escaped}%"
-
-
 # --- endpoint ----------------------------------------------------------------------------------
 
 
@@ -253,7 +228,7 @@ def list_teachers(
     """API-04 (SB9-F-09): daftar guru urut nama. Admin TU dan Kepala Sekolah (baca saja)."""
     conditions = []
     if q and q.strip():
-        pattern = _like(q.strip())
+        pattern = like_pattern(q.strip())
         conditions.append(
             or_(
                 User.full_name.like(pattern, escape="!"),

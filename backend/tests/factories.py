@@ -70,3 +70,11 @@ def make_session(conn: Connection, **overrides) -> int:
 
 def next_id() -> int:
     return next(_seq)
+
+
+def auth_headers(conn: Connection, role: str) -> dict[str, str]:
+    """Header Bearer untuk pengguna baru dengan peran `role`."""
+    from app.core.jwt import create_access_token
+
+    user_id = make_user(conn, role=role)
+    return {"Authorization": f"Bearer {create_access_token(user_id=user_id, role=role)}"}

@@ -47,8 +47,9 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --
 curl http://localhost:8000/api/health    # harus {"status":"ok",...}
 ```
 
-Catatan F-04 (log audit):
+Catatan dependensi dan log audit (F-04, F-06):
 - Dependensi `tzdata` dipasang otomatis (`pip install -e .`) agar zona waktu sekolah dikenali di server mana pun.
+- Dependensi `python-multipart` (F-06) dipasang otomatis; dibutuhkan FastAPI untuk unggah berkas CSV siswa (API-19). Bila Nginx dipakai, `client_max_body_size` minimal `2m` (batas aplikasi 1 MB).
 - **Disarankan:** pisahkan user database untuk migrasi (hak penuh, dipakai `alembic upgrade head`) dan untuk aplikasi (`DATABASE_URL`). Hak tingkat database tidak bisa dikecualikan per tabel, jadi user aplikasi diberi hak **per tabel**:
 
   ```sql
