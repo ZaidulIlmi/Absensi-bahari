@@ -57,6 +57,26 @@
     --color-danger: #EF6B6B;
   }
 
+  /*
+   * F-13: pratinjau kartu QR menampilkan warna CETAK (kertas putih) di mode terang maupun gelap.
+   * Nilai sama dengan :root (dicek tokens.test.ts).
+   */
+  .print-light {
+    color-scheme: light;
+    --color-primary: #1B5FAA;
+    --color-on-primary: #FFFFFF;
+    --color-primary-soft: #E3EEFA;
+    --color-accent: #C2255C;
+    --color-accent-soft: #FCE4EC;
+    --color-background: #FFFFFF;
+    --color-surface: #F3F8FD;
+    --color-text: #0F2540;
+    --color-text-muted: #4A5D75;
+    --color-success: #1E7A3A;
+    --color-warning: #8A5200;
+    --color-danger: #C62828;
+  }
+
   /* SDBM-UI-01: huruf dasar 16 px. */
   html {
     font-size: 16px;

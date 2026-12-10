@@ -177,7 +177,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - BE: API-24, API-32..38. FE: layar **S04** (kamera ≥ 60% layar, bunyi/getar saat berhasil, daftar siswa terpindai), antrean Dexie.
   - Spesifikasi: SB9-F-03, SB9-NF-03, SB9-NF-07, SB9-C-02, SDBM-UI-02, SDBM-UI-04
 
-- [ ] **F-13 Cetak kartu QR siswa** (BE + FE)
+- [x] **F-13 Cetak kartu QR siswa** (BE + FE)
   - Tes dulu: PDF A4 8 kartu/lembar ≤ 5 detik; QR hasil PDF terbaca pemindai F-12.
   - BE: API-14 (kartu bertema biru–pink–putih dengan logo sekolah). FE: layar **S07** pratinjau dan unduh.
   - Spesifikasi: SB9-F-04

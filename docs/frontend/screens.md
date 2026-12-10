@@ -17,7 +17,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
 | S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
-| S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
+| S07 | Kartu QR | `/kartu-qr` | admin | F-13 | **Selesai** |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
 | — | Pengaturan sekolah | `/pengaturan` | admin; kepsek baca saja | F-07 | **Selesai** |
@@ -438,3 +438,63 @@ Sesi ditutup (yang belum dipindai menjadi Alpa):
 |---|---|---|
 | Komputer | ![](img/f12-s04-ditutup-terang-komputer.png) | ![](img/f12-s04-ditutup-gelap-komputer.png) |
 | HP | ![](img/f12-s04-ditutup-terang-hp.png) | ![](img/f12-s04-ditutup-gelap-hp.png) |
+
+## S07 Kartu QR Siswa — F-13
+
+- **Tujuan:** Admin TU mencetak kartu presensi siswa: PDF A4, 8 kartu ukuran KTP per lembar, berisi kode QR yang dipindai di S04 (SB9-F-04, C200 Fitur 4, UC-04).
+- **Peran:** Admin TU saja (Tabel 3.7). Kepala Sekolah dan Guru tidak punya menu ini, dan `/kartu-qr` menampilkan "Akses ditolak".
+- **Komponen** (`src/pages/QrCardsPage.tsx`):
+  - pilihan **Kelas** berisi "4A (10 siswa aktif)" (API-10);
+  - **contoh kartu** `StudentCardPreview`:
+    - meniru PDF: header biru dengan logo, garis pink, nama, NIS, badge pink "Kelas 4A", dan QR contoh;
+    - **selalu warna cetak**, juga di mode gelap (kelas `.print-light`);
+    - kode QR asli tidak pernah dikirim ke peramban (D-36);
+  - keterangan "10 kartu = 2 lembar A4";
+  - tombol **"Cetak Kartu Kelas (PDF)"** dan **"Cetak Kartu Terpilih (N)"**;
+  - daftar siswa aktif dengan kotak centang dan **"Pilih semua"**, untuk kartu pengganti setelah "Buat kartu QR baru" di S06.
+- **Setelah cetak:**
+  - PDF langsung diunduh (`kartu-qr-4A.pdf` / `kartu-qr-4A-2-siswa.pdf`);
+  - pesan hijau "Berhasil: 10 kartu (2 lembar A4) siap dicetak. Berkas … diunduh.";
+  - **Pratinjau PDF** dalam bingkai, tombol **"Unduh lagi"**, dan petunjuk cetak skala 100%.
+  - Saat PDF dibuat, tombol menampilkan "Membuat PDF…" dan tidak bisa ditekan.
+- **Kelas tanpa siswa aktif (UC-04 2a–2b):** muncul "Perhatian: Belum ada data siswa pada kelas ini…" dan tombol cetak tidak aktif. Bila server tetap menolak, pesan merah dari server tampil ("Gagal: Tidak ada data siswa pada kelas yang dipilih").
+- **Endpoint:** API-10, API-15 (`classroom_id`, `is_active=true`, `limit=200`), API-14 (lewat `apiDownload` / `useAuth().download`).
+- **Tes:**
+  - `src/pages/QrCardsPage.test.tsx` (8);
+  - `src/auth/api.test.ts` (`apiDownload`, `filenameFrom`: 4);
+  - `src/lib/download.test.ts` (1);
+  - `src/theme/tokens.test.ts` (`.print-light`);
+  - `src/auth/AuthProvider.test.tsx` (download 401);
+  - `e2e/qr-cards.spec.ts` (5), dengan PDF contoh dari backend:
+    - unduhan dengan nama berkas, berkas diawali `%PDF-`;
+    - siswa terpilih;
+    - kelas kosong;
+    - Kepala Sekolah ditolak;
+    - HP 360 px tanpa geser samping.
+- **Catatan tangkapan layar:** Chromium headless tidak punya penampil PDF, jadi bingkai pratinjau kosong di gambar. Chrome dan Edge biasa menampilkan PDF di bingkai itu. Gambar lembar PDF asli ada di bawah (dibuat dari `e2e/fixtures/kartu-qr-contoh-4A.pdf`, kode contoh, bukan kartu siswa asli).
+
+Pilih kelas dan siswa:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f13-s07-pilih-terang-komputer.png) | ![](img/f13-s07-pilih-gelap-komputer.png) |
+| HP | ![](img/f13-s07-pilih-terang-hp.png) | ![](img/f13-s07-pilih-gelap-hp.png) |
+
+PDF dibuat dan diunduh:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f13-s07-unduh-terang-komputer.png) | ![](img/f13-s07-unduh-gelap-komputer.png) |
+| HP | ![](img/f13-s07-unduh-terang-hp.png) | ![](img/f13-s07-unduh-gelap-hp.png) |
+
+Kelas tanpa siswa aktif:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f13-s07-kosong-terang-komputer.png) | ![](img/f13-s07-kosong-gelap-komputer.png) |
+| HP | ![](img/f13-s07-kosong-terang-hp.png) | ![](img/f13-s07-kosong-gelap-hp.png) |
+
+Hasil PDF (lembar 1, 8 kartu):
+
+![Lembar PDF kartu QR](img/f13-pdf-kartu-lembar1.png)
+

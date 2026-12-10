@@ -205,6 +205,17 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - Status tanpa internet selalu menyebut apa yang terjadi berikutnya ("dikirim otomatis saat ada internet"), agar guru tidak mengulang absen.
 - Setelah absen offline, layar tidak berubah sendiri saat koneksi kembali; hasil sinkron tampil di Beranda.
 
+### Kartu QR cetak (F-13) — `.print-light`
+
+- Kartu dicetak di kertas putih, jadi contoh kartu di S07 (`StudentCardPreview`) **selalu memakai token mode terang** lewat kelas `.print-light` (`src/index.css`, dicek `tokens.test.ts`), juga saat aplikasi dalam mode gelap. Teks di luar kartu (keterangan, tombol) tetap mengikuti tema.
+- Susunan kartu (sama dengan PDF API-14, D-47):
+  - header `primary` dengan logo dan teks `on-primary`;
+  - garis `accent` 1,5 mm;
+  - badan `background`;
+  - nama `text` tebal, NIS `text-muted`, badge kelas `accent-soft` / `accent`.
+- QR selalu hitam di atas putih di PDF agar kontras terbaik untuk kamera. Di contoh layar dipakai pola contoh berwarna `text`, bukan kode asli.
+- Pink hanya penanda (garis, badge), tidak dipakai untuk pesan.
+
 ### Waktu (F-04)
 
 Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezone)` (`src/lib/format.ts`) → "09/12/2026 07.45.00 WIB". Zona waktu diambil dari respons API (`school_settings.timezone`); singkatan WIB/WITA/WIT dari `timeZoneLabel`.

@@ -144,6 +144,25 @@ describe('AuthProvider', () => {
     expect(screen.getByText('pengguna: -')).toBeInTheDocument();
   });
 
+  it('F-13 download: berkas dengan token, keluar bila 401', async () => {
+    storeSession(adminUser);
+    const { calls } = mockFetch({
+      'GET /api/auth/me': { body: adminUser },
+      'GET /api/kartu.pdf': { raw: '%PDF', headers: { 'Content-Disposition': 'attachment; filename="kartu.pdf"' } },
+      'GET /api/rahasia.pdf': { status: 401, body: { detail: { code: 'invalid_token', message: 'Gagal: Sesi tidak sah' } } },
+    });
+    renderAuth();
+    await act(async () => {
+      const file = await auth.download('/kartu.pdf');
+      expect(file.filename).toBe('kartu.pdf');
+    });
+    expect(calls.find((c) => c.url.endsWith('/kartu.pdf'))?.headers.authorization).toBe('Bearer token-tersimpan');
+    await act(async () => {
+      await expect(auth.download('/rahasia.pdf')).rejects.toThrow('Gagal: Sesi tidak sah');
+    });
+    expect(screen.getByText('pengguna: -')).toBeInTheDocument();
+  });
+
   it('login menghapus pemberitahuan lama', async () => {
     storeSession(adminUser);
     mockFetch({

@@ -75,6 +75,10 @@ describe('token warna', () => {
     expect(cssVars(":root:not([data-theme='light'])")).toEqual(EXPECTED_DARK);
   });
 
+  it('F-13: .print-light memakai token mode terang (pratinjau kartu cetak tetap terang di mode gelap)', () => {
+    expect(cssVars('.print-light')).toEqual(EXPECTED_LIGHT);
+  });
+
   it('Tailwind hanya punya warna token (tanpa palet bawaan)', () => {
     const names = Object.keys(tailwindColors).sort();
     expect(names).toEqual([...TOKEN_NAMES, 'current', 'transparent'].sort());

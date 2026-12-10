@@ -5,6 +5,8 @@ export interface MockReply {
   status?: number;
   body?: unknown;
   headers?: Record<string, string>;
+  /** F-13: isi mentah (mis. PDF) dikirim apa adanya, bukan JSON. */
+  raw?: BodyInit;
 }
 
 type Handler = MockReply | ((init: RequestInit) => MockReply | Promise<MockReply>) | 'network-error';
@@ -30,6 +32,9 @@ export function mockFetch(routes: Record<string, Handler>) {
     if (handler === undefined) throw new Error(`fetch tak terduga: ${method} ${path}`);
     if (handler === 'network-error') throw new TypeError('Failed to fetch');
     const reply = typeof handler === 'function' ? await handler(init) : handler;
+    if (reply.raw !== undefined) {
+      return new Response(reply.raw, { status: reply.status ?? 200, headers: reply.headers });
+    }
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status ?? 200,
       headers: { 'Content-Type': 'application/json', ...reply.headers },

@@ -107,3 +107,19 @@
 - `qrcode` 1.5.4 (devDependency) untuk membuat kartu QR di tes dan video kamera tiruan e2e.
 - Tangkapan layar terang/gelap `docs/frontend/img/f12-*`.
 - Laporan: [tasks/F-12-sesi-kelas-pindai-kartu.md](tasks/F-12-sesi-kelas-pindai-kartu.md)
+
+## 2026-12-10 — F-13 Cetak kartu QR siswa
+- Layar **S07 Kartu QR Siswa** (`/kartu-qr`, Admin TU), di `src/pages/QrCardsPage.tsx`:
+  - pilih kelas;
+  - contoh kartu;
+  - daftar siswa aktif dengan pilihan "Pilih semua";
+  - "Cetak Kartu Kelas (PDF)" dan "Cetak Kartu Terpilih (N)";
+  - unduhan otomatis, pratinjau PDF, dan "Unduh lagi";
+  - kelas tanpa siswa → tombol tidak aktif (UC-04 2a).
+- `StudentCardPreview`: contoh kartu yang selalu berwarna cetak (`.print-light` di `src/index.css`).
+- `apiDownload` + `filenameFrom` (`src/auth/api.ts`, bagian kirim dipakai bersama `apiRequest`); `useAuth().download` (401 → keluar); `saveFile` (`src/lib/download.ts`).
+- `fetchMock` tes menerima isi mentah (`raw`).
+- E2E `e2e/qr-cards.spec.ts` dengan PDF contoh `e2e/fixtures/kartu-qr-contoh-4A.pdf`.
+- Tangkapan layar terang/gelap `docs/frontend/img/f13-*`.
+- Laporan: [tasks/F-13-cetak-kartu-qr-siswa.md](tasks/F-13-cetak-kartu-qr-siswa.md)
+

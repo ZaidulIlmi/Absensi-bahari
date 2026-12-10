@@ -1,7 +1,7 @@
 // F-03: pemanggil API — token Bearer, pesan error bahasa Indonesia (SDBM-UI-03).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockFetch } from '../test/fetchMock';
-import { ApiError, apiRequest } from './api';
+import { ApiError, apiDownload, apiRequest, filenameFrom } from './api';
 
 async function failure(promise: Promise<unknown>): Promise<ApiError> {
   try {
@@ -109,5 +109,57 @@ describe('apiRequest', () => {
   it('jawaban 204 tanpa isi menghasilkan undefined', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
     await expect(apiRequest('/x')).resolves.toBeUndefined();
+  });
+});
+
+describe('apiDownload (F-13: berkas PDF kartu QR)', () => {
+  const PDF = '%PDF-1.4 kartu';
+
+  it('mengembalikan isi berkas, nama dari Content-Disposition, dan header', async () => {
+    const { calls } = mockFetch({
+      'GET /api/admin/classes/1/qr-cards.pdf': {
+        raw: PDF,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="kartu-qr-4A.pdf"',
+          'X-Card-Count': '10',
+        },
+      },
+    });
+    const file = await apiDownload('/admin/classes/1/qr-cards.pdf', { token: 'abc' });
+    expect(calls[0].headers.authorization).toBe('Bearer abc');
+    expect(calls[0].headers.accept).toBe('application/pdf, application/json');
+    expect(file.filename).toBe('kartu-qr-4A.pdf');
+    expect(file.headers.get('X-Card-Count')).toBe('10');
+    expect(file.blob.type).toBe('application/pdf');
+    expect(await file.blob.text()).toBe(PDF);
+  });
+
+  it('error server JSON diteruskan sebagai ApiError', async () => {
+    mockFetch({
+      'GET /api/x.pdf': {
+        status: 422,
+        body: { detail: { code: 'no_students', message: 'Gagal: Tidak ada data siswa pada kelas yang dipilih' } },
+      },
+    });
+    const error = await failure(apiDownload('/x.pdf'));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('no_students');
+    expect(error.message).toBe('Gagal: Tidak ada data siswa pada kelas yang dipilih');
+  });
+
+  it('tidak ada internet: pesan koneksi', async () => {
+    mockFetch({ 'GET /api/x.pdf': 'network-error' });
+    const error = await failure(apiDownload('/x.pdf'));
+    expect(error.code).toBe('network_error');
+  });
+
+  it('nama berkas: tanda kutip, tanpa kutip, filename* UTF-8, atau tidak ada', () => {
+    expect(filenameFrom('attachment; filename="kartu-qr-4A.pdf"')).toBe('kartu-qr-4A.pdf');
+    expect(filenameFrom('attachment; filename=kartu.pdf')).toBe('kartu.pdf');
+    expect(filenameFrom("attachment; filename*=UTF-8''kartu%20QR.pdf")).toBe('kartu QR.pdf');
+    expect(filenameFrom('attachment')).toBeNull();
+    expect(filenameFrom(null)).toBeNull();
+    expect(filenameFrom('attachment; filename="../../rahasia.pdf"')).toBe('rahasia.pdf');
   });
 });

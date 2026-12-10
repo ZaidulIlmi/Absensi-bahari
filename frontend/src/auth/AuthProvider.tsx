@@ -3,7 +3,7 @@
 //   API-02 /auth/me; bila server menolak (401), pengguna dikeluarkan dengan pemberitahuan.
 // - Keluar otomatis saat masa berlaku token habis.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, apiRequest, type RequestOptions } from './api';
+import { ApiError, apiDownload, apiRequest, type DownloadedFile, type RequestOptions } from './api';
 import { clearSession, loadSession, saveSession, type AuthUser, type StoredSession } from './session';
 
 interface LoginResponse {
@@ -22,6 +22,8 @@ interface AuthContextValue {
   logout(notice?: string): void;
   /** apiRequest dengan token; 401 → keluar otomatis. */
   request<T>(path: string, options?: Omit<RequestOptions, 'token'>): Promise<T>;
+  /** F-13: apiDownload (berkas, mis. PDF kartu QR) dengan token; 401 → keluar otomatis. */
+  download(path: string): Promise<DownloadedFile>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -49,6 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async <T,>(path: string, options: Omit<RequestOptions, 'token'> = {}): Promise<T> => {
       try {
         return await apiRequest<T>(path, { ...options, token: sessionRef.current?.token });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) logout(withoutPrefix(error.message));
+        throw error;
+      }
+    },
+    [logout],
+  );
+
+  const download = useCallback(
+    async (path: string): Promise<DownloadedFile> => {
+      try {
+        return await apiDownload(path, { token: sessionRef.current?.token, timeoutMs: 60_000 });
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) logout(withoutPrefix(error.message));
         throw error;
@@ -106,8 +120,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [expiresAt, logout]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user: session?.user ?? null, token, notice, login, logout, request }),
-    [session, token, notice, login, logout, request],
+    () => ({ user: session?.user ?? null, token, notice, login, logout, request, download }),
+    [session, token, notice, login, logout, request, download],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
