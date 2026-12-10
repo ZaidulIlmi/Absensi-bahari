@@ -23,9 +23,10 @@ from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 
+from app.services.brand import LIGHT, SCHOOL_NAME
+
 logger = logging.getLogger(__name__)
 
-SCHOOL_NAME = "SD BAHARI MUHAMMADIYAH 9"
 CARD_TITLE = "KARTU PRESENSI SISWA"
 CARDS_PER_PAGE = 8
 COLUMNS, ROWS = 2, 4
@@ -37,18 +38,11 @@ QR_SIZE = 33 * mm  # termasuk zona tenang 4 modul
 QR_BORDER = 4
 PAD = 3.5 * mm
 
-# Token warna mode terang (AGENTS.md bagian 5); PDF dicetak di kertas putih.
-COLORS = {
-    "primary": HexColor("#1B5FAA"),
-    "on_primary": HexColor("#FFFFFF"),
-    "primary_soft": HexColor("#E3EEFA"),
-    "accent": HexColor("#C2255C"),
-    "accent_soft": HexColor("#FCE4EC"),
-    "background": HexColor("#FFFFFF"),
-    "text": HexColor("#0F2540"),
-    "text_muted": HexColor("#4A5D75"),
-    "qr": HexColor("#000000"),  # QR selalu hitam di atas putih agar kontras terbaik untuk kamera
-}
+# Token warna mode terang (AGENTS.md bagian 5, `brand.LIGHT`); PDF dicetak di kertas putih.
+COLORS = {name: HexColor(value) for name, value in LIGHT.items()}
+COLORS["qr"] = HexColor(
+    "#000000"
+)  # QR selalu hitam di atas putih agar kontras terbaik untuk kamera
 
 
 @dataclass(frozen=True)

@@ -21,6 +21,7 @@ dependencies = [
     "python-multipart>=0.0.9",  # F-06: unggah CSV siswa (API-19)
     "reportlab>=4.2",  # F-13: PDF kartu QR (API-14), lisensi BSD
     "segno>=1.6",  # F-13: matriks QR (digambar vektor oleh reportlab), lisensi BSD
+    "openpyxl>=3.1",  # F-14: unduhan laporan Excel (.xlsx), lisensi MIT
 ]
 
 [project.optional-dependencies]

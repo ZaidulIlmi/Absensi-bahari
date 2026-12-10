@@ -152,11 +152,21 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Kartu hilang atau bocor: buat kode baru lewat API-17 (`reset_qr_token`), lalu cetak kartu pengganti dengan `student_id`. Kartu lama ditolak saat dipindai.
 - Berkas logo (`SCHOOL_LOGO_PATH`) dibaca dari disk server yang diatur admin server, bukan diunggah pengguna. Berkas yang rusak diabaikan dan diganti logo pengganti.
 
-## 14. Jalur data (SB9-NF-08)
+## 14. Laporan rekap (F-14) — SB9-F-05, SB9-NF-07
+
+- Hak akses dicek di server:
+  - Admin TU dan Kepala Sekolah membuka semua laporan (Tabel 3.7 "R, lihat & unduh").
+  - Guru hanya membuka laporan siswa kelas walinya (403 `not_homeroom` untuk kelas lain) dan tidak membuka laporan guru.
+- Setiap unduhan (xlsx/pdf) tercatat di log audit `report_downloaded`, berisi pelaku, jenis laporan, periode, kelas, dan jumlah baris (C300 3.6 "unduhan laporan dicatat permanen").
+- Berkas dibuat di memori, tidak disimpan di server, dan dikirim dengan `Cache-Control: no-store`.
+- Excel: teks dari pengguna selalu bertipe teks, sehingga tidak ada rumus dari data (mencegah formula/CSV injection). PDF: teks di-escape sebelum masuk ke Paragraph ReportLab.
+- Laporan tidak memuat kode kartu siswa, koordinat GPS, maupun data wajah. Isinya hanya nama, NIP/NIS, status, dan jam masuk.
+
+## 15. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 15. Rahasia
+## 16. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

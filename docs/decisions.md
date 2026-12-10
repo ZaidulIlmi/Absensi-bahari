@@ -344,3 +344,17 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Siswa nonaktif tidak dicetak**, karena kodenya akan ditolak saat dipindai (F-12). Kelas tanpa siswa aktif → 422 dengan pesan C200 "Gagal: Tidak ada data siswa pada kelas yang dipilih".
 - **Nama panjang:** 11 pt maksimal 2 baris, dikecilkan sampai 8 pt maksimal 3 baris. Bila masih lebih, baris ketiga diakhiri "...". Nama maksimal 120 karakter (`students.full_name`). Huruf Helvetica bawaan PDF memuat huruf Latin termasuk aksen, tetapi tidak aksara non-Latin. Nama siswa di sekolah ini memakai huruf Latin.
 - **Keamanan:** `Cache-Control: no-store`, PDF tidak disimpan di server, dan setiap cetak dicatat di log audit tanpa kode kartu.
+
+## D-48 — Laporan rekap: hari efektif dari data, alpa guru, matriks siswa per sesi (F-14)
+- **Hari efektif guru = tanggal yang punya minimal satu absen guru atau satu sesi kelas.** Sistem belum punya kalender libur sekolah (tidak ada di C300). Menghitung semua hari kerja akan membuat libur nasional dan hari tanpa kegiatan tercatat sebagai alpa. Bila kelak dibutuhkan, tabel kalender bisa ditambah tanpa mengubah API.
+- **Guru tanpa absen pada hari efektif = alpa.** Guru hanya absen masuk (AGENTS.md 6.8) dan sistem tidak punya data izin/sakit guru. SB9-D-08 untuk guru menjadi Hadir/Terlambat/Alpa, sesuai C300 API-44 ("guru hadir/terlambat/alpa"). Hari dihitung mulai tanggal akun guru dibuat. Guru nonaktif tampil bila punya absen di rentang itu.
+- **Rekap siswa per bulan per kelas, kolom = tanggal sesi** (sesuai format rekap bulanan sekolah: H/T/S/I/A per tanggal):
+  - status diambil dari `student_attendances`;
+  - sesi yang masih dibuka: siswa aktif yang belum dipindai = "belum" (`-`);
+  - sesi tertutup tanpa catatan: siswa belum terdaftar di kelas itu, sehingga tidak dihitung. Penutupan sesi selalu mengisi status bawaan untuk seluruh daftar (F-12).
+- **% kehadiran = (hadir + terlambat) / hari yang dihitung × 100**, satu desimal. Terlambat tetap dihitung hadir; jumlah terlambat ditampilkan terpisah.
+- **Rentang guru maksimal 366 hari** (target C200: unduh data 1 tahun ≤ 4 detik). Matriks harian di PDF hanya untuk ≤ 31 hari efektif; Excel selalu memuat sheet "Harian".
+- **Tanpa data:** JSON menjawab 200 dengan `has_data: false` dan pesan "Data presensi tidak ditemukan", sedangkan unduhan menjawab 404 `no_data` tanpa membuat berkas (C200 UC-05 4a–4b).
+- **Guru (wali kelas) membuka rekap siswa kelas walinya** (C200 SB9-F-05 "Guru (Wali Kelas)", Tabel 3.7). C300 Tabel 3.5 hanya menulis Admin, Kepsek; D-27 sudah mencatat perbedaan ini.
+- **Format berkas:** xlsx dengan openpyxl (MIT) dan PDF dengan ReportLab (sudah dipakai F-13). Tema mengikuti token terang (`app/services/brand.py`, dipakai bersama kartu QR).
+

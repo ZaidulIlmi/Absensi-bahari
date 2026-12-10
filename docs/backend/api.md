@@ -73,8 +73,13 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-36 | POST | `/api/student-sessions/{session_id}/sync` | Guru | F-12 | SB9-F-03, SB9-NF-03, SB9-NF-07 |
 | API-37 | PATCH | `/api/student-sessions/{session_id}/attendance/{student_id}` | Guru, Admin | F-12 | SB9-F-03, SB9-F-06 |
 | API-38 | POST | `/api/student-sessions/{session_id}/close` | Guru, Admin | F-12 | SB9-F-03, SB9-F-05 |
+| API-39 | GET | `/api/reports/classes` | Admin, Kepsek, Guru (kelas wali) | F-14 | SB9-F-05 |
+| API-40 | GET | `/api/reports/teachers` | Admin, Kepsek | F-14 | SB9-F-05, SB9-D-08 |
+| API-41 | GET | `/api/reports/teachers/export` | Admin, Kepsek | F-14 | SB9-F-05, SB9-NF-07 |
+| API-42 | GET | `/api/reports/students` | Admin, Kepsek, Guru (kelas wali) | F-14 | SB9-F-05, SB9-D-08 |
+| API-43 | GET | `/api/reports/students/export` | Admin, Kepsek, Guru (kelas wali) | F-14 | SB9-F-05, SB9-NF-07 |
 
-API-39..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -672,6 +677,93 @@ Alur S04: guru memilih kelas (API-24) → buka sesi hari ini (API-33) → unduh 
 - **Kinerja (SB9-F-04):** 40 siswa (5 lembar) jauh di bawah 5 detik (`test_api14_maksimal_5_detik_untuk_40_siswa`).
 - **Kode spesifikasi:** SB9-F-04, SB9-NF-07.
 - **Tes:** `backend/tests/test_qr_cards.py`. PDF dirender lalu QR didekode dengan ZXing dan jsQR, dekoder yang sama dengan S04.
+
+---
+
+## API-39..43 — Laporan rekap (F-14)
+
+Rekap kehadiran guru per rentang tanggal dan siswa per bulan per kelas, dalam bentuk JSON (untuk layar S08 / Rekap Kelas) dan unduhan xlsx/pdf (C200 Fitur 5, UC-05). Angka di JSON dan di berkas berasal dari satu fungsi (`app/services/reports.py`). Keputusan: D-48.
+
+**Hak akses:** Admin TU dan Kepala Sekolah membuka semua laporan. Guru hanya membuka laporan siswa (API-39, 42, 43) untuk **kelas walinya**; kelas lain → 403 `not_homeroom` "Gagal: Anda hanya bisa melihat rekap kelas wali Anda". Laporan guru (API-40/41) untuk Guru → 403.
+
+### API-39 — Kelas untuk filter laporan
+- **Method / path:** `GET /api/reports/classes`.
+- **Response 200:** `{"items": [{"id", "name", "grade", "homeroom_teacher_name", "active_student_count"}]}`, urut tingkat lalu nama. Guru: hanya kelas walinya (bisa kosong).
+
+### API-40 — Rekap guru (JSON)
+- **Method / path:** `GET /api/reports/teachers?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&teacher_id=`.
+- **Bawaan:** `date_from` = tanggal 1 bulan ini, `date_to` = hari ini (zona sekolah). Rekap harian: `date_from` = `date_to`.
+- **Hari efektif (D-48):** tanggal di rentang itu yang punya minimal satu absen guru atau satu sesi kelas. Per guru, hari dihitung mulai tanggal akunnya dibuat. Hari efektif tanpa absen = `alpa`.
+- **Response 200:**
+  ```json
+  { "date_from": "2026-12-01", "date_to": "2026-12-05", "timezone": "Asia/Jakarta",
+    "school_days": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
+    "has_data": true, "message": null,
+    "items": [{"teacher_id": 1, "nip": "1987…", "full_name": "Budi Santoso", "is_active": true,
+               "days": 4, "hadir": 2, "terlambat": 1, "alpa": 1, "percent": 75.0,
+               "average_check_in": "06.52"}],
+    "totals": {"days": 14, "hadir": 4, "terlambat": 2, "alpa": 8, "percent": 42.9},
+    "days": null }
+  ```
+  - `percent` = (hadir + terlambat) / hari × 100, 1 desimal; `null` bila 0 hari.
+  - `average_check_in` = rata-rata jam masuk (zona sekolah).
+  - Guru nonaktif tampil bila punya absen di rentang itu.
+  - Dengan `teacher_id`: `items` berisi satu guru dan `days` = `[{"date", "status": "hadir"|"terlambat"|"alpa", "check_in": "06.50"|null, "source": "online"|"offline"|null}]`.
+  - Tanpa data: `has_data: false`, `message: "Data presensi tidak ditemukan"` (C200 UC-05 4b).
+- **Kode error:**
+  - 422 `invalid_date_range` (`field: date_from`): "Gagal: Rentang tanggal awal tidak boleh melebihi tanggal akhir" (C200 Fitur 5), atau rentang lebih dari 366 hari;
+  - 404 `teacher_not_found`.
+
+### API-41 — Unduh rekap guru
+- **Method / path:** `GET /api/reports/teachers/export?format=xlsx|pdf&date_from=&date_to=&teacher_id=`.
+- **Response 200:** berkas `rekap-guru-<dari>_<sampai>.xlsx|pdf`, `Cache-Control: no-store`.
+  - xlsx: sheet **"Rekap Guru"** (No, Nama, NIP, Hari efektif, Hadir, Terlambat, Alpa, % Kehadiran, Rata-rata jam masuk, baris Jumlah) dan **"Harian"** (H/T/A per hari efektif).
+  - pdf: A4 mendatar, ringkasan dan matriks harian bila ≤ 31 hari efektif.
+- **Kode error:**
+  - 404 `no_data` "Data presensi tidak ditemukan" (berkas tidak dibuat);
+  - 422 `invalid_field` (`format`), `invalid_date_range`.
+- **Log audit:** `report_downloaded` (`report: "teachers"`, `format`, `date_from`, `date_to`, `teacher_id`, `rows`, IP, user agent).
+- **Kinerja:** 1 tahun (30 guru × 250 hari) xlsx ±0,5 detik, pdf ±0,25 detik (target ≤ 4 detik).
+
+### API-42 — Rekap siswa per bulan (JSON)
+- **Method / path:** `GET /api/reports/students?month=YYYY-MM&classroom_id=` (`classroom_id` wajib; `month` bawaan bulan ini).
+- **Response 200:**
+  ```json
+  { "month": "2026-12", "timezone": "Asia/Jakarta",
+    "classroom": {"id": 4, "name": "4A", "grade": "4", "homeroom_teacher_name": "Budi Santoso"},
+    "days": [{"date": "2026-12-01", "session_id": 9, "status": "closed",
+              "counts": {"hadir": 1, "terlambat": 1, "sakit": 1, "izin": 0, "alpa": 1, "belum": 0}}],
+    "items": [{"student_id": 7, "nis": "2024001", "full_name": "Ani Rahma", "is_active": true,
+               "statuses": ["hadir", "hadir", "terlambat"],
+               "counts": {"hadir": 2, "terlambat": 1, "sakit": 0, "izin": 0, "alpa": 0, "belum": 0},
+               "days": 3, "percent": 100.0}],
+    "totals": {"hadir": 5, "terlambat": 2, "sakit": 1, "izin": 1, "alpa": 2, "belum": 2,
+               "days": 13, "percent": 53.8},
+    "has_data": true, "message": null }
+  ```
+  - `days` = sesi kelas itu di bulan itu.
+  - `statuses[i]` = status siswa di sesi ke-i:
+    - `belum` = sesi masih dibuka dan siswa aktif belum dipindai;
+    - `null` = siswa belum terdaftar di kelas itu saat sesi ditutup (tidak dihitung).
+  - Siswa = siswa aktif kelas itu ditambah siswa yang punya catatan di sesi-sesi itu (pindahan/nonaktif).
+  - Kode kartu tidak pernah dikirim.
+- **Kode error:**
+  - 422 `invalid_field` (`classroom_id` kosong; `month` bukan `YYYY-MM`);
+  - 404 `classroom_not_found`;
+  - 403 `not_homeroom` (Guru, kelas lain).
+
+### API-43 — Unduh rekap siswa
+- **Method / path:** `GET /api/reports/students/export?format=xlsx|pdf&month=&classroom_id=`.
+- **Response 200:** berkas `rekap-siswa-<kelas>-<YYYY-MM>.xlsx|pdf`, `no-store`.
+  - xlsx: sheet **"Rekap Siswa"** (No, NIS, Nama, satu kolom per tanggal sesi dengan kode H/T/S/I/A/-, lalu H, T, S, I, A, Belum, % Kehadiran, baris Jumlah) dan **"Per Hari"**.
+  - pdf: matriks yang sama, A4 mendatar, kode A merah, T kuning, S/I biru.
+- **Kode error:** sama dengan API-42, ditambah 404 `no_data` dan 422 `format`.
+- **Log audit:** `report_downloaded` (`report: "students"`, `format`, `month`, `classroom_id`, `classroom_name`, `rows`, IP, user agent).
+- **Kinerja:** kelas 40 siswa (riwayat 1 tahun di database), unduh satu bulan: xlsx ±0,13 detik, pdf ±0,06 detik.
+
+- **Excel aman:** semua teks (nama, NIS) ditulis sebagai teks, sehingga nama seperti `=HYPERLINK(...)` tidak menjadi rumus (formula injection).
+- **Kode spesifikasi (API-39..43):** SB9-F-05, SB9-D-08, SB9-NF-07, SDBM-UI-05.
+- **Tes:** `backend/tests/test_reports.py` (23 tes; angka dibandingkan dengan perhitungan manual di docstring fixture `data`).
 
 ---
 

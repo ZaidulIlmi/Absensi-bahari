@@ -106,3 +106,19 @@
 - Log audit `qr_cards_printed` (tanpa kode kartu).
 - Dependensi baru: `reportlab`, `segno`. Dependensi dev: `pypdfium2`, `zxing-cpp`, `pillow`.
 - Laporan: [tasks/F-13-cetak-kartu-qr-siswa.md](tasks/F-13-cetak-kartu-qr-siswa.md)
+
+## 2026-12-10 — F-14 Laporan rekap
+- API-39 `GET /api/reports/classes` (Guru: kelas wali saja).
+- API-40/41 rekap guru per rentang tanggal:
+  - hari efektif dari data, alpa, % kehadiran, rata-rata jam masuk, detail harian per guru;
+  - unduhan xlsx ("Rekap Guru" + "Harian") dan pdf.
+- API-42/43 rekap siswa per bulan per kelas:
+  - matriks status per tanggal sesi, jumlah per status, %, jumlah per hari;
+  - unduhan xlsx ("Rekap Siswa" + "Per Hari") dan pdf.
+- Rentang terbalik → pesan C200. Tanpa data → "Data presensi tidak ditemukan" (unduhan 404, tanpa berkas). Guru kelas lain → 403.
+- Log audit `report_downloaded`. Excel aman dari formula injection.
+- `app/services/reports.py`, `app/services/report_files.py`, `app/api/reports.py`.
+- `app/services/brand.py`: warna tema dipakai bersama kartu QR (F-13).
+- Dependensi baru: `openpyxl` (MIT).
+- Laporan: [tasks/F-14-laporan-rekap.md](tasks/F-14-laporan-rekap.md)
+

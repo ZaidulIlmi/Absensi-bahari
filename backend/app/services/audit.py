@@ -65,6 +65,8 @@ ACTION_LABELS: dict[str, str] = {
     "student_session_closed": "Sesi absensi siswa ditutup",
     # F-13 (SB9-F-04)
     "qr_cards_printed": "Kartu QR siswa dicetak (PDF)",
+    # F-14 (SB9-F-05)
+    "report_downloaded": "Laporan rekap diunduh",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",
