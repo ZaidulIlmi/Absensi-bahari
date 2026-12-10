@@ -23,6 +23,8 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
 | 403 | `forbidden` | Peran tidak berhak ("Gagal: Anda tidak memiliki akses ke fitur ini") |
 | 409 | `duplicate` | Data unik sudah dipakai (mulai F-05); membawa `field` |
 | 413 | `file_too_large` | Berkas unggahan terlalu besar (mulai F-06) |
+| 413 | `request_too_large` | Badan permintaan > `MAX_REQUEST_BYTES` (bawaan 8 MB), ditolak sebelum dibaca (mulai F-09) |
+| 503 | `face_service_unavailable` | Model wajah, kunci `FACE_EMBEDDING_KEY`, atau pengaturan sekolah belum siap (mulai F-09) |
 | 422 | (daftar FastAPI) | Isian tidak valid |
 | 429 | `too_many_attempts` | Terlalu banyak percobaan; header `Retry-After` (detik) |
 
@@ -40,6 +42,8 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-05 | POST | `/api/admin/teachers` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-06 | PATCH | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-07 | DELETE | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
+| API-08 | POST | `/api/admin/teachers/{teacher_id}/face` | Admin | F-09 | SB9-F-09, SB9-F-02, SB9-NF-05 |
+| API-09 | DELETE | `/api/admin/teachers/{teacher_id}/face` | Admin | F-09 | SB9-F-02, SB9-NF-05 |
 | API-10 | GET | `/api/admin/classes` | Admin, Kepsek | F-06 | SB9-F-06 |
 | API-11 | POST | `/api/admin/classes` | Admin | F-06 | SB9-F-06 |
 | API-12 | PATCH | `/api/admin/classes/{classroom_id}` | Admin | F-06 | SB9-F-06 |
@@ -52,8 +56,10 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-20 | GET | `/api/admin/settings` | Admin, Kepsek | F-07 | SB9-F-01, SB9-F-02 |
 | API-21 | PUT | `/api/admin/settings` | Admin | F-07 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
+| API-25 | POST | `/api/teacher/face/enroll` | Guru | F-09 | SB9-F-02, SB9-F-09, SB9-NF-05 |
+| API-26 | DELETE | `/api/teacher/face` | Guru | F-09 | SB9-F-02, SB9-NF-05 |
 
-API-08, 09, 14 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-14, API-23, 24, 27..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -111,7 +117,7 @@ API-08, 09, 14 dan API-23..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangu
 - **Method / path:** `GET /api/auth/me`
 - **Peran:** Admin, Kepsek, Guru.
 - **Request:** header `Authorization: Bearer <token>`.
-- **Response 200:** objek `user` yang sama dengan API-01.
+- **Response 200:** objek `user` yang sama dengan API-01. Mulai F-09 objek ini juga berisi `face_enrolled` (bool) dan `face_enrolled_at` (UTC, akhiran `Z`) untuk guru; `null` untuk peran lain. Dipakai halaman Rekam Wajah.
 - **Kode error:** 401 (`not_authenticated`, `token_expired`, `invalid_token`, `account_inactive`).
 - **Catatan:** dipakai frontend saat aplikasi dibuka untuk memastikan sesi tersimpan masih berlaku dan peran terbaru.
 - **Kode spesifikasi:** SB9-F-08.
@@ -373,6 +379,58 @@ Bentuk siswa (`StudentOut`), dipakai API-15..17:
 - **Log audit:** `students_imported` dengan `filename`, `total_rows`, `imported`, `failed` (jumlah), `ip`, `user_agent`.
 - **Kode spesifikasi (API-15..19):** SB9-F-06, SB9-F-04, SB9-D-02, SB9-D-03 (CSV saja, D-37), SB9-NF-07.
 - **Tes:** `backend/tests/test_students.py`.
+
+---
+
+## API-08/09, API-25/26 — Wajah guru (F-09)
+
+Aturan bersama (SB9-F-09, SB9-F-02, SB9-NF-05, D-43):
+- **Foto dikirim sebagai base64 di JSON**, bukan multipart: `{"photos": ["<base64 JPEG/PNG>", …]}`. Awalan data URL (`data:image/jpeg;base64,`) diterima. Badan JSON dibaca di memori, jadi foto tidak pernah ditulis ke file sementara; foto dibuang setelah permintaan selesai.
+- **3–5 foto** (frontend mengirim 3), masing-masing ≤ 1 MB setelah didekode. Server menjalankan `sb9_ml.enroll_samples`: tiap foto harus tepat satu wajah yang cukup besar, **liveness ≥ `school_settings.liveness_threshold`**, dan semua foto **orang yang sama** (cosine antar-foto ≥ `face_threshold`).
+- **Wajah tidak boleh milik guru lain:** embedding baru dibandingkan dengan semua sampel guru lain; kemiripan ≥ `face_threshold` → 409 (mencegah satu orang memakai dua akun untuk absen titip). Sampel guru lain yang rusak dilewati dan dicatat di log server.
+- Yang disimpan: satu baris `teacher_face_samples` per foto, kolom `embedding` = `sb9_ml.encrypt_embedding` (AES-256-GCM, kunci `FACE_EMBEDDING_KEY`, data terkait `teacher:<id>`). Rekam ulang **mengganti** semua sampel lama. `teacher_profiles.face_enrolled = 1`, `face_enrolled_at` = waktu UTC.
+- Log audit: `face_enrolled` (`teacher_id`, `by` = `guru`/`admin`, `samples`, skor `liveness` per foto, `ip`, `user_agent`), `face_enroll_failed` (`reason` = kode error, `photo`, atau `matched_teacher_id` untuk wajah ganda), `face_deleted` (`teacher_id`, `by`, `samples`). Embedding tidak pernah masuk log.
+- Simpan ≤ 3 detik (SB9-F-09): di server dev, rekam 3 foto 0,92–1,18 s (termasuk deteksi, liveness, embedding, cek wajah ganda, enkripsi).
+
+Bentuk respons rekam (`EnrollOut`, API-25 dan API-08):
+```json
+{ "face_enrolled": true, "face_enrolled_at": "2026-12-10T01:00:00Z", "samples": 3, "message": "Berhasil: Data wajah tersimpan" }
+```
+
+Kode error rekam (semua `field: "photos"` kecuali 409/503):
+
+| Status | `code` | Pesan |
+|---|---|---|
+| 422 | `invalid_field` | "Gagal: Kirim 3 sampai 5 foto wajah" / "Gagal: Foto 2 terlalu besar (maks. 1 MB)" |
+| 422 | `invalid_image` | "Gagal: Foto 1: Gambar tidak bisa dibaca. Ambil ulang foto wajah." |
+| 422 | `no_face` | "Gagal: Foto 1: Wajah tidak terdeteksi. Hadapkan wajah ke kamera dengan cahaya cukup." |
+| 422 | `multiple_faces` | "Gagal: Foto 1: Terdeteksi lebih dari satu wajah. Pastikan hanya Anda yang ada di depan kamera." |
+| 422 | `face_too_small` | "Gagal: Foto 1: Wajah terlalu jauh. Dekatkan wajah ke kamera." |
+| 422 | `liveness_failed` | "Gagal: Foto 2: Wajah terindikasi foto atau layar. Gunakan wajah asli langsung di depan kamera." |
+| 422 | `faces_inconsistent` | "Gagal: Foto-foto yang diambil bukan orang yang sama. Ulangi rekam wajah." |
+| 409 | `face_registered_elsewhere` | "Gagal: Wajah ini sudah terdaftar untuk guru lain. Hubungi Admin TU." |
+| 503 | `face_service_unavailable` | "Gagal: Layanan wajah belum siap. Hubungi Admin TU." (model hilang, kunci belum diatur, atau `school_settings` belum ada) |
+| 413 | `request_too_large` | "Gagal: Ukuran data terlalu besar" |
+
+### API-25 — Guru merekam wajahnya sendiri
+- **Method / path:** `POST /api/teacher/face/enroll` — **Peran:** Guru (untuk akunnya sendiri).
+- **Request / response / error:** lihat di atas. Akun guru tanpa profil guru → 404 `teacher_profile_not_found`.
+
+### API-26 — Guru menghapus data wajahnya sendiri
+- **Method / path:** `DELETE /api/teacher/face` — **Peran:** Guru.
+- **Response 200:** `{"message": "Berhasil: Data wajah dihapus"}`. Semua sampel dihapus, `face_enrolled = 0`, `face_enrolled_at = NULL`. Guru tidak bisa absen sampai merekam lagi.
+- **Kode error:** 404 `face_not_enrolled` ("Gagal: Data wajah belum direkam"), 404 `teacher_profile_not_found`.
+
+### API-08 — Admin TU merekam (ulang) wajah guru
+- **Method / path:** `POST /api/admin/teachers/{teacher_id}/face` — **Peran:** Admin TU (mis. di komputer TU dengan webcam).
+- **Request / response / error:** sama dengan API-25; guru tidak ada → 404 `teacher_not_found`.
+
+### API-09 — Admin TU mereset wajah guru
+- **Method / path:** `DELETE /api/admin/teachers/{teacher_id}/face` — **Peran:** Admin TU.
+- **Response 200:** `{"message": "Berhasil: Data wajah guru direset"}`.
+- **Kode error:** 404 `face_not_enrolled`, 404 `teacher_not_found`.
+- **Kode spesifikasi (API-08/09/25/26):** SB9-F-09, SB9-F-02, SB9-F-07, SB9-NF-05, SB9-NF-07.
+- **Tes:** `backend/tests/test_faces.py` (memakai paket ML asli dan foto uji publik).
 
 ---
 

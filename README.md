@@ -26,8 +26,8 @@ Aturan kerja: [`AGENTS.md`](AGENTS.md). Daftar fitur dan urutan: [`BUILD_PLAN.md
 cd ml && python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"
 .venv/Scripts/python -m sb9_ml.download --test-data && cd ..   # model ONNX + foto uji (F-08)
 # 2. Backend
-cd backend && python -m venv .venv && .venv/Scripts/pip install -e ".[dev]" && cp .env.example .env
-# isi DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET, SEED_ADMIN_* di .env (lihat backend/README.md bagian Database)
+cd backend && python -m venv .venv && .venv/Scripts/pip install -e ../ml && .venv/Scripts/pip install -e ".[dev]" && cp .env.example .env
+# isi DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET, SEED_ADMIN_*, FACE_EMBEDDING_KEY di .env (lihat backend/README.md)
 .venv/Scripts/alembic upgrade head && .venv/Scripts/python -m app.db.seed
 .venv/Scripts/uvicorn app.main:app --reload --port 8000      # terminal 1
 # 3. Frontend

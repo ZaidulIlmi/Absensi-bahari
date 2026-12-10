@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_login_limiter, require_api
+from app.api.schemas import UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.core.jwt import create_access_token
@@ -49,6 +50,9 @@ class UserOut(BaseModel):
     full_name: str
     role: str
     nip: str | None
+    # F-09: status rekam wajah (hanya guru; null untuk peran lain).
+    face_enrolled: bool | None = None
+    face_enrolled_at: UtcDateTime | None = None
 
 
 class LoginResponse(BaseModel):
@@ -74,10 +78,10 @@ def _dummy_hash() -> str:
     return hash_password(secrets.token_urlsafe(16))
 
 
-def _nip_of(db: Session, user: User) -> str | None:
+def _profile_of(db: Session, user: User) -> TeacherProfile | None:
     if user.role != "guru":
         return None
-    return db.scalar(select(TeacherProfile.nip).where(TeacherProfile.user_id == user.id))
+    return db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == user.id))
 
 
 def _find_user(db: Session, username: str) -> User | None:
@@ -93,12 +97,15 @@ def _find_user(db: Session, username: str) -> User | None:
 
 
 def _user_out(db: Session, user: User) -> UserOut:
+    profile = _profile_of(db, user)
     return UserOut(
         id=user.id,
         username=user.username,
         full_name=user.full_name,
         role=user.role,
-        nip=_nip_of(db, user),
+        nip=profile.nip if profile else None,
+        face_enrolled=profile.face_enrolled if profile else None,
+        face_enrolled_at=profile.face_enrolled_at if profile else None,
     )
 
 

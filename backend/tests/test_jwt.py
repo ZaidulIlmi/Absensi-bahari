@@ -72,7 +72,10 @@ def test_produksi_menolak_rahasia_jwt_lemah():
         Settings(_env_file=None, app_env="production", jwt_secret="ganti-di-env")
     with pytest.raises(ValueError, match="JWT_SECRET"):
         Settings(_env_file=None, app_env="production", jwt_secret="pendek")
-    ok = Settings(_env_file=None, app_env="production", jwt_secret=SECRET)
+    face_key = "A" * 43 + "="  # base64 dari 32 byte (wajib di produksi sejak F-09)
+    ok = Settings(
+        _env_file=None, app_env="production", jwt_secret=SECRET, face_embedding_key=face_key
+    )
     assert ok.jwt_secret == SECRET
 
 

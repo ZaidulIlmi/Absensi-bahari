@@ -60,3 +60,13 @@
 - Batas ditulis sekali di `app/core/settings_limits.py` dan dikirim di API-20 (`limits`, `timezones`) untuk frontend.
 - Log audit `settings_updated` dengan perubahan lama → baru; tanpa log bila tidak ada yang berubah.
 - Laporan: [tasks/F-07-pengaturan-sekolah.md](tasks/F-07-pengaturan-sekolah.md)
+
+## 2026-12-10 — F-09 Pendaftaran wajah guru
+- API-25 `POST /api/teacher/face/enroll` dan API-26 `DELETE /api/teacher/face` (guru sendiri); API-08 `POST` dan API-09 `DELETE /api/admin/teachers/{id}/face` (Admin TU).
+- 3–5 foto base64 di JSON (tidak ada file sementara) → `sb9_ml.enroll_samples` (satu wajah, liveness ≥ ambang Pengaturan, orang yang sama) → embedding AES-256-GCM terikat ke guru di `teacher_face_samples`; rekam ulang mengganti sampel lama.
+- Wajah yang sudah terdaftar untuk guru lain ditolak 409 (mencegah absen titip).
+- Log audit `face_enrolled`, `face_enroll_failed`, `face_deleted` (tanpa embedding).
+- Konfigurasi `FACE_EMBEDDING_KEY` (wajib di produksi) dan `MAX_REQUEST_BYTES` (8 MB, 413 sebelum badan dibaca); model wajah dimuat saat aplikasi mulai.
+- API-02 `/auth/me` ditambah `face_enrolled` dan `face_enrolled_at` untuk guru.
+- Backend memakai paket `sb9_ml` (`pip install -e ../ml`); CI backend mengunduh model + foto uji.
+- Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)

@@ -42,12 +42,15 @@ python -m app.db.seed            # aman diulang; tidak menimpa data yang sudah a
 ## Menjalankan (sementara)
 
 ```bash
+pip install -e ../ml          # F-09: paket wajah sb9_ml
+python -m sb9_ml.download     # F-08/F-09: model ONNX (±40,7 MB, SHA-256 dicek) ke ml/models atau SB9_ML_MODELS_DIR
 pip install -e .
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
 curl http://localhost:8000/api/health    # harus {"status":"ok",...}
 ```
 
 Catatan dependensi dan log audit (F-04, F-06):
+- **F-09:** isi `FACE_EMBEDDING_KEY` (base64 32 byte acak) di `.env`; produksi menolak jalan tanpa kunci. **Cadangkan kunci terpisah** dari cadangan database: kunci hilang berarti semua guru rekam wajah ulang. Model dimuat sekali saat uvicorn mulai (log "Model wajah belum dimuat" bila file belum diunduh; fitur lain tetap jalan). Nginx: `client_max_body_size 8m;` (sama dengan `MAX_REQUEST_BYTES`).
 - Dependensi `tzdata` dipasang otomatis (`pip install -e .`) agar zona waktu sekolah dikenali di server mana pun.
 - Dependensi `python-multipart` (F-06) dipasang otomatis; dibutuhkan FastAPI untuk unggah berkas CSV siswa (API-19). Bila Nginx dipakai, `client_max_body_size` minimal `2m` (batas aplikasi 1 MB).
 - **Disarankan:** pisahkan user database untuk migrasi (hak penuh, dipakai `alembic upgrade head`) dan untuk aplikasi (`DATABASE_URL`). Hak tingkat database tidak bisa dikecualikan per tabel, jadi user aplikasi diberi hak **per tabel**:

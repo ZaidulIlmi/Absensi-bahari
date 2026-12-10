@@ -81,6 +81,8 @@ Aturan tambahan di API (F-05, tanpa perubahan skema): `users.username` tidak bol
 | embedding | TEXT | NN; vektor wajah terenkripsi AES-256, tanpa foto mentah | SB9-NF-05, SB9-D-07 |
 | created_at | DATETIME | NN, DF | SB9-F-09 |
 
+Isi di F-09 (D-43): satu baris per foto rekam (3–5), `embedding` = `"v1:" + base64(nonce ‖ ciphertext ‖ tag)` dari `sb9_ml.encrypt_embedding` (723 karakter untuk 128 angka), terikat ke `teacher:<teacher_id>`. Rekam ulang menghapus baris lama lalu menulis yang baru; reset (API-09/26) menghapus semua baris guru. `teacher_profiles.face_enrolled` / `face_enrolled_at` diperbarui bersamaan. Tidak ada perubahan skema.
+
 ### classrooms — SB9-D-04
 | Kolom | Tipe | Constraint | Kode |
 |---|---|---|---|

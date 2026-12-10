@@ -6,6 +6,8 @@ tabel `school_settings` (F-02, F-07).
 
 from __future__ import annotations
 
+import base64
+import binascii
 from functools import lru_cache
 from typing import Annotated
 
@@ -35,6 +37,13 @@ class Settings(BaseSettings):
     # F-02: database khusus tes (nama wajib berakhiran _test, isinya dihapus saat tes).
     test_database_url: str | None = None
 
+    # F-09 (SB9-NF-05): kunci AES-256 embedding wajah, base64 dari 32 byte acak. Tanpa kunci,
+    # fitur wajah menjawab 503. Buat: python -c "import sb9_ml,base64;print(base64.b64encode(
+    # sb9_ml.generate_key()).decode())". Kunci hilang = semua guru wajib rekam wajah ulang.
+    face_embedding_key: str | None = None
+    # Batas ukuran badan permintaan (foto wajah base64, CSV). Lebih besar → 413.
+    max_request_bytes: int = Field(default=8 * 1024 * 1024, ge=1024 * 1024)
+
     # F-02: akun Admin TU pertama yang dibuat `python -m app.db.seed`.
     seed_admin_username: str = "admin"
     seed_admin_full_name: str = "Admin TU"
@@ -48,6 +57,24 @@ class Settings(BaseSettings):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
 
+    @field_validator("face_embedding_key", mode="after")
+    @classmethod
+    def _check_face_key(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        try:
+            raw = base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError):
+            raw = b""
+        if len(raw) != 32:
+            raise ValueError("FACE_EMBEDDING_KEY harus base64 dari 32 byte acak")
+        return value
+
+    @property
+    def face_key_bytes(self) -> bytes | None:
+        """Kunci AES-256 embedding wajah (SB9-NF-05), atau None bila belum diatur."""
+        return base64.b64decode(self.face_embedding_key) if self.face_embedding_key else None
+
     @model_validator(mode="after")
     def _strong_secret_in_production(self) -> Settings:
         # SB9-F-08 / SB9-NF-08: rahasia JWT lemah = token bisa dipalsukan.
@@ -57,6 +84,9 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"JWT_SECRET wajib diisi acak minimal {MIN_JWT_SECRET_LENGTH} karakter di produksi"
             )
+        # F-09 (SB9-NF-05): produksi wajib punya kunci embedding wajah.
+        if self.app_env == "production" and not self.face_embedding_key:
+            raise ValueError("FACE_EMBEDDING_KEY wajib diisi di produksi")
         return self
 
 

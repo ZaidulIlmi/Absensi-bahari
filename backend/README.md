@@ -8,8 +8,10 @@ REST API `/api` untuk Sistem Informasi Kehadiran SD Bahari Muhammadiyah 9. Dafta
 cd backend
 python -m venv .venv            # Python 3.11
 # Windows: .venv\Scripts\activate   Linux/macOS: source .venv/bin/activate
+pip install -e ../ml            # F-09: paket wajah (sb9_ml), lihat docs/ml/interface.md
 pip install -e ".[dev]"
-cp .env.example .env            # lalu isi nilainya
+python -m sb9_ml.download --test-data   # model ONNX + foto uji (tes wajah butuh keduanya)
+cp .env.example .env            # lalu isi nilainya, termasuk FACE_EMBEDDING_KEY (F-09)
 ```
 
 ## Database

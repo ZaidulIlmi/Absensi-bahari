@@ -49,6 +49,10 @@ ACTION_LABELS: dict[str, str] = {
     "students_imported": "Siswa diimpor dari CSV",
     # F-07 pengaturan sekolah (SB9-F-01, SB9-F-02, SB9-F-07)
     "settings_updated": "Pengaturan sekolah diubah",
+    # F-09 wajah guru (SB9-F-09, SB9-NF-05)
+    "face_enrolled": "Wajah guru direkam",
+    "face_enroll_failed": "Rekam wajah gagal",
+    "face_deleted": "Data wajah guru dihapus",
     # F-02 seed
     "seed_settings_created": "Pengaturan awal sekolah dibuat",
     "seed_admin_created": "Akun Admin TU pertama dibuat",

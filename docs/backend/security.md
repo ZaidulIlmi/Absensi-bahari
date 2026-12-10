@@ -74,6 +74,9 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `student_updated` (F-06) | Admin TU | `student_id`, NIS, `changes`; kartu baru hanya ditulis `"qr_token": "dibuat ulang"`, IP, user agent |
   | `students_imported` (F-06) | Admin TU | nama berkas, jumlah baris, berhasil, gagal, IP, user agent |
   | `settings_updated` (F-07) | Admin TU | `changes` = `{kolom: [lama, baru]}` (radius, ambang wajah/liveness, koordinat, jam, dll.), IP, user agent |
+  | `face_enrolled` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel, skor liveness per foto, IP, user agent (**tanpa embedding**) |
+  | `face_enroll_failed` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, `reason` (mis. `liveness_failed`, `face_registered_elsewhere`), nomor foto atau `matched_teacher_id`, IP, user agent |
+  | `face_deleted` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel dihapus, IP, user agent |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
@@ -100,15 +103,25 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Batas keamanan presensi **dicek di server**, bukan hanya di formulir: radius ≤ 100 m, ambang kemiripan wajah ≥ 0,60, ambang liveness ≥ 0,50 (`app/core/settings_limits.py`). Admin bisa memperketat (radius lebih kecil, ambang lebih tinggi), tetapi tidak bisa melonggarkan di bawah C200.
 - Setiap perubahan tercatat dengan nilai lama dan baru, sehingga pelonggaran/pengetatan bisa ditelusuri (SB9-NF-07).
 
-## 9. Jalur data (SB9-NF-08)
+## 9. Data biometrik wajah (F-08, F-09) — SB9-NF-05, SB9-NF-06, SB9-D-07
+
+- **Foto tidak pernah disimpan.** Foto dikirim sebagai base64 di badan JSON (API-25/08), diproses di memori oleh `sb9_ml`, lalu dibuang. Tidak ada multipart, sehingga parser unggahan tidak menulis file sementara. Tes `test_api25_foto_tidak_tersimpan_di_disk_maupun_database` gagal bila ada file yang dibuka untuk ditulis selama permintaan.
+- **Yang disimpan hanya embedding terenkripsi** AES-256-GCM (`sb9_ml.encrypt_embedding`) di `teacher_face_samples.embedding`. Kunci 32 byte di `.env` (`FACE_EMBEDDING_KEY`, base64), **wajib di produksi** (aplikasi menolak jalan tanpa kunci); di pengembangan tanpa kunci fitur wajah menjawab 503.
+- **Embedding terikat ke guru:** data terkait GCM `teacher:<id>`; embedding yang disalin ke baris guru lain gagal didekripsi.
+- **Satu wajah, satu akun:** saat rekam, wajah dibandingkan dengan sampel semua guru lain; mirip ≥ ambang → ditolak 409 dan dicatat (`matched_teacher_id`) agar Admin TU bisa memeriksa.
+- **Liveness saat rekam:** foto cetak/layar ditolak (ambang dari Pengaturan), sehingga sampel acuan berasal dari wajah asli.
+- **Kunci hilang = data wajah tidak bisa dibaca.** Simpan cadangan kunci terpisah dari cadangan database. Mengganti kunci berarti semua guru rekam ulang (awalan `v1:` disiapkan untuk rotasi kunci nanti).
+- Hak akses: guru hanya merekam/menghapus wajahnya sendiri (API-25/26); Admin TU untuk semua guru (API-08/09); Kepala Sekolah tidak bisa.
+- Batas badan permintaan 8 MB (`MAX_REQUEST_BYTES`) ditolak sebelum dibaca (413); Nginx juga dibatasi (`deployment.md`).
+
+## 10. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 10. Rahasia
+## 11. Rahasia
 
-Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`. Contoh tanpa nilai asli di `backend/.env.example`.
+Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 
 ## Belum dikerjakan
 
-- Enkripsi embedding wajah AES-256 (F-08, F-09; SB9-NF-05).
 - Header keamanan, CSP, HTTPS wajib, cek ulang semua endpoint (F-17).

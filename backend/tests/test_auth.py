@@ -73,6 +73,8 @@ def test_login_benar_dengan_username(client, conn):
         "full_name": "Siti Aminah",
         "role": "admin",
         "nip": None,
+        "face_enrolled": None,
+        "face_enrolled_at": None,
     }
 
 
@@ -209,6 +211,21 @@ def test_me_dengan_token_dari_login(client, conn):
     assert body["full_name"] == "Bu Rina"
     assert body["role"] == "guru"
     assert body["nip"] == "NIP-ME-1"
+    # F-09: status rekam wajah guru (halaman Rekam Wajah).
+    assert body["face_enrolled"] is False
+    assert body["face_enrolled_at"] is None
+
+
+def test_me_menampilkan_status_wajah_setelah_rekam(client, conn):
+    user_id = add_teacher(conn, nip="NIP-ME-2", username="guru.wajah")
+    conn.exec_driver_sql(
+        "UPDATE teacher_profiles SET face_enrolled = 1, face_enrolled_at = '2026-12-10 01:00:00' "
+        f"WHERE user_id = {user_id}"
+    )
+    token = login(client, "guru.wajah").json()["access_token"]
+    body = client.get("/api/auth/me", headers=bearer(token)).json()
+    assert body["face_enrolled"] is True
+    assert body["face_enrolled_at"] == "2026-12-10T01:00:00Z"
 
 
 def test_token_kedaluwarsa_401(client, conn):

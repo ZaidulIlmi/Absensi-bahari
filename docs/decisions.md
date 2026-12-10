@@ -282,3 +282,13 @@ Dipilih pengguna (2026-12-10). Tes otomatis memakai potret resmi domain publik (
 - Angka tetap: gambar diperkecil ke sisi terpanjang 1280 px; skor deteksi ≥ 0,9 dan NMS 0,3 (bawaan demo OpenCV Zoo); tinggi wajah minimal 64 px ("Wajah terlalu jauh"); lebih dari satu wajah ditolak (mencegah absen titip).
 - **Kesamaan server ↔ browser** diuji per model dengan masukan tetap (`ml/tests/fixtures/parity.json` + `frontend/src/ml/parity.test.ts`, toleransi 0,001). Pra-pemrosesan browser diuji di F-11.
 - **Enkripsi embedding (SB9-NF-05):** AES-256-GCM (`cryptography`), teks `v1:` + base64(nonce 12 ‖ ciphertext 512 ‖ tag 16) untuk kolom TEXT `teacher_face_samples.embedding`. `associated_data` (mis. `teacher:7`) diautentikasi sehingga embedding tidak bisa dipindah ke guru lain. Kunci 32 byte disimpan di `.env` backend (F-09); awalan versi memungkinkan ganti format/kunci nanti.
+
+## D-43 — Rekam wajah: foto dikirim ke server, embedding dihitung di server (F-09)
+C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser)". Dimaknai **kamera di browser**, bukan embedding dihitung browser:
+- Browser mengambil **3 foto JPEG** (kamera depan, jeda 0,7 detik) dan mengirim **base64 di JSON** ke API-25/API-08. Server menjalankan `sb9_ml.enroll_samples` (satu wajah, liveness ≥ ambang Pengaturan, semua foto orang yang sama), mengenkripsi embedding, lalu membuang foto. Alasannya: embedding kiriman browser bisa dipalsukan dan liveness bisa dilewati. JSON dipakai, bukan multipart, karena parser multipart Starlette menulis unggahan > 1 MB ke file sementara; JSON tetap di memori ("foto tidak tersimpan di disk", BUILD_PLAN F-09).
+- **3–5 sampel per guru** (C300 tabel `teacher_face_samples` memang satu-ke-banyak). Absen (F-10) memakai kemiripan tertinggi terhadap semua sampel. Rekam ulang mengganti semua sampel.
+- **Satu wajah, satu akun:** wajah yang mirip (≥ ambang) dengan sampel guru lain ditolak 409 dan dicatat `matched_teacher_id`. Ini mencegah satu orang mendaftarkan wajahnya di dua akun untuk absen titip. Tidak diminta C200, tetapi sejalan dengan tujuan SB9-F-02.
+- **Status wajah di API-02** (`face_enrolled`, `face_enrolled_at` untuk guru): halaman Rekam Wajah butuh status sebelum API-23 (profil guru) dibangun di F-10.
+- **Kunci `FACE_EMBEDDING_KEY`** di `.env` (base64 32 byte), wajib di produksi; tanpa kunci fitur wajah menjawab 503. Batas badan permintaan 8 MB (413), foto ≤ 1 MB.
+- **Kotak kamera 62vh** (C200 SDBM-UI-04: ≥ 60% tinggi layar). Dengan `60vh` tepat, tinggi terukur 506,39 px dari target 506,4 px di layar 844 px (pembulatan piksel), jadi diberi cadangan 2%.
+- Admin TU juga bisa merekam wajah guru dari S06 (API-08) dengan komponen kamera yang sama, misalnya untuk guru yang HP-nya bermasalah.

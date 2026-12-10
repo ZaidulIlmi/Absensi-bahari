@@ -39,3 +39,31 @@ def test_test_database_and_seed_settings_optional(monkeypatch):
     assert settings.seed_admin_username == "admin"
     assert settings.seed_admin_full_name == "Admin TU"
     assert settings.seed_admin_password is None
+
+
+# --- F-09: kunci embedding wajah (SB9-NF-05) ------------------------------------------------
+
+
+def test_kunci_wajah_opsional_di_pengembangan():
+    s = Settings(_env_file=None)
+    assert s.face_embedding_key is None
+    assert s.face_key_bytes is None
+
+
+def test_kunci_wajah_base64_32_byte():
+    import base64
+
+    import pytest
+
+    key = base64.b64encode(bytes(range(32))).decode()
+    assert Settings(_env_file=None, face_embedding_key=key).face_key_bytes == bytes(range(32))
+    for bad in ("pendek", base64.b64encode(b"x" * 16).decode(), "bukan base64!!"):
+        with pytest.raises(ValueError, match="FACE_EMBEDDING_KEY"):
+            Settings(_env_file=None, face_embedding_key=bad)
+
+
+def test_produksi_wajib_kunci_wajah():
+    import pytest
+
+    with pytest.raises(ValueError, match="FACE_EMBEDDING_KEY"):
+        Settings(_env_file=None, app_env="production", jwt_secret="x" * 40)

@@ -3,6 +3,8 @@ name = "sb9-backend"
 version = "0.1.0"
 description = "Backend Sistem Informasi Kehadiran Terintegrasi SD Bahari Muhammadiyah 9"
 requires-python = ">=3.11,<3.12"
+# F-09: juga butuh paket ML lokal `sb9-ml` (folder ../ml): `pip install -e ../ml` (tidak ditulis di
+# sini karena pip tidak menerima path relatif sebagai dependensi).
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
