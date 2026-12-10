@@ -77,8 +77,9 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   | `face_enrolled` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel, skor liveness per foto, IP, user agent (**tanpa embedding**) |
   | `face_enroll_failed` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, `reason` (mis. `liveness_failed`, `face_registered_elsewhere`), nomor foto atau `matched_teacher_id`, IP, user agent |
   | `face_deleted` (F-09) | guru sendiri / Admin TU | `teacher_id`, `by`, jumlah sampel dihapus, IP, user agent |
-  | `teacher_checkin` (F-10) | guru | `attendance_id`, status, jarak, akurasi GPS, skor liveness dan kemiripan, IP, user agent (**tanpa foto**) |
+  | `teacher_checkin` (F-10, F-11 `source = offline`) | guru | `attendance_id`, status, jarak, akurasi GPS, skor liveness dan kemiripan, IP, user agent (**tanpa foto**) |
   | `teacher_checkin_failed` (F-10) | guru | `reason` (mis. `outside_radius`, `gps_inaccurate`, `nonce_used`, `liveness_failed`, `face_mismatch`, `outside_checkin_hours`, `already_checked_in`), jarak/skor yang sudah dihitung, IP, user agent |
+  | `offline_pack_issued` (F-11) | guru | jumlah sampel dan nonce, `expires_at`, IP, user agent (**tanpa kunci paket**) |
 
 - Kata sandi (benar maupun salah) tidak pernah masuk log.
 
@@ -125,11 +126,19 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - **Jam absen dari server**, bukan dari perangkat: jam HP yang diubah tidak memengaruhi status hadir/terlambat (`captured_at` hanya keterangan).
 - Setiap percobaan (berhasil dan gagal, termasuk alasan dan skor) tercatat di log audit (SB9-NF-07, C200 UC-02 6b/12b/12d).
 
-## 11. Jalur data (SB9-NF-08)
+## 11. Absen tanpa internet (F-11) — SB9-NF-05, SB9-NF-06, SB9-NF-07, D-45
+
+- **Paket offline:** embedding guru dienkripsi ulang dengan kunci paket acak per unduhan (AES-256-GCM, terikat `teacher:<id>`); `FACE_EMBEDDING_KEY` server tidak pernah dikirim. Di HP kunci paket disimpan sebagai CryptoKey **tidak bisa diekspor** di IndexedDB; embedding hanya dibuka di memori saat mencocokkan. Paket berlaku 7 hari dan dihapus saat "Keluar" atau saat akun lain masuk.
+- **Foto tetap tidak disimpan** di HP maupun server; antrean hanya berisi embedding, skor, lokasi, dan waktu.
+- **Server tidak percaya HP:** setiap kejadian dicek ulang (nonce offline sekali pakai untuk tanggal kejadian, umur ≤ 24 jam, waktu tidak di masa depan, jam absen, satu absen per tanggal, akurasi, jarak haversine, ambang liveness, kemiripan embedding terhadap sampel terenkripsi di server).
+- **Risiko yang tersisa:** klien yang dimodifikasi bisa mengirim embedding hasil kamera orang yang sama yang diambil di tempat lain, atau skor liveness palsu. Batasannya: satu nonce per tanggal; embedding yang sama persis dengan sampel terdaftar ditolak (`embedding_replayed`, ambang 0,995); lokasi dan waktu tetap dicek; semua kejadian ditandai `source = offline` dan tercatat di log audit untuk pemeriksaan Admin TU. Absen online (API-29) tetap jalur utama karena wajah dan liveness dihitung di server.
+- **Model yang diunduh HP** dicek SHA-256-nya sebelum dipakai, sehingga model yang ditukar di perjalanan ditolak.
+
+## 12. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 12. Rahasia
+## 13. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

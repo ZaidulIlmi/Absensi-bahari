@@ -62,8 +62,10 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-27 | GET | `/api/teacher/attendance/today` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-28 | GET | `/api/teacher/attendance/history` | Guru | F-10 | SB9-F-05 |
 | API-29 | POST | `/api/teacher/attendance/check-in` | Guru | F-10 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02 |
+| API-30 | POST | `/api/teacher/attendance/sync` | Guru | F-11 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07 |
+| API-31 | GET | `/api/teacher/offline-pack` | Guru | F-11 | SB9-F-01, SB9-F-02, SB9-NF-05 |
 
-API-14, 24, 30..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+API-14, 24, 32..44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
 
 ---
 
@@ -508,6 +510,47 @@ Bentuk status hari ini (`TodayOut`, dipakai API-23 dan API-27):
 - **Kode error:** 422 `invalid_date_range` ("Gagal: Tanggal awal harus sebelum atau sama dengan tanggal akhir" / "Gagal: Rentang tanggal maksimal 366 hari").
 - **Kode spesifikasi (API-23, 27..29):** SB9-F-01, SB9-F-02, SB9-F-07, SB9-F-05, SB9-F-08, SB9-NF-01, SB9-NF-02, SB9-NF-07.
 - **Tes:** `backend/tests/test_checkin.py` (46 tes, model ML asli).
+
+---
+
+## API-30, API-31 — Absen guru tanpa internet (F-11)
+
+Alur: saat online HP mengunduh paket (API-31); tanpa internet wajah dicek di HP dengan model ONNX yang sama dan absen disimpan di antrean; saat online lagi antrean dikirim (API-30) dan **server mengecek ulang semuanya** (D-45, `docs/frontend/offline.md`).
+
+### API-31 — Paket offline
+- **Method / path:** `GET /api/teacher/offline-pack` — **Peran:** Guru.
+- **Response 200:**
+  ```json
+  {
+    "teacher_id": 3,
+    "generated_at": "2026-12-11T00:30:00Z", "expires_at": "2026-12-18T00:30:00Z",
+    "pack_key": "<base64 32 byte, acak per unduhan>",
+    "samples": ["<base64(iv 12 ‖ AES-256-GCM(embedding float32 LE) ‖ tag), data terkait teacher:3>"],
+    "nonces": [{"date": "2026-12-11", "nonce": "off-…"}, "… 7 tanggal sekolah"],
+    "settings": {"school_name", "latitude", "longitude", "radius_m", "max_accuracy_m", "checkin_start", "checkin_end", "late_after", "timezone", "face_threshold", "liveness_threshold", "max_sync_age_hours"},
+    "models": [{"key": "detector", "filename": "face_detection_yunet_2023mar.onnx", "sha256": "8f23…", "url": "/models/face_detection_yunet_2023mar.onnx"}, "…"]
+  }
+  ```
+- Embedding guru (yang tersimpan dengan `FACE_EMBEDDING_KEY`) **dienkripsi ulang** dengan kunci paket baru setiap unduhan; kunci server tidak pernah keluar. HP menyimpan kunci paket sebagai CryptoKey yang tidak bisa diekspor.
+- **Nonce offline:** berawalan `off-`, satu per tanggal sekolah untuk hari ini + 6 hari, disimpan di `teacher_nonces`. Unduh ulang memakai nonce yang sama bila belum terpakai. Nonce offline yang tidak terpakai dan lebih tua dari 2 hari dihapus.
+- **Log audit:** `offline_pack_issued` (`teacher_id`, jumlah sampel, jumlah nonce, `expires_at`, IP, user agent; tanpa kunci).
+- **Kode error:** 409 `face_not_enrolled`, 503 `face_service_unavailable` (kunci belum diatur), 404 `teacher_profile_not_found`.
+
+### API-30 — Sinkronisasi absen offline
+- **Method / path:** `POST /api/teacher/attendance/sync` — **Peran:** Guru.
+- **Request:** `{"events": [ … 1–20 kejadian … ]}` (0 atau > 20 → 422). Satu kejadian:
+  ```json
+  { "client_event_id": "<UUID>", "nonce": "off-…", "captured_at": "2026-12-10T23:45:00Z",
+    "latitude": -7.21827, "longitude": 112.78341, "accuracy_m": 12.0,
+    "embedding": [128 angka dari onnxruntime-web], "liveness": 0.93, "device_info": "Android 13; Chrome 128" }
+  ```
+- **Response 200:** `{"results": [{"client_event_id", "result": "accepted"|"duplicate"|"rejected", "code", "message", "attendance": {…}|null}]}` — satu hasil per kejadian, urutan sama. Kejadian diproses dan disimpan sendiri-sendiri.
+- **Pemeriksaan per kejadian** (urutan): isian lengkap (`invalid_event`); `client_event_id` sudah tersimpan → `duplicate` (data yang sama, tanpa ganda; milik guru lain → `invalid_event`); wajah terekam (`face_not_enrolled`); `captured_at` ≤ sekarang + 5 menit (`captured_in_future`); umur ≤ `max_sync_age_hours` (`too_old`, bawaan 24 jam); jam `captured_at` (zona sekolah) dalam jam absen (`outside_checkin_hours`); belum ada absen tanggal itu (`already_checked_in`); nonce `off-` milik guru, **tanggal = tanggal `captured_at`**, belum dipakai (`invalid_nonce`, `nonce_used`; langsung ditandai terpakai); akurasi GPS (`gps_inaccurate`); jarak haversine (`outside_radius`); liveness ≥ ambang (`liveness_failed`); kemiripan embedding dengan sampel ≥ **0,995** → `embedding_replayed` (salinan data terdaftar, bukan tangkapan kamera); kemiripan < ambang → `face_mismatch`.
+- **Disimpan:** `source = offline`, `check_in_at` = `captured_at` = waktu foto di HP, status hadir/terlambat **dari `captured_at`**, `synced_at` = waktu server, `synced_late = 1` bila diterima setelah `teacher_checkin_end` hari itu (atau hari berikutnya), `liveness_score`, jarak, `device_info`.
+- **Log audit setiap kejadian:** `teacher_checkin` (`source = offline`, `client_event_id`, status, jarak, liveness, kemiripan, `synced_late`) atau `teacher_checkin_failed` (`source = offline`, `client_event_id`, `reason`, skor/jarak).
+- **Pesan:** sama dengan API-29 untuk alasan yang sama; tambahan: "Gagal: Absen tanpa internet lebih dari 24 jam baru terkirim, tidak bisa diterima", "Gagal: Jam di perangkat tidak wajar (di masa depan)", "Gagal: Data wajah tidak wajar (sama persis dengan data terdaftar)", "Gagal: Data absen tidak lengkap atau rusak". Berhasil: "Berhasil: Absen tanpa internet pukul 06.45 WIB tersimpan (Hadir)".
+- **Kode spesifikasi (API-30/31):** SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-05, SB9-NF-06, SB9-NF-07.
+- **Tes:** `backend/tests/test_offline.py` (36 tes, model ML asli untuk embedding).
 
 ---
 

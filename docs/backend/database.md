@@ -158,7 +158,7 @@ Aturan di API (F-06, D-36): `qr_token` diisi server (`app/services/qr_tokens.py`
 | synced_late | BOOLEAN | NN, DF 0 | SB9-F-03 |
 | created_at | DATETIME | NN, DF | SB9-D-01 |
 
-Isi di F-10 (API-29, online): `date` = tanggal sekolah, `check_in_at` = waktu server (UTC), `captured_at` = waktu foto dari perangkat (keterangan), `distance_m` dihitung server (haversine, 1 desimal), `liveness_score` 4 desimal, `method = face`, `source = online`, `client_event_id` dari perangkat (UUID, kunci kiriman ulang), `device_info` = user agent (255 karakter). `synced_at`/`synced_late` dipakai F-11 (offline). Kemiripan wajah tidak punya kolom; dicatat di log audit `teacher_checkin`.
+Isi di F-10 (API-29, online): `date` = tanggal sekolah, `check_in_at` = waktu server (UTC), `captured_at` = waktu foto dari perangkat (keterangan), `distance_m` dihitung server (haversine, 1 desimal), `liveness_score` 4 desimal, `method = face`, `source = online`, `client_event_id` dari perangkat (UUID, kunci kiriman ulang), `device_info` = user agent (255 karakter). F-11 (API-30, `source = offline`): `check_in_at` = `captured_at` = waktu foto di HP, status dari `captured_at`, `synced_at` = waktu server menerima, `synced_late = 1` bila diterima setelah `teacher_checkin_end` tanggal itu. Kemiripan wajah tidak punya kolom; dicatat di log audit `teacher_checkin`.
 
 ### teacher_nonces — SB9-F-07
 | Kolom | Tipe | Constraint | Kode |
@@ -170,7 +170,7 @@ Isi di F-10 (API-29, online): `date` = tanggal sekolah, `check_in_at` = waktu se
 | used_at | DATETIME | NULL; terisi saat nonce dipakai | SB9-F-07 |
 | created_at | DATETIME | NN, DF | SB9-F-07 |
 
-Isi di F-10: satu baris per panggilan API-27 (guru sudah merekam wajah dan belum absen). `nonce` = `secrets.token_urlsafe(32)`, `created_at` diisi waktu server saat dibuat (dasar kedaluwarsa 15 menit), `used_at` diisi pada percobaan absen pertama. Nonce tanggal sebelumnya milik guru itu dihapus saat nonce baru dibuat. Tidak ada perubahan skema.
+Isi di F-10: satu baris per panggilan API-27 (guru sudah merekam wajah dan belum absen). `nonce` = `secrets.token_urlsafe(32)`, `created_at` diisi waktu server saat dibuat (dasar kedaluwarsa 15 menit), `used_at` diisi pada percobaan absen pertama. Nonce tanggal sebelumnya milik guru itu dihapus saat nonce baru dibuat. F-11: nonce **offline** berawalan `off-`, satu per tanggal (hari ini + 6) dari API-31, tanpa batas 15 menit tetapi hanya sah untuk tanggalnya; yang tidak terpakai dan lebih tua dari 2 hari dihapus. Tidak ada perubahan skema.
 
 ### audit_logs — SB9-NF-07
 | Kolom | Tipe | Constraint | Kode |

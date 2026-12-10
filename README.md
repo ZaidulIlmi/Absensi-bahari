@@ -41,6 +41,7 @@ Di Linux/macOS ganti `.venv/Scripts/` dengan `.venv/bin/`.
 ## Menjalankan semua tes
 
 ```bash
+(cd ml && .venv/Scripts/python -m sb9_ml.parity --write-rgb)   # F-11: piksel foto uji untuk tes pipeline browser
 (cd ml && .venv/Scripts/pytest --cov)
 (cd backend && .venv/Scripts/pytest --cov)
 (cd frontend && npm run coverage && npm run e2e)

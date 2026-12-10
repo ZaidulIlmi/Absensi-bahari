@@ -77,3 +77,9 @@
 - Pesan C200 Fitur 1/2/7 dan UC-02 (jarak ditampilkan); setiap percobaan tercatat (`teacher_checkin`, `teacher_checkin_failed`).
 - `app/core/clock.py` (`get_now`) agar waktu bisa ditetapkan di tes; `app/services/geo.py` (haversine), `app/services/attendance.py`.
 - Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)
+
+## 2026-12-10 — F-11 Absen guru tanpa internet + sinkronisasi
+- API-31 `GET /api/teacher/offline-pack`: embedding terenkripsi ulang dengan kunci paket acak, 7 nonce offline (`off-`, satu per tanggal), pengaturan absen, daftar model + SHA-256; log `offline_pack_issued`.
+- API-30 `POST /api/teacher/attendance/sync`: 1–20 kejadian, tiap kejadian dicek ulang penuh (nonce tanggal kejadian, umur ≤ 24 jam, jam dan status dari `captured_at`, satu absen per tanggal, akurasi, jarak, liveness, kemiripan embedding, tolak salinan sampel); `source = offline`, `synced_at`, `synced_late`; id ganda → `duplicate` tanpa data ganda; setiap kejadian tercatat.
+- `app/services/offline.py`.
+- Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)

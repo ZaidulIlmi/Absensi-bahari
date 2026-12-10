@@ -1,6 +1,7 @@
-"""GURU: profil dan absen masuk (/api/teacher) — API-23, API-27, API-28, API-29 (F-10).
+"""GURU: profil dan absen masuk (/api/teacher) — API-23, API-27..29 (F-10), API-30, API-31 (F-11).
 
-SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02, SB9-F-05 (riwayat). Hanya absen masuk.
+SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02, SB9-NF-05, SB9-F-05 (riwayat).
+Hanya absen masuk.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import re
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +24,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.models import Classroom, TeacherAttendance, TeacherProfile, User
 from app.services import attendance as svc
+from app.services import offline
 from app.services.faces import MAX_PHOTO_BYTES
 
 router = APIRouter(prefix="/teacher", tags=["guru"])
@@ -323,3 +325,139 @@ def attendance_history(
             for r in rows
         ],
     )
+
+
+# --- F-11: absen tanpa internet ------------------------------------------------------------------
+
+
+class PackNonce(BaseModel):
+    date: date
+    nonce: str
+
+
+class PackSettings(BaseModel):
+    school_name: str
+    latitude: float
+    longitude: float
+    radius_m: int
+    max_accuracy_m: int
+    checkin_start: str
+    checkin_end: str
+    late_after: str
+    timezone: str
+    face_threshold: float
+    liveness_threshold: float
+    max_sync_age_hours: int
+
+
+class PackModel(BaseModel):
+    key: str
+    filename: str
+    sha256: str
+    url: str
+
+
+class OfflinePackOut(BaseModel):
+    teacher_id: int
+    generated_at: UtcDateTime
+    expires_at: UtcDateTime
+    pack_key: str
+    samples: list[str]
+    nonces: list[PackNonce]
+    settings: PackSettings
+    models: list[PackModel]
+
+
+class OfflineEvent(BaseModel):
+    """Satu absen yang direkam HP tanpa internet. Diperiksa per kejadian (bukan 422 seluruhnya)."""
+
+    client_event_id: str | None = None
+    nonce: str | None = None
+    captured_at: datetime | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    accuracy_m: float | None = None
+    embedding: list[float] | None = None
+    liveness: float | None = None
+    device_info: str | None = None
+
+
+class SyncBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    events: list[OfflineEvent] = Field(min_length=1, max_length=20)
+
+
+class SyncResult(BaseModel):
+    client_event_id: str
+    result: str
+    code: str
+    message: str
+    attendance: AttendanceOut | None
+
+
+class SyncOut(BaseModel):
+    results: list[SyncResult]
+
+
+@router.get("/offline-pack", response_model=OfflinePackOut, openapi_extra={"x-api-id": "API-31"})
+def offline_pack(
+    request: Request,
+    user: User = Depends(require_api("API-31")),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    now: datetime = Depends(get_now),
+) -> OfflinePackOut:
+    """API-31 (SB9-F-01, SB9-F-02, SB9-NF-05): paket absen tanpa internet (embedding terenkripsi,
+    nonce 7 hari, pengaturan, daftar model)."""
+    profile = _profile(db, user)
+    row = svc.school_settings(db)
+    if settings.face_key_bytes is None:
+        raise api_error(
+            503, "face_service_unavailable", "Gagal: Layanan wajah belum siap. Hubungi Admin TU."
+        )
+    if not profile.face_enrolled:
+        raise api_error(
+            409,
+            "face_not_enrolled",
+            "Gagal: Wajah belum direkam. Rekam wajah dulu di menu Rekam Wajah",
+        )
+    pack = offline.build_pack(
+        db, settings, request, profile=profile, actor_user_id=user.id, row=row, now=now
+    )
+    return OfflinePackOut(**pack)
+
+
+@router.post("/attendance/sync", response_model=SyncOut, openapi_extra={"x-api-id": "API-30"})
+def sync_offline(
+    body: SyncBody,
+    request: Request,
+    user: User = Depends(require_api("API-30")),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    now: datetime = Depends(get_now),
+) -> SyncOut:
+    """API-30 (SB9-F-01, SB9-F-02, SB9-NF-07): kirim absen offline; tiap kejadian dicek ulang."""
+    profile = _profile(db, user)
+    flow = offline.OfflineSync(
+        db,
+        settings,
+        request,
+        profile=profile,
+        actor_user_id=user.id,
+        row=svc.school_settings(db),
+        now=now,
+    )
+    results = []
+    for event in body.events:
+        outcome = flow.process(event.model_dump())
+        results.append(
+            SyncResult(
+                client_event_id=outcome.client_event_id,
+                result=outcome.result,
+                code=outcome.code,
+                message=outcome.message,
+                attendance=_attendance_out(outcome.attendance),
+            )
+        )
+    return SyncOut(results=results)
