@@ -36,6 +36,11 @@ const BUDI = teacher(2, { full_name: 'Budi Santoso', username: 'pak.budi', nip: 
 
 type Routes = Record<string, MockReply | ((init: RequestInit) => MockReply)>;
 
+const OTHER_TABS: Routes = {
+  'GET /api/admin/classes': { body: { items: [], total: 0 } },
+  'GET /api/admin/students?limit=25&offset=0': { body: { items: [], total: 0, limit: 25, offset: 0 } },
+};
+
 function setup(user: object, routes: Routes = {}, list: object[] = [ANI, BUDI]) {
   storeSession(user);
   const fetchMock = mockFetch({
@@ -89,15 +94,17 @@ describe('S06 bagian Guru — daftar', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Gagal: Terjadi kesalahan di server (kode 500)');
   });
 
-  it('tab Kelas dan Siswa menyebut fitur yang membangunnya', async () => {
-    setup(adminUser);
+  it('F-06: tab Kelas dan Siswa menampilkan tabelnya', async () => {
+    setup(adminUser, OTHER_TABS);
     fireEvent.click(screen.getByRole('tab', { name: 'Kelas' }));
     expect(screen.getByRole('tab', { name: 'Kelas' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('F-06');
+    expect(await within(screen.getByRole('tabpanel')).findByRole('table', { name: /Daftar kelas/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Siswa' }));
+    expect(await within(screen.getByRole('tabpanel')).findByRole('table', { name: /Daftar siswa/ })).toBeInTheDocument();
   });
 
   it('tombol panah kiri/kanan berpindah tab (pola tab WAI-ARIA)', async () => {
-    setup(adminUser);
+    setup(adminUser, OTHER_TABS);
     const guru = screen.getByRole('tab', { name: 'Guru' });
     fireEvent.keyDown(guru, { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveAttribute('aria-selected', 'true');

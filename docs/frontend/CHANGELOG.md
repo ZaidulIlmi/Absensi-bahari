@@ -41,3 +41,12 @@
 - `ApiError.field`: kolom yang disebut server ditandai, formulir tetap terisi (C200 UC-06).
 - Tangkapan layar terang/gelap `docs/frontend/img/f05-s06-*`.
 - Laporan: [tasks/F-05-kelola-guru.md](tasks/F-05-kelola-guru.md)
+
+## 2026-12-09 — F-06 Kelola kelas dan siswa (S06 bagian Kelas dan Siswa)
+- Tab **Kelas** (API-10..13): tabel kelas urut tingkat lalu nama dengan wali kelas dan jumlah siswa aktif/total; tambah/ubah (Nama kelas, Tingkat 1–6, Wali kelas dari guru aktif); hapus dengan konfirmasi (ditolak bila masih ada siswa/riwayat).
+- Tab **Siswa** (API-15..18): daftar 25 baris per halaman dari server, filter cari nama/NIS, kelas, status; tambah/ubah (pindah atau lepas kelas, nonaktifkan, "Buat kartu QR baru"); hapus dengan "Nonaktifkan saja" bila siswa punya riwayat. Kode kartu tidak pernah ditampilkan.
+- Panel **Impor siswa dari CSV** (API-19): petunjuk, contoh CSV yang bisa diunduh, pemeriksaan berkas di perangkat (wajib, maks. 1 MB), hasil "Berhasil: X dari Y baris diimpor" dan tabel baris yang gagal beserta alasannya.
+- Komponen bersama baru: `DeleteDialog`, `SelectField`, `MasterData` (`ActiveBadge`, `RowActions`, `ReadOnlyNote`, `CheckboxField`, `WarningHint`), `useApiResource`, `lib/forms.ts`; `TeachersSection` dipindah ke komponen ini tanpa mengubah perilaku.
+- `request()` mengirim `FormData` tanpa `Content-Type` JSON (unggah berkas).
+- Tangkapan layar terang/gelap `docs/frontend/img/f06-s06-*`.
+- Laporan: [tasks/F-06-kelola-kelas-dan-siswa.md](tasks/F-06-kelola-kelas-dan-siswa.md)

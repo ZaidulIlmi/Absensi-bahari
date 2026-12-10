@@ -27,6 +27,16 @@ describe('apiRequest', () => {
     expect(calls[0].body).toEqual({ a: 1 });
   });
 
+  it('F-06: FormData dikirim apa adanya tanpa Content-Type JSON (unggah berkas)', async () => {
+    const { calls } = mockFetch({ 'POST /api/unggah': { body: { ok: true } } });
+    const form = new FormData();
+    form.append('file', new File(['nis,nama,kelas'], 'siswa.csv', { type: 'text/csv' }));
+    await apiRequest('/unggah', { method: 'POST', body: form, token: 'abc' });
+    expect(calls[0].body).toBeInstanceOf(FormData);
+    expect(calls[0].headers['content-type']).toBeUndefined();
+    expect(calls[0].headers.authorization).toBe('Bearer abc');
+  });
+
   it('tanpa token tidak mengirim Authorization', async () => {
     const { calls } = mockFetch({ 'GET /api/contoh': { body: {} } });
     await apiRequest('/contoh');

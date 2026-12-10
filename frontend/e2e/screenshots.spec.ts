@@ -160,6 +160,73 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.screenshot({ path: `${OUT}/f05-s06-hapus-${label}-${size.name}.png`, fullPage: true });
       });
 
+      // F-06: S06 bagian Kelas dan Siswa (data contoh 6 kelas), termasuk hasil impor CSV.
+      test(`F-06 S06 kelas siswa ${scheme} ${size.name}`, async ({ page }) => {
+        const user = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
+        const wali = ['Ani Lestari, S.Pd.', 'Budi Santoso, S.Pd.', 'Dewi Kartika', 'Rahmat Hidayat', 'Siti Aminah', 'Yusuf Maulana'];
+        const classes = wali.map((nama, i) => ({
+          id: i + 1,
+          name: `${i + 1}A`,
+          grade: String(i + 1),
+          homeroom_teacher: { id: i + 1, full_name: nama, nip: `19850101201001200${i}`, is_active: i !== 3 },
+          active_student_count: 28 + (i % 3),
+          student_count: 30,
+          created_at: '2026-12-01T01:00:00Z',
+        }));
+        const names = ['Ahmad Fauzi', 'Bunga Citra Lestari', 'Cahya Pratama', 'Dina Rahmawati', 'Eko Saputra', 'Fitri Handayani', 'Gilang Ramadhan', 'Hana Putri'];
+        const students = names.map((nama, i) => ({
+          id: i + 1,
+          nis: `2024${String(i + 1).padStart(3, '0')}`,
+          full_name: nama,
+          classroom: i === 7 ? null : { id: (i % 6) + 1, name: `${(i % 6) + 1}A` },
+          is_active: i !== 5,
+          created_at: '2026-12-01T01:00:00Z',
+        }));
+        await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
+        await page.route('**/api/admin/classes', (route) => route.fulfill({ json: { items: classes, total: classes.length } }));
+        await page.route('**/api/admin/students?**', (route) =>
+          route.fulfill({ json: { items: students, total: 172, limit: 25, offset: 0 } }),
+        );
+        await page.route('**/api/admin/students/import', (route) =>
+          route.fulfill({
+            json: {
+              total_rows: 180,
+              imported: 177,
+              failed: [
+                { line: 14, nis: '', full_name: 'Intan Permata', kelas: '2A', reason: 'NIS wajib diisi' },
+                { line: 57, nis: '2024056', full_name: 'Joko Susilo', kelas: '7A', reason: 'Kelas "7A" tidak ditemukan' },
+                { line: 102, nis: '2024031', full_name: 'Kurnia Sari', kelas: '4A', reason: 'NIS ganda di berkas (sama dengan baris 32)' },
+              ],
+            },
+          }),
+        );
+        await page.addInitScript((u) => {
+          window.localStorage.setItem('sb9-auth', JSON.stringify({ token: 't', expiresAt: Date.now() + 3600000, user: u }));
+        }, user);
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width: size.width, height: size.height });
+        const label = scheme === 'light' ? 'terang' : 'gelap';
+        await page.goto('/data-master');
+        await page.getByRole('tab', { name: 'Kelas' }).click();
+        await expect(page.getByText('Rahmat Hidayat')).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f06-s06-kelas-${label}-${size.name}.png`, fullPage: true });
+
+        await page.getByRole('tab', { name: 'Siswa' }).click();
+        await expect(page.getByText('Hana Putri')).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f06-s06-siswa-${label}-${size.name}.png`, fullPage: true });
+
+        await page.getByRole('button', { name: 'Impor CSV' }).click();
+        const panel = page.getByRole('region', { name: 'Impor siswa dari CSV' });
+        await panel.getByLabel('Berkas CSV').setInputFiles({
+          name: 'siswa-2026.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from('nis,nama,kelas\n'),
+        });
+        await panel.getByRole('button', { name: 'Unggah dan impor' }).click();
+        await expect(panel.getByText('Berhasil: 177 dari 180 baris diimpor')).toBeVisible();
+        await page.screenshot({ path: `${OUT}/f06-s06-impor-${label}-${size.name}.png`, fullPage: true });
+      });
+
       // F-03: Akun Saya (ganti kata sandi) sebagai guru.
       test(`F-03 akun ${scheme} ${size.name}`, async ({ page }) => {
         const user = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '198701012010011001' };

@@ -2,13 +2,16 @@
 // Admin TU mengelola; Kepala Sekolah hanya melihat (Tabel 3.7 C300, D-27). Server tetap memeriksa
 // hak akses dan keunikan NIP/username; formulir hanya memeriksa kolom wajib dan panjang kata sandi.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
+import { DeleteDialog } from '../components/DeleteDialog';
 import { FormField, INPUT_CLASS } from '../components/FormField';
 import { Icon } from '../components/icons';
+import { ActiveBadge, CheckboxField, ReadOnlyNote, RowActions, WarningHint } from '../components/MasterData';
 import { StatusMessage } from '../components/StatusMessage';
+import { CHECK_FIELDS, fieldErrorFrom, messageOf, REQUIRED, type FieldErrors as Errors } from '../lib/forms';
+import { useApiResource } from '../lib/useApiResource';
 
 export interface Teacher {
   id: number;
@@ -29,7 +32,7 @@ interface TeacherList {
 }
 
 type Field = 'full_name' | 'nip' | 'username' | 'password';
-type FieldErrors = Partial<Record<Field, string>>;
+type FieldErrors = Errors<Field>;
 
 interface FormValues {
   full_name: string;
@@ -43,11 +46,10 @@ type Mode = { kind: 'closed' } | { kind: 'create' } | { kind: 'edit'; teacher: T
 
 const MIN_PASSWORD = 8; // backend MIN_PASSWORD_LENGTH (F-03)
 const MAX_PASSWORD = 128;
-const REQUIRED = 'Kolom ini wajib diisi'; // C200 UC-06
-const CHECK_FIELDS = 'Gagal: Periksa kembali kolom yang ditandai merah';
 const BLOCKED_DELETE = new Set(['teacher_is_homeroom', 'teacher_has_history']);
 const FIELDS: Field[] = ['full_name', 'nip', 'username', 'password'];
 
+const LOAD_ERROR = 'Gagal: Daftar guru tidak bisa dimuat';
 const EMPTY: FormValues = { full_name: '', nip: '', username: '', password: '', is_active: true };
 
 function listPath(q: string, status: string): string {
@@ -56,10 +58,6 @@ function listPath(q: string, status: string): string {
   if (status) params.set('is_active', status);
   const query = params.toString();
   return query ? `/admin/teachers?${query}` : '/admin/teachers';
-}
-
-function withoutPrefix(message: string): string {
-  return message.replace(/^Gagal:\s*/, '');
 }
 
 function validate(values: FormValues, creating: boolean): FieldErrors {
@@ -147,11 +145,8 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
       }
     } catch (err) {
       // C200 UC-06: simpan dibatalkan, formulir tetap terisi, kolom yang bermasalah ditandai.
-      const message = err instanceof ApiError ? err.message : 'Gagal: Data guru tidak bisa disimpan';
-      setFormError(message);
-      if (err instanceof ApiError && err.field && (FIELDS as string[]).includes(err.field)) {
-        setErrors({ [err.field]: withoutPrefix(message) });
-      }
+      setFormError(messageOf(err, 'Gagal: Data guru tidak bisa disimpan'));
+      setErrors(fieldErrorFrom(err, FIELDS));
       setSaving(false);
     }
   }
@@ -220,25 +215,14 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
         />
       </div>
       {original && (
-        <label className="flex min-h-touch items-center gap-3 self-start font-semibold">
-          <input
-            type="checkbox"
-            className="h-6 w-6 accent-primary"
-            checked={values.is_active}
-            onChange={(e) => setValues((v) => ({ ...v, is_active: e.target.checked }))}
-          />
-          Akun aktif
-        </label>
+        <CheckboxField
+          label="Akun aktif"
+          checked={values.is_active}
+          onChange={(checked) => setValues((v) => ({ ...v, is_active: checked }))}
+        />
       )}
       {original && !values.is_active && original.is_active && (
-        // Petunjuk statis (bukan pesan status yang dibacakan): warna + ikon + teks, SDBM-UI-03.
-        <p className="flex items-start gap-2">
-          <Icon name="warning" className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-          <span>
-            <span className="font-semibold">Perhatian:</span> guru yang dinonaktifkan tidak bisa masuk sampai
-            diaktifkan lagi.
-          </span>
-        </p>
+        <WarningHint>guru yang dinonaktifkan tidak bisa masuk sampai diaktifkan lagi.</WarningHint>
       )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={saving}>
@@ -249,81 +233,6 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
         </Button>
       </div>
     </form>
-  );
-}
-
-interface DeleteDialogProps {
-  teacher: Teacher;
-  onDone: (message: string) => void;
-  onCancel: () => void;
-}
-
-function DeleteDialog({ teacher, onDone, onCancel }: DeleteDialogProps) {
-  const { request } = useAuth();
-  const [error, setError] = useState<ApiError | null>(null);
-  const [busy, setBusy] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    heading.current?.focus();
-  }, []);
-
-  async function run(action: () => Promise<string>) {
-    setBusy(true);
-    setError(null);
-    try {
-      onDone(await action());
-    } catch (err) {
-      setError(err instanceof ApiError ? err : new ApiError(0, 'unknown', 'Gagal: Data guru tidak bisa dihapus'));
-      setBusy(false);
-    }
-  }
-
-  const remove = () =>
-    run(async () => {
-      const reply = await request<{ message: string }>(`/admin/teachers/${teacher.id}`, { method: 'DELETE' });
-      return reply.message;
-    });
-
-  const deactivate = () =>
-    run(async () => {
-      await request<Teacher>(`/admin/teachers/${teacher.id}`, { method: 'PATCH', body: { is_active: false } });
-      return `Berhasil: ${teacher.full_name} dinonaktifkan`;
-    });
-
-  const offerDeactivate = error && BLOCKED_DELETE.has(error.code) && teacher.is_active;
-
-  return (
-    <div
-      role="alertdialog"
-      aria-labelledby="hapus-guru-judul"
-      aria-describedby="hapus-guru-isi"
-      className="flex flex-col gap-4 rounded-xl border-2 border-danger bg-surface p-4"
-    >
-      <h2 id="hapus-guru-judul" ref={heading} tabIndex={-1} className="text-xl font-bold">
-        Hapus guru {teacher.full_name}?
-      </h2>
-      <p id="hapus-guru-isi">
-        Akun dan data wajah guru ini dihapus permanen. Guru yang masih menjadi wali kelas atau sudah punya riwayat
-        absen tidak bisa dihapus; nonaktifkan saja.
-      </p>
-      {error && <StatusMessage variant="danger">{error.message}</StatusMessage>}
-      <div className="flex flex-wrap gap-3">
-        {offerDeactivate ? (
-          <Button onClick={deactivate} disabled={busy}>
-            Nonaktifkan saja
-          </Button>
-        ) : (
-          <Button variant="danger" onClick={remove} disabled={busy || Boolean(error)}>
-            <Icon name="danger" className="h-5 w-5" />
-            Ya, hapus
-          </Button>
-        )}
-        <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          Batal
-        </Button>
-      </div>
-    </div>
   );
 }
 
@@ -366,30 +275,14 @@ function columnsFor(canEdit: boolean, onEdit: (t: Teacher) => void, onDelete: (t
     {
       key: 'status',
       header: 'Status',
-      render: (t) =>
-        t.is_active ? (
-          <span className="rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary">Aktif</span>
-        ) : (
-          <span className="rounded-full border-2 border-text-muted px-3 py-1 font-semibold text-text-muted">
-            Nonaktif
-          </span>
-        ),
+      render: (t) => <ActiveBadge active={t.is_active} />,
     },
   ];
   if (canEdit) {
     columns.push({
       key: 'actions',
       header: 'Aksi',
-      render: (t) => (
-        <div className="flex gap-2">
-          <Button variant="secondary" aria-label={`Ubah ${t.full_name}`} onClick={() => onEdit(t)}>
-            Ubah
-          </Button>
-          <Button variant="danger" aria-label={`Hapus ${t.full_name}`} onClick={() => onDelete(t)}>
-            Hapus
-          </Button>
-        </div>
-      ),
+      render: (t) => <RowActions label={t.full_name} onEdit={() => onEdit(t)} onDelete={() => onDelete(t)} />,
     });
   }
   return columns;
@@ -402,31 +295,10 @@ export function TeachersSection() {
   const [status, setStatus] = useState('');
   const [path, setPath] = useState(listPath('', ''));
   const [reload, setReload] = useState(0);
-  const [data, setData] = useState<TeacherList | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { data, loading, error: loadError } = useApiResource<TeacherList>(path, reload, LOAD_ERROR);
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'closed' });
   const [deleting, setDeleting] = useState<Teacher | null>(null);
-  const latest = useRef(0);
-
-  useEffect(() => {
-    const id = ++latest.current;
-    setLoading(true);
-    request<TeacherList>(path)
-      .then((result) => {
-        if (id !== latest.current) return;
-        setData(result);
-        setLoadError(null);
-      })
-      .catch((err: unknown) => {
-        if (id !== latest.current) return;
-        setLoadError(err instanceof ApiError ? err.message : 'Gagal: Daftar guru tidak bisa dimuat');
-      })
-      .finally(() => {
-        if (id === latest.current) setLoading(false);
-      });
-  }, [path, reload, request]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -486,9 +358,7 @@ export function TeachersSection() {
         {canEdit && mode.kind === 'closed' && <Button onClick={() => open({ kind: 'create' })}>Tambah guru</Button>}
       </div>
 
-      {!canEdit && (
-        <p className="text-text-muted">Mode baca saja: hanya Admin TU yang bisa mengubah data guru.</p>
-      )}
+      {!canEdit && <ReadOnlyNote what="guru" />}
 
       {notice && <StatusMessage variant="success">{notice}</StatusMessage>}
 
@@ -501,7 +371,29 @@ export function TeachersSection() {
         />
       )}
 
-      {deleting && <DeleteDialog teacher={deleting} onDone={finish} onCancel={() => setDeleting(null)} />}
+      {deleting && (
+        <DeleteDialog
+          title={`Hapus guru ${deleting.full_name}?`}
+          description="Akun dan data wajah guru ini dihapus permanen. Guru yang masih menjadi wali kelas atau sudah punya riwayat absen tidak bisa dihapus; nonaktifkan saja."
+          onConfirm={async () =>
+            (await request<{ message: string }>(`/admin/teachers/${deleting.id}`, { method: 'DELETE' })).message
+          }
+          fallback={
+            deleting.is_active
+              ? {
+                  codes: BLOCKED_DELETE,
+                  label: 'Nonaktifkan saja',
+                  run: async () => {
+                    await request(`/admin/teachers/${deleting.id}`, { method: 'PATCH', body: { is_active: false } });
+                    return `Berhasil: ${deleting.full_name} dinonaktifkan`;
+                  },
+                }
+              : undefined
+          }
+          onDone={finish}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
 
       {loadError && <StatusMessage variant="danger">{loadError}</StatusMessage>}
 

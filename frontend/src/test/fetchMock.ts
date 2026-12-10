@@ -22,7 +22,9 @@ export function mockFetch(routes: Record<string, Handler>) {
     const url = String(input);
     const method = (init.method ?? 'GET').toUpperCase();
     const headers = Object.fromEntries(new Headers(init.headers).entries());
-    calls.push({ method, url, headers, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    const body =
+      init.body instanceof FormData ? init.body : init.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, url, headers, body });
     const path = url.replace(/^https?:\/\/[^/]+/, '');
     const handler = routes[`${method} ${path}`];
     if (handler === undefined) throw new Error(`fetch tak terduga: ${method} ${path}`);

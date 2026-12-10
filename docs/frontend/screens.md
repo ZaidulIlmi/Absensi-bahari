@@ -15,7 +15,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
 | — | Rekam wajah | `/guru/wajah` | guru | F-09 | Halaman sementara |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
-| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Bagian Guru selesai** (F-05); Kelas dan Siswa di F-06 |
+| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | Halaman sementara |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
@@ -124,7 +124,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 - **Peran:** Admin TU (kelola), Kepala Sekolah (baca saja: tanpa tombol Tambah/Ubah/Hapus, ada keterangan "Mode baca saja"). Guru → "Akses ditolak". Server tetap menolak kepsek/guru (403).
 - **Kode spesifikasi:** SB9-F-06, SB9-F-09, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05.
 - **Komponen** (`src/pages/DataMasterPage.tsx`, `TeachersSection.tsx`, `components/FormField.tsx`):
-  - judul "Data Master" + penanda S06; **tab** "Guru", "Kelas", "Siswa" (pola tab WAI-ARIA, panah kiri/kanan). Kelas dan Siswa berisi keterangan "dibangun di F-06";
+  - judul "Data Master" + penanda S06; **tab** "Guru", "Kelas", "Siswa" (pola tab WAI-ARIA, panah kiri/kanan). isi tab Kelas dan Siswa dijelaskan di bagian F-06 di bawah;
   - pencarian "Cari nama, username, atau NIP" + pilihan "Status akun" (Semua/Aktif/Nonaktif) + tombol "Cari";
   - `DataTable` "Daftar guru, urut nama (N guru)", 25 baris per halaman. Kolom: **Nama** (dengan username di bawahnya), **NIP**, **Wali kelas** (nama kelas atau "Bukan wali kelas"), **Wajah** ("Sudah direkam" hijau + ikon centang / "Belum direkam"), **Status** (chip "Aktif" biru muda / "Nonaktif" bergaris abu), **Aksi** (hanya admin: "Ubah" dan "Hapus" merah, label pembaca layar "Ubah <nama>");
   - **formulir Tambah guru**: Nama lengkap, NIP, Username, Kata sandi awal (dengan petunjuk). Kolom wajib yang kosong ditandai merah "Kolom ini wajib diisi" (+ ikon) tanpa memanggil server. NIP/username yang sudah dipakai: pesan merah di atas formulir dan di bawah kolomnya, dan **formulir tetap terisi** (C200 UC-06);
@@ -155,3 +155,48 @@ Hapus ditolak karena masih wali kelas, ditawarkan "Nonaktifkan saja":
 |---|---|---|
 | Komputer | ![](img/f05-s06-hapus-terang-komputer.png) | ![](img/f05-s06-hapus-gelap-komputer.png) |
 | HP | ![](img/f05-s06-hapus-terang-hp.png) | ![](img/f05-s06-hapus-gelap-hp.png) |
+
+---
+
+## S06 — Data Master, bagian Kelas dan Siswa — F-06
+
+- **Tujuan:** Admin TU mengelola kelas beserta wali kelasnya dan data siswa (tambah, ubah, pindah/lepas kelas, nonaktifkan, buat kartu QR baru, hapus), serta mengimpor ±180 siswa sekaligus dari CSV dengan laporan baris yang gagal. Kepala Sekolah melihat saja.
+- **Peran:** Admin TU (kelola), Kepala Sekolah (baca saja: tanpa Tambah/Impor/Ubah/Hapus, ada keterangan "Mode baca saja"). Guru → "Akses ditolak". Server tetap menolak (403).
+- **Kode spesifikasi:** SB9-F-06, SB9-F-04, SB9-D-02, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05.
+- **Komponen tab Kelas** (`src/pages/ClassesSection.tsx`):
+  - keterangan "Setiap kelas punya satu wali kelas. Kelas urut tingkat lalu nama." + tombol "Tambah kelas";
+  - `DataTable` "Daftar kelas (N kelas)": **Kelas**, **Tingkat** ("Kelas 4"), **Wali kelas** (wali nonaktif diberi tanda kuning "(nonaktif)"), **Siswa** ("28 siswa aktif" / "dari 30 siswa"), **Aksi** (admin);
+  - **formulir Tambah kelas / Ubah data kelas**: Nama kelas (petunjuk "Contoh: 4A. Dipakai juga di kolom kelas berkas CSV siswa."), Tingkat (Kelas 1–6), Wali kelas (guru aktif dari API-04 "Nama (NIP)"; saat ubah, wali lama yang sudah nonaktif tetap tampil dengan "(nonaktif)"). Kolom kosong ditandai di perangkat; nama ganda ditandai dari server dan formulir tetap terisi;
+  - **konfirmasi hapus** "Hapus kelas 4A?". Bila kelas masih punya siswa/riwayat sesi, pesan merah dari server tampil dan "Ya, hapus" dinonaktifkan.
+- **Komponen tab Siswa** (`src/pages/StudentsSection.tsx`, `StudentImportPanel.tsx`):
+  - filter "Cari nama atau NIS", "Kelas" (Semua kelas / per kelas), "Status siswa" (Semua/Aktif/Nonaktif) + "Cari"; mengganti filter kembali ke halaman 1;
+  - tombol "Tambah siswa" dan "Impor CSV" (admin);
+  - `DataTable` "Daftar siswa, urut nama (N siswa)", **25 baris per halaman dari server** (API-15 `limit`/`offset`): **Nama**, **NIS**, **Kelas** (atau "Tanpa kelas"), **Status**, **Aksi**;
+  - **formulir Tambah siswa / Ubah data siswa**: NIS, Nama lengkap, Kelas. Saat ubah: pilihan "Tanpa kelas (lulus/pindah)", kotak centang "Siswa aktif" dan "Buat kartu QR baru (kartu hilang atau rusak)"; masing-masing memunculkan petunjuk kuning ("Perhatian: kartu lama tidak bisa dipindai lagi…", "Perhatian: siswa nonaktif tidak muncul di daftar absen kelas."). Kode kartu tidak pernah ditampilkan (D-36). NIS ganda: kolom NIS merah "NIS sudah terdaftar dalam basis data", isian tetap;
+  - **konfirmasi hapus** "Hapus siswa <nama>?". Bila siswa punya riwayat absensi, tombol berganti **"Nonaktifkan saja"**;
+  - **panel "Impor siswa dari CSV"**: petunjuk (judul kolom nis, nama, kelas; nama kelas sama dengan tab Kelas; Simpan Sebagai CSV dari Excel; koma atau titik koma; baris gagal dilaporkan, maks. 1 MB), tautan **"Unduh contoh CSV"** (`contoh-impor-siswa.csv`), isian "Berkas CSV", tombol "Unggah dan impor" / "Tutup". Tanpa berkas atau > 1 MB ditolak di perangkat. Hasil: hijau "Berhasil: 177 dari 180 baris diimpor", kuning "3 baris gagal diimpor. Perbaiki baris di bawah, lalu unggah ulang baris itu saja.", dan tabel **"Baris yang gagal diimpor"** (Baris, NIS, Nama, Kelas, Alasan merah). Daftar siswa dimuat ulang;
+  - pesan hijau: "Berhasil: Kelas 4A ditambahkan", "Berhasil: Siswa <nama> ditambahkan", "Berhasil: Data siswa <nama> disimpan", "Berhasil: <nama> dinonaktifkan", dll.
+- **Endpoint:** API-10..13 `/api/admin/classes`, API-15 `GET /api/admin/students?limit=25&offset=&q=&classroom_id=&is_active=`, API-16..18 `/api/admin/students`, API-19 `POST /api/admin/students/import` (multipart), API-04 `GET /api/admin/teachers?is_active=true` (pilihan wali).
+- **Tes:** `src/pages/ClassesSection.test.tsx` (10), `src/pages/StudentsSection.test.tsx` (13), `src/pages/DataMasterPage.test.tsx` (tab F-06), `e2e/classes-students.spec.ts` (4).
+- **Catatan HP:** filter dan formulir satu kolom; tabel digulir menyamping di dalam kotaknya; halaman tidak melebar (diuji di 360 px).
+
+Tab Kelas:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f06-s06-kelas-terang-komputer.png) | ![](img/f06-s06-kelas-gelap-komputer.png) |
+| HP | ![](img/f06-s06-kelas-terang-hp.png) | ![](img/f06-s06-kelas-gelap-hp.png) |
+
+Tab Siswa (halaman 1 dari 7):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f06-s06-siswa-terang-komputer.png) | ![](img/f06-s06-siswa-gelap-komputer.png) |
+| HP | ![](img/f06-s06-siswa-terang-hp.png) | ![](img/f06-s06-siswa-gelap-hp.png) |
+
+Hasil impor CSV: 177 dari 180 baris masuk, 3 baris gagal dengan alasannya:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f06-s06-impor-terang-komputer.png) | ![](img/f06-s06-impor-gelap-komputer.png) |
+| HP | ![](img/f06-s06-impor-terang-hp.png) | ![](img/f06-s06-impor-gelap-hp.png) |

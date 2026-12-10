@@ -1,7 +1,9 @@
 // S06 Kelola Data Guru, Kelas, & Siswa (C300 3.4; SB9-F-06, SDBM-UI-03, SDBM-UI-05).
-// F-05 membangun bagian Guru; bagian Kelas dan Siswa dibangun di F-06.
+// F-05 membangun bagian Guru; F-06 bagian Kelas dan Siswa (termasuk impor CSV).
 // Peran: Admin TU (kelola) dan Kepala Sekolah (lihat saja), Tabel 3.7 C300.
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { ClassesSection } from './ClassesSection';
+import { StudentsSection } from './StudentsSection';
 import { TeachersSection } from './TeachersSection';
 
 type Tab = 'guru' | 'kelas' | 'siswa';
@@ -63,13 +65,9 @@ export function DataMasterPage() {
       </div>
 
       <div role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
-        {active === 'guru' ? (
-          <TeachersSection />
-        ) : (
-          <p className="text-text-muted">
-            Bagian {active === 'kelas' ? 'Kelas' : 'Siswa'} dibangun di F-06 (kelola kelas dan siswa, unggah CSV).
-          </p>
-        )}
+        {active === 'guru' && <TeachersSection />}
+        {active === 'kelas' && <ClassesSection />}
+        {active === 'siswa' && <StudentsSection />}
       </div>
     </div>
   );

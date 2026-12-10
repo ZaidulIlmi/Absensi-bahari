@@ -97,6 +97,11 @@ Cara kerja:
 | Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
 | `FormField`, `INPUT_CLASS` | `src/components/FormField.tsx` | Isian berlabel dengan petunjuk dan pesan salah per kolom (F-05) | SDBM-UI-01, SDBM-UI-03 |
 | Tab (pola) | `src/pages/DataMasterPage.tsx` | Tab ≥ 48 px, garis bawah 4 px `primary` untuk tab aktif, panah kiri/kanan berpindah tab (F-05) | SDBM-UI-01 |
+| `SelectField` | `src/components/FormField.tsx` | Pilihan (`<select>`) berlabel dengan petunjuk dan pesan salah per kolom, gaya sama dengan `FormField` (F-06) | SDBM-UI-01, SDBM-UI-03 |
+| `DeleteDialog` | `src/components/DeleteDialog.tsx` | Konfirmasi hapus di dalam halaman, `role="alertdialog"`, garis `danger`; tombol pengganti opsional (mis. "Nonaktifkan saja") untuk kode error tertentu (F-06, dipakai guru/kelas/siswa) | SDBM-UI-03 |
+| `ActiveBadge`, `RowActions`, `ReadOnlyNote`, `CheckboxField`, `WarningHint` | `src/components/MasterData.tsx` | Bagian bersama data master: chip Aktif/Nonaktif, tombol Ubah/Hapus per baris (label pembaca layar "Ubah <nama>"), keterangan baca saja, kotak centang 24 px dalam baris ≥ 48 px, petunjuk kuning "Perhatian:" (F-06) | SDBM-UI-01, SDBM-UI-03 |
+| `useApiResource` | `src/lib/useApiResource.ts` | Memuat data GET (`data`, `loading`, `error`); jawaban lama diabaikan bila path berubah; `reloadKey` untuk muat ulang (F-06) | — |
+| `forms` | `src/lib/forms.ts` | `REQUIRED`, `CHECK_FIELDS`, `MAX_UPLOAD_BYTES`, `fieldErrorFrom` (error server → kolom), `messageOf` (F-06) | SDBM-UI-03 |
 
 ### StatusMessage (SDBM-UI-03)
 
@@ -143,6 +148,23 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - Bila `error` ada: garis isian merah (`danger`), `aria-invalid="true"`, dan baris merah tebal **ikon silang + teks** di bawah isian. Teks tanpa awalan "Gagal:", mis. "Kolom ini wajib diisi". Pesan salah dan petunjuk dihubungkan lewat `aria-describedby`, jadi dibacakan saat isian difokus.
 - Pola formulir data master: `noValidate` (pemeriksaan bawaan browser dimatikan agar pesannya berbahasa Indonesia). Saat simpan ditekan, kolom wajib diperiksa di perangkat. Bila ada yang salah, tampil satu `StatusMessage` merah di atas formulir ("Gagal: Periksa kembali kolom yang ditandai merah") dan setiap kolom ditandai. Error server yang membawa `field` (`ApiError.field`) ditempelkan ke kolomnya, dan isian **tidak dikosongkan** (C200 UC-06).
 - Tindakan merusak (hapus) memakai `Button variant="danger"` dan konfirmasi `role="alertdialog"` bergaris `danger`. Pink tidak dipakai untuk hapus/gagal.
+
+### Konfirmasi hapus, petunjuk, dan unggah berkas (F-06)
+
+```tsx
+<DeleteDialog
+  title={`Hapus siswa ${nama}?`}
+  description="Data siswa dihapus permanen dan kartunya tidak berlaku. …"
+  onConfirm={() => hapus().then(() => 'Berhasil: Data siswa dihapus')}
+  fallback={{ codes: new Set(['student_has_history']), label: 'Nonaktifkan saja', run: nonaktifkan }}
+  onDone={tampilkanPesanHijau}
+  onCancel={tutup}
+/>
+```
+- Judul dialog mendapat fokus saat muncul. Bila server menolak, pesan merahnya tampil. Bila kodenya cocok dengan `fallback.codes`, tombol "Ya, hapus" diganti tombol pengganti; bila tidak, "Ya, hapus" dinonaktifkan agar tidak diulang.
+- **Petunjuk kuning** (`WarningHint`) dipakai untuk akibat dari pilihan di formulir (mis. "Perhatian: kartu lama tidak bisa dipindai lagi…"). Petunjuk ini **bukan** `role="status"`, agar tidak bersaing dengan pesan berhasil/gagal yang dibacakan pembaca layar.
+- **Hasil proses massal** (impor CSV): `StatusMessage` hijau untuk jumlah yang berhasil, petunjuk kuning untuk jumlah yang gagal, lalu `DataTable` berisi baris gagal dengan alasan berwarna `danger` (teks, bukan hanya warna).
+- **Unggah berkas:** isian `type="file"` dengan label, `accept=".csv,text/csv"`, pemeriksaan di perangkat sebelum kirim (tanpa berkas, > 1 MB) dengan pesan merah. Badan `FormData` dikirim lewat `request()` tanpa `Content-Type` JSON. Contoh berkas disediakan sebagai tautan unduh `data:` (tanpa panggilan server).
 
 ### Waktu (F-04)
 

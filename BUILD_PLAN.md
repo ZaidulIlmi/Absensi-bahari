@@ -131,7 +131,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - BE: API-04..07. FE: layar **S06** bagian Guru.
   - Spesifikasi: SB9-F-06, SB9-F-09
 
-- [ ] **F-06 Kelola kelas dan siswa** (BE + FE)
+- [x] **F-06 Kelola kelas dan siswa** (BE + FE)
   - Tes dulu: `qr_token` acak unik; impor CSV 180 siswa dengan laporan baris gagal; aturan hapus sesuai C300.
   - BE: API-10..13, API-15..19. FE: layar **S06** bagian Kelas dan Siswa, unggah CSV.
   - Spesifikasi: SB9-F-06, SB9-F-04, SB9-D-02
