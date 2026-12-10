@@ -97,6 +97,8 @@ Cara kerja:
 | `ButtonLink` | `src/components/Button.tsx` | Tautan berpenampilan tombol (mis. "Absen Masuk" S02 → S03) dengan varian yang sama dengan `Button` (F-10) | SDBM-UI-01 |
 | `formatTime`, `formatLongDate`, `hhmm` | `src/lib/format.ts` | "06.45 WIB", "Jumat, 11 Desember 2026", "06.00" (F-10) | — |
 | `distanceM` | `src/lib/geo.ts` | Jarak haversine di perangkat, sama dengan server (F-10) | SB9-F-01 |
+| `OfflineStatusCard` | `src/offline/OfflineStatusCard.tsx` | Kartu "Absen tanpa internet" di S02: siap/menyiapkan, antrean, hasil sinkron (F-11) | SDBM-UI-03 |
+| `LocationStep`, `useSchoolLocation` | `src/pages/checkinLocation.tsx` | Langkah "1. Lokasi" bersama untuk absen online dan tanpa internet (F-11) | SB9-F-01 |
 | `AppShell` | `src/layout/AppShell.tsx` | Header + menu per peran + area isi; nama pengguna dan tombol **Keluar** di menu (F-03) | SDBM-UI-05 |
 | Isian teks (pola) | `src/pages/LoginPage.tsx`, `AccountPage.tsx` | Tinggi ≥ 48 px, garis 2 px `text-muted`, fokus garis + ring `primary`, label di atas isian, latar `background` | SDBM-UI-01 |
 | `FormField`, `INPUT_CLASS` | `src/components/FormField.tsx` | Isian berlabel dengan petunjuk dan pesan salah per kolom (F-05) | SDBM-UI-01, SDBM-UI-03 |
@@ -193,6 +195,12 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - Tugas kritis (absen masuk) maksimal 3 langkah dari Beranda: tombol utama besar di S02 (penuh lebar di HP, huruf `xl`), lalu langkah otomatis (lokasi, kamera) tanpa tombol tambahan bila tidak ada masalah; tombol hanya muncul untuk keputusan pengguna ("Ambil Foto") atau pemulihan ("Ambil Lokasi Lagi").
 - Setiap langkah diberi nomor ("1. Lokasi", "2. Foto wajah") dan hasilnya langsung terlihat sebagai `StatusMessage` hijau/merah.
 - Jam ditulis dengan titik ("06.45 WIB"), tanggal lengkap berbahasa Indonesia.
+
+### Status tanpa internet (F-11) — SDBM-UI-03
+
+- **Kuning = tersimpan sementara** (sesuai AGENTS.md 5): banner "Tidak ada internet…", "Tersimpan di HP pukul …", "N absen menunggu dikirim". Hijau hanya setelah server menerima; merah bila HP atau server menolak (dengan alasan).
+- Status tanpa internet selalu menyebut apa yang terjadi berikutnya ("dikirim otomatis saat ada internet"), agar guru tidak mengulang absen.
+- Setelah absen offline, layar tidak berubah sendiri saat koneksi kembali; hasil sinkron tampil di Beranda.
 
 ### Waktu (F-04)
 

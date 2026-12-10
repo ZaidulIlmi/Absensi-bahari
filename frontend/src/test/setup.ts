@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom/vitest';
+// F-11: IndexedDB tiruan untuk komponen yang memakai penyimpanan absen offline (Dexie).
+import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { mockMatchMedia } from './matchMedia';
@@ -14,6 +16,9 @@ beforeEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
-afterEach(() => {
+afterEach(async () => {
   if (hasDom) cleanup();
+  // F-11: data offline tidak terbawa ke tes berikutnya.
+  const { clearOfflineData } = await import('../offline/db');
+  await clearOfflineData().catch(() => undefined);
 });

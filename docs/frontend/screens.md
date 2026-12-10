@@ -9,7 +9,8 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Akses ditolak | (rute mana pun di luar menu peran) | semua | F-03 | **Selesai** |
 | — | Pratinjau tema dan komponen | `/pratinjau` | publik (data contoh) | F-01 | Selesai (alat pengembang, D-15) |
 | S02 | Beranda Guru | `/guru` | guru | F-10 | **Selesai** |
-| S03 | Absensi Guru | `/guru/absen` | guru | F-10 (online), F-11 (tanpa internet) | **Selesai** untuk online |
+| S03 | Absensi Guru | `/guru/absen` | guru | F-10 (online), F-11 (tanpa internet) | **Selesai** |
+| — | Absen tanpa internet (tanpa login) | `/absen-offline` | publik (HP yang punya paket offline) | F-11 | **Selesai** |
 | S04 | Pindai kartu siswa | `/guru/pindai` | guru | F-12 | Halaman sementara |
 | — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
@@ -333,3 +334,52 @@ Riwayat Saya:
 |---|---|---|
 | Komputer | ![](img/f10-riwayat-terang-komputer.png) | ![](img/f10-riwayat-gelap-komputer.png) |
 | HP | ![](img/f10-riwayat-terang-hp.png) | ![](img/f10-riwayat-gelap-hp.png) |
+
+---
+
+## Absen tanpa internet: S03 offline, S02, S01, `/absen-offline` — F-11
+
+- **Tujuan:** guru tetap bisa absen masuk saat internet sekolah mati; absen disimpan di HP (pesan **kuning**) lalu dikirim otomatis saat online, dan hasilnya tampil di Beranda. Rincian teknis: `docs/frontend/offline.md`.
+- **Peran:** Guru. `/absen-offline` bisa dibuka tanpa login oleh guru yang pernah masuk di HP itu (sesi habis saat tidak ada internet).
+- **Kode spesifikasi:** SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-05, SB9-NF-07, SDBM-UI-02, SDBM-UI-03, SDBM-UI-04.
+- **S03 mode tanpa internet** (`src/pages/OfflineCheckIn.tsx`, dipakai di S03 dan `/absen-offline`):
+  - banner kuning "Tidak ada internet. Absen dicek di HP, disimpan sementara, lalu dikirim otomatis saat online." dan masa berlaku data offline;
+  - langkah sama dengan online (lokasi otomatis, kamera otomatis, "Ambil Foto"); wajah dicek di HP;
+  - berhasil: kuning "Tersimpan di HP pukul 06.45 WIB. Absen akan dikirim otomatis saat ada internet." + "Kembali ke Beranda"; layar tetap di mode ini walau koneksi kembali;
+  - ditolak di HP: merah dengan pesan C200 (wajah tidak cocok, anti-spoofing, di luar radius, dll.), tidak disimpan;
+  - diblok: belum ada data offline, data kedaluwarsa, sudah ada absen offline hari ini (kuning), di luar jam absen, data tidak mencakup hari ini;
+  - dipakai otomatis bila HP offline; bila online tetapi server tidak terjangkau, S03 menampilkan tombol "Absen tanpa internet".
+- **S02 Beranda:** kartu **"Absen tanpa internet"** (`src/offline/OfflineStatusCard.tsx`): "Menyiapkan… (±41 MB, sekali saja)", hijau "Siap dipakai tanpa internet sampai <tanggal>.", kuning "N absen tanpa internet menunggu dikirim.", hasil sinkron terakhir (hijau diterima / merah "Absen tanpa internet <tanggal> ditolak: <alasan>"). Tanpa internet (API-23 gagal) Beranda tetap menampilkan kuning "Tidak ada internet. Anda tetap bisa absen tanpa internet." dan tombol "Absen Masuk".
+- **S01:** bila HP menyimpan paket offline, di bawah formulir ada "Tidak ada internet? Guru yang pernah masuk di HP ini tetap bisa absen." + tombol **"Absen tanpa internet"** (`/absen-offline`).
+- **Keluar:** mencoba mengirim antrean, lalu menghapus paket, antrean, dan pemberitahuan dari HP.
+- **Endpoint:** API-31 (paket), API-30 (sinkron); tidak memanggil API saat offline.
+- **Tes:** `src/pages/OfflineCheckIn.test.tsx` (10), `src/offline/OfflineProvider.test.tsx` (10), `src/offline/offline.test.ts` (11), `src/ml/engine.test.ts` (10), `src/ml/image.test.ts` (6), `e2e/offline.spec.ts` (2: mode pesawat → tersimpan kuning → tersinkron otomatis dengan mesin wajah browser sungguhan; PWA halaman masuk terbuka tanpa internet).
+- **Catatan:** tangkapan layar memakai kamera tiruan yang memutar potret resmi domain publik dan jam browser 06.45 WIB.
+
+S02 siap dipakai tanpa internet:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f11-s02-siap-terang-komputer.png) | ![](img/f11-s02-siap-gelap-komputer.png) |
+| HP | ![](img/f11-s02-siap-terang-hp.png) | ![](img/f11-s02-siap-gelap-hp.png) |
+
+S03 tersimpan di HP (kuning):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f11-s03-tersimpan-terang-komputer.png) | ![](img/f11-s03-tersimpan-gelap-komputer.png) |
+| HP | ![](img/f11-s03-tersimpan-terang-hp.png) | ![](img/f11-s03-tersimpan-gelap-hp.png) |
+
+S02 tanpa internet, 1 absen menunggu dikirim:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f11-s02-tanpa-internet-terang-komputer.png) | ![](img/f11-s02-tanpa-internet-gelap-komputer.png) |
+| HP | ![](img/f11-s02-tanpa-internet-terang-hp.png) | ![](img/f11-s02-tanpa-internet-gelap-hp.png) |
+
+S01 dengan tombol "Absen tanpa internet":
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f11-s01-tautan-terang-komputer.png) | ![](img/f11-s01-tautan-gelap-komputer.png) |
+| HP | ![](img/f11-s01-tautan-terang-hp.png) | ![](img/f11-s01-tautan-gelap-hp.png) |

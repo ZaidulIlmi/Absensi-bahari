@@ -90,6 +90,7 @@ describe('Log Audit', () => {
     );
     renderPage();
     const table = await screen.findByRole('table', { name: /Catatan aktivitas/ });
+    await within(table).findByText('Masuk gagal'); // tunggu data, bukan baris "Memuat…"
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('05/01/2026 09.03.04 WIB');

@@ -79,3 +79,13 @@
 - `FaceCapture` mendukung `count` dan `autoStart`; `ButtonLink`; `formatTime`, `formatLongDate`, `hhmm`; `lib/geo.ts`.
 - Tangkapan layar terang/gelap `docs/frontend/img/f10-*`.
 - Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)
+
+## 2026-12-10 — F-11 Absen guru tanpa internet + sinkronisasi
+- **PWA** (vite-plugin-pwa/Workbox): aplikasi tetap terbuka tanpa internet; wasm onnxruntime-web di `/ort/` ikut di-cache; model ONNX di Cache Storage setelah SHA-256 cocok.
+- **Mesin wajah di browser** (`src/ml/image.ts`, `engine.ts`): deteksi, liveness, embedding, pencocokan dengan model ONNX yang sama, hasil sama dengan Python.
+- **Dexie** (`src/offline/`): paket offline (kunci AES tidak bisa diekspor), antrean absen, hasil sinkron; `OfflineProvider` mengirim antrean dan memperbarui paket saat online (juga saat koneksi kembali dan tiap menit); "Keluar" menghapus data offline.
+- **S03 tanpa internet** (pesan kuning, layar tetap di mode offline), **S02** kartu "Absen tanpa internet" dan Beranda tanpa internet, **S01** tombol "Absen tanpa internet", rute publik `/absen-offline`.
+- Langkah lokasi dipindah ke `src/pages/checkinLocation.tsx` (dipakai online dan offline).
+- Perbaikan tes lama yang membaca tabel sebelum data tiba (`AuditLogPage.test.tsx`, `TeacherHistoryPage.test.tsx`).
+- Dokumen baru `docs/frontend/offline.md`; tangkapan layar `docs/frontend/img/f11-*`.
+- Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)

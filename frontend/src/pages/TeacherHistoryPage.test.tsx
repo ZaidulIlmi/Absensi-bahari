@@ -40,6 +40,7 @@ describe('Riwayat Saya', () => {
   it('tabel 30 hari terakhir: tanggal, jam masuk WIB, status, jarak', async () => {
     setup();
     const table = await screen.findByRole('table', { name: /Riwayat absen masuk/ });
+    await within(table).findByText('Terlambat'); // tunggu data, bukan baris "Memuat…"
     const rows = within(table).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('11 Desember 2026');
     expect(rows[1]).toHaveTextContent('06.45 WIB');

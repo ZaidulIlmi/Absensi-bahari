@@ -11,12 +11,14 @@ import { AuditLogPage } from './pages/AuditLogPage';
 import { DataMasterPage } from './pages/DataMasterPage';
 import { FaceEnrollPage } from './pages/FaceEnrollPage';
 import { LoginPage } from './pages/LoginPage';
+import { OfflineCheckInPage } from './pages/OfflineCheckInPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TeacherCheckInPage } from './pages/TeacherCheckInPage';
 import { TeacherHistoryPage } from './pages/TeacherHistoryPage';
 import { TeacherHomePage } from './pages/TeacherHomePage';
+import { OfflineProvider } from './offline/OfflineProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 
 // Halaman yang sudah dibangun; menu lain masih memakai PlaceholderPage.
@@ -50,10 +52,12 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <OfflineProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/masuk" element={<LoginPage />} />
             <Route path="/pratinjau" element={<PreviewRoute />} />
+            <Route path="/absen-offline" element={<OfflineCheckInPage />} />
             <Route element={<RequireAuth />}>
               <Route index element={<HomeRedirect />} />
               {ALL_NAV_ITEMS.map((item) => (
@@ -71,6 +75,7 @@ function App() {
             </Route>
           </Routes>
         </BrowserRouter>
+        </OfflineProvider>
       </AuthProvider>
     </ThemeProvider>
   );

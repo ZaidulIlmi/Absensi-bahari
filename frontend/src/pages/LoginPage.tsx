@@ -4,7 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../auth/api';
 import { useAuth } from '../auth/AuthProvider';
-import { Button } from '../components/Button';
+import { useOffline } from '../offline/OfflineProvider';
+import { Button, ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { StatusMessage } from '../components/StatusMessage';
@@ -20,6 +21,7 @@ function targetAfterLogin(role: Role, from: unknown): string {
 
 export function LoginPage() {
   const { user, login, notice } = useAuth();
+  const { pack } = useOffline();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: unknown } | null)?.from;
@@ -122,6 +124,14 @@ export function LoginPage() {
             </form>
 
             <p className="text-center text-text-muted">Lupa kata sandi? Hubungi Admin Tata Usaha.</p>
+            {pack && (
+              <div className="flex flex-col items-center gap-2 border-t-2 border-primary-soft pt-4 text-center">
+                <p className="text-text-muted">Tidak ada internet? Guru yang pernah masuk di HP ini tetap bisa absen.</p>
+                <ButtonLink to="/absen-offline" variant="secondary">
+                  Absen tanpa internet
+                </ButtonLink>
+              </div>
+            )}
           </div>
         </div>
       </main>

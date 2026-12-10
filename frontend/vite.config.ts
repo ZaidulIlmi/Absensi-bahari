@@ -1,10 +1,54 @@
 /// <reference types="vitest/config" />
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // SB9-NF-15: harus jalan di Chrome, Firefox, Safari; Android 9+ dan iOS 14+.
 // Target build diturunkan ke Safari 14 (bawaan Vite hanya Safari 16+). Lihat docs/decisions.md D-12.
 const BROWSER_TARGETS = ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14', 'ios14'];
+
+// F-11 (D-45): file wasm onnxruntime-web disajikan di /ort/ dan model ONNX di /models/.
+const ORT_DIR = resolve(import.meta.dirname, 'node_modules/onnxruntime-web/dist');
+const ORT_FILES = ['ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs'];
+const MODELS_DIR = process.env.SB9_ML_MODELS_DIR ?? resolve(import.meta.dirname, '../ml/models');
+const MIME: Record<string, string> = { '.wasm': 'application/wasm', '.mjs': 'text/javascript', '.onnx': 'application/octet-stream' };
+
+function serveFrom(prefix: string, folder: string, allowed: (name: string) => boolean): Connect.NextHandleFunction {
+  return (req, res, next) => {
+    const url = (req.url ?? '').split('?')[0];
+    if (!url.startsWith(prefix)) return next();
+    const name = decodeURIComponent(url.slice(prefix.length));
+    const path = resolve(folder, name);
+    if (!allowed(name) || name.includes('/') || name.includes('\\') || !existsSync(path)) {
+      res.statusCode = 404;
+      return res.end();
+    }
+    const ext = name.slice(name.lastIndexOf('.'));
+    res.setHeader('Content-Type', MIME[ext] ?? 'application/octet-stream');
+    res.setHeader('Content-Length', String(statSync(path).size));
+    createReadStream(path).pipe(res);
+  };
+}
+
+/** Pengembangan & pratinjau: /ort/* dari node_modules, /models/*.onnx dari ml/models (produksi: Nginx). */
+function offlineAssets(): Plugin {
+  const install = (server: { middlewares: Connect.Server }) => {
+    server.middlewares.use(serveFrom('/ort/', ORT_DIR, (n) => ORT_FILES.includes(n)));
+    server.middlewares.use(serveFrom('/models/', MODELS_DIR, (n) => n.endsWith('.onnx')));
+  };
+  return {
+    name: 'sb9-offline-assets',
+    configureServer: install,
+    configurePreviewServer: install,
+    generateBundle() {
+      for (const file of ORT_FILES) {
+        this.emitFile({ type: 'asset', fileName: `ort/${file}`, source: readFileSync(resolve(ORT_DIR, file)) });
+      }
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,7 +56,32 @@ export default defineConfig(({ mode }) => {
   const backendUrl = env.VITE_DEV_BACKEND_URL || 'http://localhost:8000';
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      offlineAssets(),
+      // F-11: PWA — aplikasi tetap terbuka tanpa internet (cangkang aplikasi + wasm ORT di-cache).
+      // Model ONNX disimpan aplikasi sendiri di Cache Storage "sb9-models" setelah dicek SHA-256.
+      VitePWA({
+        registerType: 'autoUpdate',
+        injectRegister: 'script',
+        manifest: {
+          name: 'Sistem Kehadiran SD Bahari Muhammadiyah 9',
+          short_name: 'Kehadiran SB9',
+          lang: 'id',
+          start_url: '/',
+          display: 'standalone',
+          theme_color: '#1B5FAA',
+          background_color: '#FFFFFF',
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,mjs,css,html,png,svg,ico,wasm}'],
+          maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /^\/models\//, /^\/ort\//],
+          cleanupOutdatedCaches: true,
+        },
+      }),
+    ],
     build: {
       target: BROWSER_TARGETS,
       cssTarget: BROWSER_TARGETS,
@@ -32,7 +101,15 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/vite-env.d.ts'],
+        exclude: [
+          'src/**/*.test.{ts,tsx}',
+          'src/test/**',
+          'src/main.tsx',
+          'src/vite-env.d.ts',
+          // Hanya jalan di browser sungguhan (kanvas, Cache Storage, wasm); diuji lewat Playwright.
+          'src/offline/browser.ts',
+          'src/ml/testPhotos.ts',
+        ],
         thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },
       },
     },

@@ -162,7 +162,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - Hanya absen masuk.
   - Spesifikasi: SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02, SDBM-UI-02, SDBM-UI-03
 
-- [ ] **F-11 Absen guru tanpa internet + sinkronisasi** (ML + BE + FE)
+- [x] **F-11 Absen guru tanpa internet + sinkronisasi** (ML + BE + FE)
   - Tes dulu: absen dalam mode pesawat tersimpan (pesan kuning) lalu tersinkron otomatis saat online; kiriman ganda tidak menghasilkan data ganda; nonce bekas, data luar radius, dan data > 24 jam ditolak dengan alasan tercatat; status dihitung dari `captured_at`.
   - ML: jalankan deteksi, liveness, dan pencocokan di browser (onnxruntime-web, model sama dengan F-08).
   - BE: API-31 offline-pack (embedding terenkripsi, nonce, pengaturan), API-30 sync dengan cek ulang penuh, `source = offline`, `synced_at`, `synced_late`.

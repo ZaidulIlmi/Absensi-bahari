@@ -5,6 +5,8 @@ import { StatusMessage } from '../components/StatusMessage';
 import { formatLongDate, formatTime, hhmm, timeZoneLabel } from '../lib/format';
 import { STATUS_LABELS, type TeacherMe, type Today } from '../lib/teacher';
 import { useApiResource } from '../lib/useApiResource';
+import { useOffline } from '../offline/OfflineProvider';
+import { OfflineStatusCard } from '../offline/OfflineStatusCard';
 
 function TodayCard({ today }: { today: Today }) {
   const zone = timeZoneLabel(today.timezone);
@@ -42,6 +44,9 @@ function TodayCard({ today }: { today: Today }) {
 export function TeacherHomePage() {
   const me = useApiResource<TeacherMe>('/teacher/me', 0, 'Gagal: Data beranda tidak bisa dimuat');
   const data = me.data;
+  const { pack } = useOffline();
+  // F-11: tanpa internet (API-23 gagal) tetapi HP punya paket offline → tetap bisa absen.
+  const offlineMode = !data && Boolean(me.error) && pack !== null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,7 +63,21 @@ export function TeacherHomePage() {
         )}
       </header>
 
-      {me.error && <StatusMessage variant="danger">{me.error}</StatusMessage>}
+      {me.error && !offlineMode && <StatusMessage variant="danger">{me.error}</StatusMessage>}
+      {offlineMode && (
+        <>
+          <section aria-labelledby="absen-hari-ini" className="flex flex-col items-start gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+            <h2 id="absen-hari-ini" className="text-xl font-bold">
+              Absen masuk hari ini
+            </h2>
+            <StatusMessage variant="warning">Tidak ada internet. Anda tetap bisa absen tanpa internet.</StatusMessage>
+            <ButtonLink to="/guru/absen" className="w-full py-3 text-xl sm:w-auto">
+              Absen Masuk
+            </ButtonLink>
+          </section>
+          <OfflineStatusCard />
+        </>
+      )}
       {me.loading && !data && <p className="text-text-muted">Memuat…</p>}
 
       {data && (
@@ -69,6 +88,8 @@ export function TeacherHomePage() {
             </h2>
             <TodayCard today={data.today} />
           </section>
+
+          {data.teacher.face_enrolled && <OfflineStatusCard />}
 
           <section aria-labelledby="kelas-wali" className="flex flex-col gap-2 rounded-xl border-2 border-primary-soft bg-surface p-4">
             <h2 id="kelas-wali" className="text-xl font-bold">
