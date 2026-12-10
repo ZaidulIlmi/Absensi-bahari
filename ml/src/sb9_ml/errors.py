@@ -11,6 +11,9 @@ class FaceError(Exception):
     message = "Wajah tidak bisa diproses. Coba lagi."
     # F-09: nomor foto (mulai 1) saat beberapa foto diproses sekaligus; None bila satu foto.
     photo: int | None = None
+    # F-10: skor yang sudah dihitung sebelum ditolak (untuk log audit); None bila belum sampai.
+    liveness: float | None = None
+    similarity: float | None = None
 
     def __init__(self, message: str | None = None) -> None:
         if message:
@@ -58,6 +61,13 @@ class InconsistentFacesError(FaceError):
 
     code = "faces_inconsistent"
     message = "Foto-foto yang diambil bukan orang yang sama. Ulangi rekam wajah."
+
+
+class FaceMismatchError(FaceError):
+    """SB9-F-02: kemiripan tertinggi dengan sampel terdaftar di bawah ambang (C200 Fitur 2)."""
+
+    code = "face_mismatch"
+    message = "Wajah tidak cocok dengan data induk terdaftar."
 
 
 class DecryptionError(Exception):

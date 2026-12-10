@@ -2,6 +2,7 @@
 
 Backend memakai paket ini hanya lewat nama yang diekspor di sini (docs/ml/interface.md).
 F-09: `enroll_samples` dan `best_similarity` untuk pendaftaran wajah guru.
+F-10: `verify` untuk absen masuk guru.
 Model: YuNet (deteksi), MiniFASNetV2 (liveness), SFace (embedding) — docs/ml/models.md, D-40.
 """
 
@@ -24,6 +25,7 @@ from sb9_ml.enroll import MAX_ENROLL_PHOTOS, MIN_ENROLL_PHOTOS, best_similarity,
 from sb9_ml.errors import (
     DecryptionError,
     FaceError,
+    FaceMismatchError,
     FaceTooSmallError,
     InconsistentFacesError,
     InvalidImageError,
@@ -33,8 +35,9 @@ from sb9_ml.errors import (
 )
 from sb9_ml.image import MAX_IMAGE_SIDE, load_image
 from sb9_ml.paths import models_dir
+from sb9_ml.verify import Verification, verify
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "MAX_ENROLL_PHOTOS",
@@ -44,12 +47,14 @@ __all__ = [
     "DecryptionError",
     "Face",
     "FaceError",
+    "FaceMismatchError",
     "FaceTooSmallError",
     "InconsistentFacesError",
     "InvalidImageError",
     "MultipleFacesError",
     "NoFaceError",
     "SpoofError",
+    "Verification",
     "__version__",
     "analyze",
     "best_similarity",
@@ -65,5 +70,6 @@ __all__ = [
     "generate_key",
     "load_image",
     "models_dir",
+    "verify",
     "warm_up",
 ]

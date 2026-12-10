@@ -22,3 +22,9 @@
 - Error baru `SpoofError` (`liveness_failed`) dan `InconsistentFacesError` (`faces_inconsistent`); `FaceError.photo` menyimpan nomor foto.
 - Versi paket 0.3.0; backend memasang paket ini (`pip install -e ../ml`).
 - Laporan: [tasks/F-09-pendaftaran-wajah-guru.md](tasks/F-09-pendaftaran-wajah-guru.md)
+
+## 2026-12-10 — F-10 Absen masuk guru online
+- `verify` (liveness dulu, lalu kemiripan tertinggi terhadap sampel tersimpan) dan `Verification`.
+- Error baru `FaceMismatchError` (`face_mismatch`); `FaceError.liveness` / `similarity` menyimpan skor untuk log audit.
+- Versi paket 0.4.0.
+- Laporan: [tasks/F-10-absen-masuk-guru-online.md](tasks/F-10-absen-masuk-guru-online.md)
