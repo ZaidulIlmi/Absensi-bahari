@@ -1,0 +1,8 @@
+# Berkas biner tidak boleh diubah akhir barisnya oleh git (core.autocrlf), mis. PDF contoh F-13.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.onnx binary
+*.y4m binary
+*.rgb binary
