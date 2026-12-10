@@ -6,3 +6,13 @@
 - Folder `ml/models/` (file `*.onnx` tidak di-commit).
 - pytest + pytest-cov (minimal 70%), ruff.
 - Laporan: [tasks/F-00-penyiapan-proyek.md](tasks/F-00-penyiapan-proyek.md)
+
+## 2026-12-10 — F-08 Mesin pengenalan wajah
+- Paket `sb9_ml` 0.2.0: `load_image`, `detect`/`detect_all` (YuNet), `check_liveness` (MiniFASNetV2), `embed` (SFace 128-d), `compare` (cosine), `analyze` (satu langkah), `warm_up`/`engine` (model dimuat sekali).
+- Error berbahasa Indonesia dengan `code`: `invalid_image`, `no_face`, `multiple_faces`, `face_too_small`.
+- `encrypt_embedding`/`decrypt_embedding`/`generate_key`: AES-256-GCM, format `v1:`, data terkait untuk mengikat embedding ke guru (SB9-NF-05).
+- Model berlisensi MIT/Apache-2.0 (bukan InsightFace, D-40); daftar + SHA-256 di `assets.py`; `python -m sb9_ml.download [--test-data]` mengunduh dan memeriksa hash.
+- Pra-pemrosesan numpy + Pillow tanpa OpenCV agar bisa ditiru di browser; fixture kesamaan `tests/fixtures/parity.json` (`python -m sb9_ml.parity --write`).
+- Dependensi: onnxruntime 1.20.1, numpy, Pillow, cryptography. `scripts/evaluate.py` untuk angka evaluasi.
+- Hasil: orang sama 0,73–0,83, orang beda maks 0,30, foto cetak liveness ≤ 0,004, proses 0,22 s (`docs/ml/evaluation.md`).
+- Laporan: [tasks/F-08-mesin-pengenalan-wajah.md](tasks/F-08-mesin-pengenalan-wajah.md)

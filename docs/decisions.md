@@ -259,3 +259,26 @@ BUILD_PLAN F-07 menulis "koordinat sekolah lewat peta/isian". Dipilih pengguna (
 - Tombol "Pakai lokasi saya sekarang" memakai Geolocation API browser (akurasi tinggi, 6 angka desimal ≈ 0,1 m). Bila akurasi lebih buruk dari batas akurasi GPS, koordinat tetap diisi dengan peringatan kuning.
 - Tautan "Lihat di peta" membuka OpenStreetMap di tab baru untuk memeriksa titik.
 - Alasan: tanpa dependensi baru (Leaflet) dan tanpa memuat ubin peta pihak ketiga di dalam aplikasi (IP admin tidak terkirim ke server peta, CSP F-17 tetap ketat). Peta interaktif bisa ditambahkan nanti bila Admin TU kesulitan.
+
+## D-40 — Model wajah: OpenCV Zoo YuNet + SFace dan MiniFASNetV2, bukan InsightFace (F-08)
+BUILD_PLAN bagian A menyebut InsightFace (deteksi SCRFD + embedding MobileFaceNet). Bobot resmi InsightFace (termasuk paket buffalo_s/buffalo_l) **hanya untuk riset non-komersial**; pemakaian nyata di sekolah butuh izin InsightFace. Dipilih pengguna (2026-12-10):
+
+| Fungsi | Model | Lisensi |
+|---|---|---|
+| Deteksi + 5 titik | YuNet 2023mar (OpenCV Zoo) | MIT |
+| Embedding 128-d | SFace 2021dec fp32 (OpenCV Zoo) | Apache-2.0 |
+| Liveness pasif | MiniFASNetV2 (Minivision Silent-Face, ekspor ONNX yakhyo) | Apache-2.0 |
+
+- Akibat: model embedding 37 MB (InsightFace MBF ±13 MB) harus diunduh HP sekali untuk absen offline (F-11). Versi int8 (±10 MB) tidak dipakai agar angka server dan browser tetap sama.
+- Ambang cosine tetap **0,60** (C200), lebih ketat dari ambang rekomendasi SFace (0,363). Data uji menunjukkan orang sama 0,73–0,83 dan orang beda ≤ 0,30.
+- File dikunci versi (URL dengan commit/rilis) dan SHA-256 di `ml/src/sb9_ml/assets.py`. **BUILD_PLAN bagian A dan C300 3.1 perlu diperbarui.**
+
+## D-41 — Data uji ML publik, tidak di-commit; lolos palsu ≤ 2% menunggu data tim (F-08)
+Dipilih pengguna (2026-12-10). Tes otomatis memakai potret resmi domain publik (Wikimedia Commons, karya pemerintah AS: 3 orang × 2 foto + 2 orang lain) dan contoh asli/palsu Silent-Face-Anti-Spoofing (Apache-2.0). Foto diunduh `python -m sb9_ml.download --test-data` dengan cek SHA-256 ke `ml/tests/data/` (diabaikan git), bukan di-commit, agar repo tidak menyebarkan foto wajah. CI mengunduhnya (dengan cache).
+- Target C200 SB9-F-07 "lolos palsu ≤ 2%" **belum terbukti**: hanya 2 contoh serangan. Protokol 300 percobaan serangan + 200 percobaan asli oleh tim (dengan izin relawan, foto dihapus setelahnya) ditulis di `docs/ml/evaluation.md` dan dijadwalkan sebelum uji coba mitra (F-18/F-21).
+
+## D-42 — Pra-pemrosesan wajah tanpa OpenCV; format enkripsi embedding (F-08)
+- **Tanpa OpenCV:** baca foto, skala, dekode YuNet, potongan liveness, dan pelurusan wajah ditulis dengan numpy + Pillow (`ml/src/sb9_ml/engine.py`). Alasannya: langkah yang sama harus ditulis ulang di browser (F-11), dan OpenCV menyembunyikan rincian (mis. dekode YuNet di C++). Paket server juga lebih ringan.
+- Angka tetap: gambar diperkecil ke sisi terpanjang 1280 px; skor deteksi ≥ 0,9 dan NMS 0,3 (bawaan demo OpenCV Zoo); tinggi wajah minimal 64 px ("Wajah terlalu jauh"); lebih dari satu wajah ditolak (mencegah absen titip).
+- **Kesamaan server ↔ browser** diuji per model dengan masukan tetap (`ml/tests/fixtures/parity.json` + `frontend/src/ml/parity.test.ts`, toleransi 0,001). Pra-pemrosesan browser diuji di F-11.
+- **Enkripsi embedding (SB9-NF-05):** AES-256-GCM (`cryptography`), teks `v1:` + base64(nonce 12 ‖ ciphertext 512 ‖ tag 16) untuk kolom TEXT `teacher_face_samples.embedding`. `associated_data` (mis. `teacher:7`) diautentikasi sehingga embedding tidak bisa dipindah ke guru lain. Kunci 32 byte disimpan di `.env` backend (F-09); awalan versi memungkinkan ganti format/kunci nanti.

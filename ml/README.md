@@ -1,6 +1,6 @@
 # ML — Pengenalan Wajah
 
-Paket Python `sb9_ml` (folder `ml/src/sb9_ml`): deteksi wajah, liveness, embedding, dan pencocokan (dibangun di F-08). Backend memakai paket ini hanya lewat antarmuka di [`docs/ml/interface.md`](../docs/ml/interface.md).
+Paket Python `sb9_ml` (folder `ml/src/sb9_ml`): deteksi wajah (YuNet), liveness (MiniFASNetV2), embedding (SFace), pencocokan cosine, dan enkripsi embedding AES-256-GCM (F-08). Backend memakai paket ini hanya lewat antarmuka di [`docs/ml/interface.md`](../docs/ml/interface.md).
 
 ## Setup
 
@@ -9,6 +9,7 @@ cd ml
 python -m venv .venv            # Python 3.11
 # Windows: .venv\Scripts\activate   Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
+python -m sb9_ml.download --test-data   # model ONNX + foto uji, SHA-256 dicek
 ```
 
 ## Tes dan linter
@@ -18,6 +19,15 @@ pytest --cov                    # target cakupan ≥ 70% (SB9-NF-17)
 ruff check .
 ```
 
-## Model
+## Model dan data uji
 
-File ONNX disimpan di `ml/models/` dan tidak di-commit. Daftar, sumber, dan hash ada di [`docs/ml/models.md`](../docs/ml/models.md).
+File ONNX disimpan di `ml/models/` dan foto uji di `ml/tests/data/`; keduanya tidak di-commit. Daftar, sumber, lisensi, dan hash ada di [`docs/ml/models.md`](../docs/ml/models.md) dan [`docs/ml/evaluation.md`](../docs/ml/evaluation.md).
+
+## Alat
+
+```bash
+python scripts/evaluate.py         # angka evaluasi (similarity, liveness, waktu)
+python -m sb9_ml.parity --write    # perbarui fixture kesamaan Python ↔ onnxruntime-web
+```
+
+Antarmuka untuk backend: [`docs/ml/interface.md`](../docs/ml/interface.md).

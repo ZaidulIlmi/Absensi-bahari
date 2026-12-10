@@ -18,6 +18,8 @@ htmlcov/
 # Model ML besar (catat sumber + hash di docs/ml/models.md)
 ml/models/*.onnx
 ml/models/*.bin
+# F-08: foto uji diunduh `python -m sb9_ml.download --test-data` (tidak di-commit)
+ml/tests/data/
 
 # Data wajah tidak boleh masuk repo (AGENTS.md 6.3)
 **/face_samples/

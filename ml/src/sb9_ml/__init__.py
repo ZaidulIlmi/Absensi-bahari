@@ -1,28 +1,59 @@
-"""Paket ML SD Bahari Muhammadiyah 9: deteksi wajah, liveness, embedding.
+"""Paket ML SD Bahari Muhammadiyah 9: deteksi wajah, liveness, embedding, enkripsi (F-08).
 
-F-00 hanya berisi kerangka. Fungsi `detect`, `check_liveness`, `embed`, `compare`
-dibangun di F-08 dan ditulis antarmukanya di docs/ml/interface.md.
+Backend memakai paket ini hanya lewat nama yang diekspor di sini (docs/ml/interface.md).
+Model: YuNet (deteksi), MiniFASNetV2 (liveness), SFace (embedding) — docs/ml/models.md, D-40.
 """
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
+from sb9_ml.crypto import decrypt_embedding, encrypt_embedding, generate_key
+from sb9_ml.engine import (
+    Analysis,
+    Face,
+    analyze,
+    check_liveness,
+    compare,
+    detect,
+    detect_all,
+    embed,
+    engine,
+    warm_up,
+)
+from sb9_ml.errors import (
+    DecryptionError,
+    FaceError,
+    FaceTooSmallError,
+    InvalidImageError,
+    MultipleFacesError,
+    NoFaceError,
+)
+from sb9_ml.image import MAX_IMAGE_SIDE, load_image
+from sb9_ml.paths import models_dir
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
-__all__ = ["__version__", "models_dir"]
-
-# Folder ml/models/ (paket ini ada di ml/src/sb9_ml/).
-_DEFAULT_MODELS_DIR = Path(__file__).resolve().parents[2] / "models"
-
-
-def models_dir() -> Path:
-    """Kembalikan folder file ONNX. SB9-NF-02: model dimuat sekali dari satu tempat.
-
-    Bisa diganti lewat env `SB9_ML_MODELS_DIR` (mis. di server: /opt/sb9/models).
-    """
-    override = os.environ.get("SB9_ML_MODELS_DIR")
-    if override:
-        return Path(override)
-    return _DEFAULT_MODELS_DIR
+__all__ = [
+    "MAX_IMAGE_SIDE",
+    "Analysis",
+    "DecryptionError",
+    "Face",
+    "FaceError",
+    "FaceTooSmallError",
+    "InvalidImageError",
+    "MultipleFacesError",
+    "NoFaceError",
+    "__version__",
+    "analyze",
+    "check_liveness",
+    "compare",
+    "decrypt_embedding",
+    "detect",
+    "detect_all",
+    "embed",
+    "encrypt_embedding",
+    "engine",
+    "generate_key",
+    "load_image",
+    "models_dir",
+    "warm_up",
+]
