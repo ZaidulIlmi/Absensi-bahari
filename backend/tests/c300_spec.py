@@ -130,6 +130,9 @@ C300_TABLES: dict[str, dict[str, tuple[str, bool]]] = {
         "unscanned_default_status": (vc(20), False),
         "max_sync_age_hours": (INT, False),
         "timezone": (vc(60), False),
+        # Penutupan otomatis sesi absensi siswa (di luar C300).
+        "session_auto_close_enabled": (BOOL, False),
+        "session_auto_close_time": (vc(5), False),
         "updated_at": (DT, False),
     },
 }

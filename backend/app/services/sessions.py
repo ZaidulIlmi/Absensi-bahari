@@ -280,7 +280,60 @@ def close_session(
     `school_settings.unscanned_default_status` (C200/AGENTS.md 6.2: bukan angka di kode)."""
     if session.status == "closed":
         raise api_error(409, "session_closed", "Gagal: Sesi ini sudah ditutup")
-    row = settings_row(db)
+    return _close(
+        db,
+        settings_row(db),
+        session,
+        actor_user_id=actor_user_id,
+        now=now,
+        extra=request_info(request),
+    )
+
+
+def auto_close_due_sessions(db: Session, now: datetime) -> int:
+    """Tutup otomatis sesi yang lupa ditutup guru (Pengaturan: aktif + jam, waktu sekolah).
+
+    Sesi hari ini ditutup setelah jam itu lewat; sesi hari sebelumnya yang masih terbuka langsung
+    ditutup (mis. server mati pada jam tutup). Hasil sama dengan API-38, pelaku log = sistem.
+    """
+    row = db.get(SchoolSetting, 1)
+    if row is None or not row.session_auto_close_enabled:
+        return 0
+    local = local_now(row, now)
+    today = local.date()
+    due_today = f"{local:%H:%M}" >= row.session_auto_close_time
+    condition = StudentSession.date < today
+    if due_today:
+        condition = StudentSession.date <= today
+    sessions = db.scalars(
+        select(StudentSession)
+        .where(StudentSession.status == "open", condition)
+        .order_by(StudentSession.date, StudentSession.id)
+    ).all()
+    for session in sessions:
+        _close(
+            db,
+            row,
+            session,
+            actor_user_id=None,
+            now=now,
+            extra={
+                "auto_closed": True,
+                "reason": f"Ditutup otomatis oleh sistem (jam {row.session_auto_close_time})",
+            },
+        )
+    return len(sessions)
+
+
+def _close(
+    db: Session,
+    row: SchoolSetting,
+    session: StudentSession,
+    *,
+    actor_user_id: int | None,
+    now: datetime,
+    extra: dict[str, Any],
+) -> int:
     default_status = row.unscanned_default_status
     rows = attendance_rows(db, session)
     stamp = naive_utc(now)
@@ -307,7 +360,7 @@ def close_session(
             "classroom_id": session.classroom_id,
             "auto_marked": len(missing),
             "auto_status": default_status,
-            **request_info(request),
+            **extra,
         },
     )
     db.commit()

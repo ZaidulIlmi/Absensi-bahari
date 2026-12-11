@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     # Batas ukuran badan permintaan (foto wajah base64, CSV). Lebih besar → 413.
     max_request_bytes: int = Field(default=8 * 1024 * 1024, ge=1024 * 1024)
 
+    # Penutupan otomatis sesi absensi siswa: penjadwal di proses API memeriksa tiap N detik.
+    # Jam tutup dan aktif/mati diatur di menu Pengaturan. false = penjadwal tidak dijalankan.
+    auto_close_job: bool = True
+    auto_close_interval_seconds: int = Field(default=60, ge=10, le=3600)
+
     # F-13 (SB9-F-04): berkas logo sekolah (PNG/JPG) untuk kartu QR. Kosong → lingkaran "SD BM9".
     school_logo_path: str | None = None
 

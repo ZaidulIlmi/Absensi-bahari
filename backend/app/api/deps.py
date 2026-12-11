@@ -33,6 +33,11 @@ def _session_factory() -> sessionmaker[Session]:
     return make_session_factory(make_engine(get_settings().database_url))
 
 
+def session_factory() -> sessionmaker[Session]:
+    """Pembuat sesi database bersama (dipakai penjadwal penutupan otomatis)."""
+    return _session_factory()
+
+
 def get_db() -> Iterator[Session]:  # pragma: no cover - diganti sesi uji di tes
     """Satu sesi database per permintaan."""
     session = _session_factory()()

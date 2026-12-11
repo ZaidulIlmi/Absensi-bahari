@@ -310,6 +310,13 @@ class SchoolSetting(Base):
     timezone: Mapped[str] = mapped_column(
         String(60), nullable=False, server_default=text("'Asia/Jakarta'")
     )
+    # Sesi absensi siswa yang lupa ditutup guru ditutup sistem pada jam ini (waktu sekolah).
+    session_auto_close_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("1")
+    )
+    session_auto_close_time: Mapped[str] = mapped_column(
+        String(5), nullable=False, server_default=text("'17:00'")
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

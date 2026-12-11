@@ -1,5 +1,7 @@
 """Titik masuk FastAPI. Jalankan: uvicorn app.main:app --reload"""
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -45,15 +47,31 @@ class BodySizeLimit:
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """F-09 (SB9-NF-02): muat model wajah sekali saat mulai; bila gagal, fitur lain tetap jalan."""
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """F-09 (SB9-NF-02): muat model wajah sekali saat mulai; bila gagal, fitur lain tetap jalan.
+
+    Juga menjalankan penjadwal penutupan otomatis sesi absensi siswa (bila AUTO_CLOSE_JOB aktif).
+    """
     try:
         import sb9_ml
 
         sb9_ml.warm_up()
     except Exception as error:  # noqa: BLE001 - model hilang tidak boleh mematikan aplikasi
         logger.warning("Model wajah belum dimuat: %s", error)
+    task = None
+    settings: Settings = app.state.settings
+    if settings.auto_close_job:
+        from app.api.deps import session_factory
+        from app.services.auto_close_job import run_forever
+
+        task = asyncio.create_task(
+            run_forever(session_factory(), settings.auto_close_interval_seconds)
+        )
     yield
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -89,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if "*" not in settings.allowed_hosts:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
     app.add_middleware(SecurityHeaders, hsts_max_age=settings.hsts_max_age)
+    app.state.settings = settings
     # F-03: pembatas percobaan login, satu per aplikasi (memori proses, D-29).
     app.state.login_limiter = LoginAttemptLimiter(
         settings.login_max_attempts, settings.login_lockout_minutes * 60

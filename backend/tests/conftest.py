@@ -17,6 +17,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 
+# Penjadwal penutupan otomatis tidak dijalankan di tes (tidak boleh menyentuh database lain).
+os.environ.setdefault("AUTO_CLOSE_JOB", "false")
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 

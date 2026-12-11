@@ -62,6 +62,9 @@ class SettingsUpdate(BaseModel):
     liveness_threshold: float | None = None
     max_sync_age_hours: float | None = None
     timezone: Text | None = None
+    # Penutupan otomatis sesi absensi siswa. Tidak dikirim = tidak diubah.
+    session_auto_close_enabled: bool | None = None
+    session_auto_close_time: Text | None = None
 
 
 class LimitOut(BaseModel):
@@ -89,6 +92,8 @@ class SettingsOut(BaseModel):
     unscanned_default_status: str
     max_sync_age_hours: int
     timezone: str
+    session_auto_close_enabled: bool
+    session_auto_close_time: str
     updated_at: UtcDateTime
     limits: dict[str, LimitOut]
     timezones: list[TimezoneOut]
@@ -182,6 +187,12 @@ def _validated(body: SettingsUpdate) -> dict[str, object]:
     if timezone not in TIMEZONES:
         raise invalid("timezone", "Gagal: Zona waktu harus WIB, WITA, atau WIT")
     values["timezone"] = timezone
+    if body.session_auto_close_enabled is not None:
+        values["session_auto_close_enabled"] = body.session_auto_close_enabled
+    if body.session_auto_close_time is not None:
+        values["session_auto_close_time"] = _time(
+            "session_auto_close_time", body.session_auto_close_time
+        )
     return values
 
 
@@ -215,6 +226,8 @@ def _to_out(row: SchoolSetting) -> SettingsOut:
         unscanned_default_status=row.unscanned_default_status,
         max_sync_age_hours=row.max_sync_age_hours,
         timezone=row.timezone,
+        session_auto_close_enabled=row.session_auto_close_enabled,
+        session_auto_close_time=row.session_auto_close_time,
         updated_at=row.updated_at,
         limits={k: LimitOut(min=v.min, max=v.max) for k, v in LIMITS.items()},
         timezones=[TimezoneOut(value=k, label=f"{v} ({k})") for k, v in TIMEZONES.items()],
