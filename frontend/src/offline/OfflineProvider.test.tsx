@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   setOnline(true);
 });
 
@@ -57,6 +58,10 @@ describe('OfflineProvider', () => {
   });
 
   it('antrean dikirim otomatis saat online; hasil ditampilkan (hijau diterima, merah ditolak)', async () => {
+    // Jam dipatok ke hari sesudah paket dibuat (fixture 11-12-2026) agar paket pasti diperbarui;
+    // tanpa ini tes gagal bila dijalankan tepat pada 11-12-2026 (paket masih dianggap baru).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-12T01:00:00Z'));
     await savePack(await packResponse([]), guruUser.id);
     const ok = queuedEvent();
     const bad = queuedEvent({ date: '2026-12-12', nonce: 'off-b' });
