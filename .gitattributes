@@ -7,3 +7,5 @@
 *.y4m binary
 *.rgb binary
 *.xlsx binary
+# F-20: skrip dan unit server dijalankan bash/systemd di Linux; CRLF membuatnya gagal.
+backend/deploy/** text eol=lf

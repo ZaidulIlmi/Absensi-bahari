@@ -48,3 +48,15 @@ Di Linux/macOS ganti `.venv/Scripts/` dengan `.venv/bin/`.
 ```
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) menjalankan ketiganya di setiap push dan pull request.
+
+## Deploy ke server (F-20)
+
+Server: VPS Ubuntu 22.04 dengan layanan systemd, Nginx, Let's Encrypt, MariaDB, dan cadangan harian terenkripsi. Langkah lengkap ada di [`docs/backend/deployment.md`](docs/backend/deployment.md).
+
+```bash
+backend/deploy/release.sh                    # komputer pengembang → dist-release/sb9-<versi>.tar.gz
+sudo backend/deploy/install.sh --release sb9-<versi>.tar.gz --domain <domain> --email <email>   # di server
+sudo /opt/sb9/current/backend/deploy/verify.sh <domain>                                        # cek
+```
+
+Cadangan, pemulihan (`restore.sh`), kit pemulihan, dan pindah server ada di deployment.md bagian 4–8.

@@ -1,0 +1,11 @@
+# F-20 (SB9-NF-10): satu kali cadangan terenkripsi (dipanggil sb9-backup.timer).
+[Unit]
+Description=SB9 Sistem Kehadiran - cadangan database
+After=mariadb.service
+Requires=mariadb.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/sb9/current/backend/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

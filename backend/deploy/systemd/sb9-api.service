@@ -1,0 +1,26 @@
+# F-20 (SB9-NF-09): API FastAPI di belakang Nginx. Satu worker (D-29), proxy tepercaya hanya
+# 127.0.0.1 (F-17), hidup lagi otomatis bila mati.
+[Unit]
+Description=SB9 Sistem Kehadiran - API
+After=network-online.target mariadb.service
+Wants=network-online.target
+Requires=mariadb.service
+
+[Service]
+Type=simple
+User=sb9
+Group=sb9
+EnvironmentFile=/etc/sb9/sb9.env
+WorkingDirectory=/opt/sb9/current/backend
+ExecStart=/opt/sb9/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+# Pengamanan proses
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

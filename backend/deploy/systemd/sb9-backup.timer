@@ -1,0 +1,13 @@
+# F-20 (SB9-NF-10): RPO ≤ 24 jam — cadangan setiap hari pukul 01.30 waktu server. install.sh
+# mengatur zona waktu server ke Asia/Jakarta, jadi 01.30 WIB, di luar jam sekolah 06.00–17.00.
+# Persistent=true: bila server mati saat jadwal, cadangan dijalankan begitu server hidup.
+[Unit]
+Description=SB9 Sistem Kehadiran - jadwal cadangan harian
+
+[Timer]
+OnCalendar=*-*-* 01:30:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

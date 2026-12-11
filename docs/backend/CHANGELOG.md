@@ -171,3 +171,16 @@
 - `deploy/nginx/sb9.conf.example`, bagian frontend: `frame-ancestors 'self'` dan `X-Frame-Options: SAMEORIGIN` (sebelumnya `'none'`/`DENY`). Safari memblokir iframe `blob:` pratinjau PDF kartu QR (S07) bila `'none'` (D-53). Header API tidak berubah.
 - Tidak ada perubahan kode, database, atau API.
 - Laporan: [../frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md](../frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md)
+
+## 2026-12-11 — F-20 Deploy, cadangan, dan pindah server
+- `app/db/grants.py`: GRANT per tabel untuk user aplikasi, `audit_logs` hanya `SELECT, INSERT` (SB9-NF-07 di tingkat database); CLI `python -m app.db.grants`.
+- `deploy/install.sh`: pemasang VPS Ubuntu 22.04 yang aman diulang (paket + Python 3.11 deadsnakes, MariaDB UTC/localhost, user `sb9_app`/`sb9_migrate`, rahasia `/etc/sb9` yang tidak pernah ditimpa, venv + model, systemd, migrasi + seed atau pulih, Nginx + Let's Encrypt, ufw, `verify.sh`). Opsi `--kit --restore` untuk pindah server, `--self-signed --no-firewall` untuk gladi.
+- `deploy/backup.sh`: cadangan harian `mysqldump | gzip | gpg AES-256`, `.sha256`, `.counts`, rotasi 14 hari, salinan rclone, `--kit` (kit pemulihan berisi kunci).
+- `deploy/restore.sh`: cek checksum + dekripsi dulu, cadangkan data sekarang, lalu timpa, migrasi, hak per tabel, tunggu sehat.
+- `deploy/verify.sh`: cek layanan, alembic head, hash model, HTTPS/HSTS/CSP/301/TLS 1.3, `audit_logs` ditolak diubah, umur cadangan.
+- `deploy/release.sh`: paket rilis `dist-release/sb9-<tanggal>-<commit>.tar.gz`.
+- `deploy/systemd/`: `sb9-api` (1 worker, restart otomatis, hardening), `sb9-backup.timer` (01.30 WIB), `sb9-health.timer` (2 menit).
+- `deploy/nginx/sb9.conf.example`: `listen 443 ssl http2;` agar jalan di Nginx 1.18 Ubuntu 22.04.
+- Gladi cadangan → pulih 137.000 data: cadangan 1,5 MB/3 detik, pulih 16 detik, jumlah data sama. Gladi Ubuntu/VPS menunggu hosting (D-09).
+- Tes: `tests/test_deploy.py` (31).
+- Laporan: [tasks/F-20-deploy-cadangan-pindah-server.md](tasks/F-20-deploy-cadangan-pindah-server.md)

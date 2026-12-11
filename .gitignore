@@ -42,3 +42,5 @@ Thumbs.db
 
 # F-18: hasil uji beban (manifest berisi akun dan kode kartu uji rekaan)
 backend/perf/out/
+# F-20: paket rilis buatan backend/deploy/release.sh
+dist-release/

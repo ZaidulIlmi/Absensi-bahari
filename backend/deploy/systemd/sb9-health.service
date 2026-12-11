@@ -1,0 +1,7 @@
+# F-20 (SB9-NF-09): cek /api/health; bila gagal 3 kali berturut-turut, API di-restart dan dicatat.
+[Unit]
+Description=SB9 Sistem Kehadiran - cek kesehatan API
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for i in 1 2 3; do curl -fsS --max-time 5 http://127.0.0.1:8000/api/health >/dev/null && exit 0; sleep 5; done; echo "sb9-health: /api/health gagal 3x, systemctl restart sb9-api"; systemctl restart sb9-api'

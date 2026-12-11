@@ -472,3 +472,30 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - Contoh Nginx diperbarui sama persis (dicek `headers.test.ts`).
 - **Grafik Recharts disembunyikan dari pembaca layar** (angka yang sama ada di teks/tabel). `accessibilityLayer` dimatikan agar tidak ada elemen yang bisa difokus di dalam `aria-hidden` (WCAG 4.1.2).
 - **Wadah tabel yang bisa digeser ke samping** di HP diberi `role="region"`, nama dari judul tabel, dan `tabIndex=0` agar bisa digeser dengan papan ketik (WCAG 2.1.1).
+
+## D-54 — Deploy: systemd tanpa Docker, cadangan gpg + kit pemulihan, dua user database, gladi Linux ditunda (F-20)
+
+- **systemd langsung, bukan Docker Compose** (BUILD_PLAN bagian A menyebut Docker Compose).
+  - Satu aplikasi di satu VPS ±2 GB RAM. Docker menambah daemon, image ±1 GB (Python + onnxruntime), dan lapisan jaringan, tanpa manfaat isolasi yang dibutuhkan di sini.
+  - Model ONNX dipakai bersama oleh backend dan Nginx (`/models/` untuk absen offline, F-11), cukup satu folder `/opt/sb9/models`.
+  - Kemudahan pindah server (SB9-NF-16) dicapai dengan `install.sh` yang aman diulang + kit pemulihan, sama mudahnya dengan `docker compose up`, dan Ubuntu 22.04 sudah ditetapkan C200.
+  - systemd juga memberi restart otomatis, timer cadangan, dan hardening (`ProtectSystem`, `NoNewPrivileges`) tanpa alat tambahan.
+  - **Python 3.11 dari PPA deadsnakes**, karena Ubuntu 22.04 membawa 3.10 sedangkan proyek memakai 3.11 (`requires-python >=3.11,<3.12`, F-00).
+  - BUILD_PLAN bagian A diperbarui.
+- **Cadangan `mysqldump | gzip | gpg --symmetric AES256`**, harian 01.30 WIB, simpan 14 hari, salinan rclone di luar server.
+  - Memenuhi RPO ≤ 24 jam (SB9-NF-10).
+  - Database berisi data pribadi siswa/guru, jadi cadangan dienkripsi agar aman disimpan di Drive/penyimpanan pihak ketiga.
+  - gpg dipilih karena terpasang bawaan Ubuntu, formatnya terbuka, dan memeriksa keutuhan (MDC).
+  - Dump dialirkan langsung sehingga tidak ada berkas `.sql` polos di disk.
+- **Kit pemulihan terpisah dari cadangan.** `FACE_EMBEDDING_KEY`, `JWT_SECRET`, dan `backup.pass` tidak pernah masuk cadangan database.
+  - Kit (`backup.sh --kit`) disimpan offline oleh sekolah di dua tempat.
+  - Tanpa kit, cadangan tidak berguna. Sebaliknya, cadangan yang bocor tidak membuka data.
+- **Dua user database:** `sb9_app` (hak per tabel, `audit_logs` hanya `SELECT, INSERT`) dan `sb9_migrate` (penuh, hanya untuk alembic).
+  - Menutup catatan F-04 (D-32): log audit kini juga tidak bisa diubah di tingkat database oleh aplikasi.
+  - Hak dibuat dari model (`app/db/grants.py`), jadi tabel baru ikut otomatis.
+- **Nginx 1.18:** `listen 443 ssl http2;`, bukan `http2 on;` (baru ada di 1.25.1). Contoh F-17 tidak lulus `nginx -t` di Ubuntu 22.04.
+- **Gladi Linux ditunda (keputusan pengguna 2026-12-11: "Tanpa gladi Linux dulu").**
+  - Hosting belum diputuskan (D-09), dan WSL di laptop pengembang tidak bisa dipakai (Virtual Machine Platform mati, WSL1 belum aktif).
+  - Yang sudah diukur: cadangan → pulih 137.000 data di MariaDB lokal Windows, **16 detik**, jumlah data sama.
+  - Yang belum: `install.sh` di Ubuntu, sertifikat, pindah server ≤ 4 jam, uptime. Protokol gladinya ada di laporan F-20.
+  - SB9-NF-08/09/10/16 tetap **Sebagian** sampai gladi itu dijalankan.

@@ -23,9 +23,9 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
+    # F-20: `listen ... http2` (bukan `http2 on;` yang butuh Nginx 1.25.1+); Ubuntu 22.04 = Nginx 1.18.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name kehadiran.sdbahari9.sch.id;
     server_tokens off;
 

@@ -42,7 +42,7 @@ Baca `AGENTS.md` dulu. Repo dan dokumentasi dipisah menjadi **backend**, **front
 | Grafik | Recharts | Dashboard S05 dan peringkat datang paling awal |
 | PDF / Excel / QR | WeasyPrint atau ReportLab, openpyxl, `segno` | Kartu QR A4, laporan rekap |
 | Pengujian | pytest + httpx + coverage, Vitest, Playwright, Locust | Tes unit/API, tes UI lintas browser, uji beban 50 pengguna |
-| Server | **VPS Linux Ubuntu 22.04 LTS** (sesuai SB9-NF-16), Nginx, Let's Encrypt (HTTPS), Docker Compose, cron backup `mysqldump` | Deploy dan cadangan harian |
+| Server | **VPS Linux Ubuntu 22.04 LTS** (sesuai SB9-NF-16), Nginx, Let's Encrypt (HTTPS), layanan systemd (bukan Docker Compose, D-54), timer cadangan harian `mysqldump` terenkripsi | Deploy dan cadangan harian |
 
 Aturan penting tumpukan ini:
 - Embedding dari browser dan server **harus berasal dari model ONNX yang sama** (versi dan pra-pemrosesan sama). Kalau berbeda, hasil cosine similarity tidak bisa dibandingkan dan absen offline akan salah.
@@ -211,7 +211,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 - [x] **F-17 Pengamanan** (BE + FE) (2026-12-11; HTTPS ganda Nginx + aplikasi, produksi gagal-cepat, error seragam, CSP satu sumber — D-51; sertifikat di F-20): HTTPS wajib, header keamanan, validasi input, cek ulang hak akses semua endpoint, CSP di frontend. Spesifikasi: SB9-NF-05..08.
 - [x] **F-18 Uji kinerja dan kapasitas** (BE + ML) (2026-12-11; 137.000 data, Locust 50 pengguna × 3 putaran; NF-11 lulus; NF-04 lulus gabungan, 1 putaran gagal tipis; deadlock nonce dan thread ONNX diperbaiki; uji HP lapangan + VPS di F-20 — D-52): Locust 50 pengguna bersamaan; 100.000 data presensi dummy. Spesifikasi: SB9-NF-01..04, SB9-NF-11. Hasil di `docs/backend/tasks/`.
 - [x] **F-19 Uji browser dan aksesibilitas** (FE) (2026-12-11; 649 tes e2e lulus di Chromium, Firefox, WebKit, Pixel 5, iPhone 12; axe WCAG 2.1 AA 0 pelanggaran di 20 tampilan terang/gelap; 5 masalah nyata diperbaiki; absen offline butuh iOS 16.4+; uji HP sungguhan di F-20/F-21 — D-53): Playwright di Chromium, WebKit (Safari), Firefox; uji di HP Android 9+ dan iOS 14+; cek mode terang dan gelap semua layar. Spesifikasi: SB9-NF-14, SB9-NF-15, SDBM-UI-01..05.
-- [ ] **F-20 Deploy, cadangan, dan pindah server** (BE + FE + ML): VPS atas nama mitra, domain + SSL, backup harian, uji pemulihan ≤ 2 jam, simulasi pindah server ≤ 4 jam. Dok: `docs/backend/deployment.md`. Spesifikasi: SB9-NF-08..10, SB9-NF-16.
+- [x] **F-20 Deploy, cadangan, dan pindah server** (BE + FE + ML) (2026-12-11; **Sebagian** — skrip pasang/cadangan/pulih/cek + systemd + hak DB per tabel; gladi cadangan → pulih 137.000 data 16 detik; gladi Ubuntu/VPS, sertifikat, pindah ≤ 4 jam, dan uptime menunggu hosting D-09; FE tanpa perubahan kode — D-54): VPS atas nama mitra, domain + SSL, backup harian, uji pemulihan ≤ 2 jam, simulasi pindah server ≤ 4 jam. Dok: `docs/backend/deployment.md`. Spesifikasi: SB9-NF-08..10, SB9-NF-16.
 - [ ] **F-21 UAT, SUS, dan serah terima**: uji bersama mitra (≥ 10 responden SUS, target ≥ 75), manual pengguna per peran, manual perawatan, berita acara. Spesifikasi: SB9-NF-12, SB9-NF-13, C300 5.4.
 
 ---

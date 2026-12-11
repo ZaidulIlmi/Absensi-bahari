@@ -1,0 +1,10 @@
+# F-20 (SB9-NF-09): cek kesehatan tiap 2 menit.
+[Unit]
+Description=SB9 Sistem Kehadiran - jadwal cek kesehatan
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

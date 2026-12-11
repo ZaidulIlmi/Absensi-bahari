@@ -53,7 +53,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   - event ORM `before_update`/`before_delete` pada `AuditLog` dan `do_orm_execute` (untuk `update()`/`delete()` massal) menimbulkan `AuditLogImmutableError`;
   - satu-satunya endpoint log adalah API-22 (GET); metode lain → 405. Tes `test_tidak_ada_endpoint_ubah_atau_hapus_log` gagal bila ada rute non-GET berpath "audit";
   - user di database tidak bisa dihapus selama punya log (FK RESTRICT);
-  - lapisan tambahan di server produksi: user database aplikasi hanya `SELECT, INSERT` pada `audit_logs` (`deployment.md`).
+  - lapisan tambahan di server produksi (F-20): user database aplikasi `sb9_app` hanya `SELECT, INSERT` pada `audit_logs` (`app/db/grants.py`, dipasang `install.sh`/`restore.sh`, dicek `verify.sh`: UPDATE/DELETE ditolak error 1142).
 - **Pembaca:** Admin TU dan Kepala Sekolah (API-22). Membaca log tidak menambah baris log.
 - Setiap `action` wajib didaftarkan di `ACTION_LABELS` beserta label bahasa Indonesia; `record_audit` menolak aksi yang belum terdaftar.
 - Dicatat sejak F-03:
@@ -230,6 +230,18 @@ Frontend punya CSP sendiri (lihat `docs/frontend/design-system.md` bagian 9). Ni
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 
+Di server (F-20): `/etc/sb9/sb9.env` (root:sb9 640, dibaca systemd), `/etc/sb9/admin.env` dan `/etc/sb9/backup.pass` (root 600). Rahasia dibuat acak oleh `install.sh` (`secrets` Python) dan tidak pernah ditimpa saat pasang ulang. Kata sandi Admin TU pertama dibuat acak, dicetak sekali, dan tidak ditulis ke berkas.
+
+## 19. Server, cadangan, dan pindah server (F-20) — SB9-NF-07, SB9-NF-08, SB9-NF-10, SB9-NF-16
+
+- **Hak database:** dua user. `sb9_app` (aplikasi) mendapat `SELECT, INSERT, UPDATE, DELETE` per tabel, kecuali `audit_logs` yang hanya `SELECT, INSERT`; tidak ada hak `sb9.*`, `CREATE`, `DROP`, atau `ALTER`. `sb9_migrate` (hak penuh atas `sb9`) hanya dipakai `alembic` oleh root. MariaDB hanya mendengar `127.0.0.1`.
+- **Proses:** API jalan sebagai user sistem `sb9` tanpa shell, `NoNewPrivileges`, `ProtectSystem=full`, `ProtectHome`, `PrivateTmp`; hanya di `127.0.0.1:8000` di belakang Nginx.
+- **Jaringan:** ufw hanya membuka SSH, 80 (dialihkan ke HTTPS + ACME), 443. TLS 1.3 saja, sertifikat Let's Encrypt diperpanjang otomatis.
+- **Cadangan terenkripsi:** `gpg --symmetric --cipher-algo AES256` dengan kata sandi acak 32 byte di `/etc/sb9/backup.pass`. Dump dialirkan langsung (tidak ada `.sql` polos di disk); folder cadangan root 700. gpg (MDC) dan `.sha256` menolak berkas yang diubah. Salinan di luar server (rclone) tetap terenkripsi.
+- **Kunci terpisah dari data:** cadangan database berisi embedding wajah terenkripsi, tetapi **tidak** berisi `FACE_EMBEDDING_KEY`. Kunci ada di kit pemulihan (`backup.sh --kit`) yang disimpan offline oleh sekolah. Bocornya cadangan saja tidak membuka data wajah atau isi database.
+- **Pemulihan aman:** `restore.sh` mengecek checksum dan kata sandi sebelum menyentuh database, meminta konfirmasi `PULIHKAN`, dan mencadangkan data yang ada (`sebelum-pulih`) sebelum menimpa.
+- **Log audit setelah pulih/pindah:** baris lama ikut dipulihkan apa adanya (dump penuh); hak per tabel dipasang ulang setelah impor.
+
 ## Belum dikerjakan
 
-- Sertifikat TLS sungguhan, firewall, dan hak database per tabel di server sekolah (F-20).
+- Gladi pemasangan di VPS sungguhan: sertifikat, ufw, uji TLS dari luar, nilai SSL Labs (F-20 sisa, menunggu hosting D-09).
