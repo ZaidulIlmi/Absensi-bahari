@@ -13,12 +13,12 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Absen tanpa internet (tanpa login) | `/absen-offline` | publik (HP yang punya paket offline) | F-11 | **Selesai** |
 | S04 | Pindai kartu siswa | `/guru/pindai` (pilih kelas), `/guru/pindai?sesi=<id>` (pindai) | guru | F-12 | **Selesai** |
 | — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
-| — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | Halaman sementara |
+| — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | **Selesai** |
 | — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
 | S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | **Selesai** |
-| S08 | Laporan | `/laporan` | admin, kepsek | F-14 | Halaman sementara |
+| S08 | Laporan | `/laporan` | admin, kepsek | F-14 | **Selesai** |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
 | — | Pengaturan sekolah | `/pengaturan` | admin; kepsek baca saja | F-07 | **Selesai** |
 
@@ -498,3 +498,55 @@ Hasil PDF (lembar 1, 8 kartu):
 
 ![Lembar PDF kartu QR](img/f13-pdf-kartu-lembar1.png)
 
+---
+
+## S08 Laporan Rekap Kehadiran dan Rekap Kelas (guru wali) — F-14
+
+- **Tujuan:** melihat dan mengunduh rekap kehadiran guru dan siswa sebagai Excel atau PDF (SB9-F-05, SB9-D-08, C200 Fitur 5, UC-05). Unduh **≤ 2 klik** dari menu (SDBM-UI-05): rekap langsung tampil dengan periode bawaan, jadi cukup klik menu lalu "Unduh Excel"/"Unduh PDF".
+- **Peran (Tabel 3.7):**
+  - S08 `/laporan`: Admin TU (lihat, unduh, koreksi status siswa) dan Kepala Sekolah (lihat dan unduh, tanpa tombol koreksi);
+  - Rekap Kelas `/guru/rekap`: guru, hanya kelas yang diwalikannya (API-39 hanya mengembalikan kelas wali; server menolak kelas lain dengan 403). Guru bukan wali melihat "Anda belum menjadi wali kelas…". Guru membuka `/laporan` → "Akses ditolak".
+- **Komponen:**
+  - `src/pages/ReportsPage.tsx`: judul + badge S08, tab **Guru**/**Siswa** (pola tab WAI-ARIA, panah kiri/kanan). Kedua panel tetap terpasang agar filter tidak hilang saat berganti tab; daftar kelas baru dimuat saat tab Siswa pertama dibuka.
+  - `src/pages/TeacherReportPanel.tsx` (tab Guru):
+    - isian **Dari tanggal**/**Sampai tanggal** + tombol **Tampilkan** (bawaan: tanggal 1 bulan ini s.d. hari ini, diisi dari jawaban server);
+    - rentang terbalik ditolak di peramban dengan pesan C200 "Gagal: Rentang tanggal awal tidak boleh melebihi tanggal akhir" (merah di bawah isian), tanpa memanggil server, dan tombol unduh tidak aktif;
+    - pilihan **Guru** ("Semua guru" atau satu guru, langsung diterapkan) → tabel **Kehadiran harian <nama>** (tanggal, status berwarna + teks, jam masuk, cara absen Online/Tanpa internet);
+    - periode panjang "1 Desember 2026 – 5 Desember 2026", "Hari efektif: N hari" dan penjelasan hari efektif (D-48);
+    - chip ringkasan (Hadir, Terlambat, Alpa, Kehadiran %) dengan warna token + teks;
+    - tabel **Rekap kehadiran guru** (25 baris per halaman): nama + badge pink "nonaktif", NIP, hari, hadir, terlambat, alpa, % (format "75,0%"), rata-rata jam masuk ("06.52").
+  - `src/components/StudentReportPanel.tsx` (tab Siswa dan Rekap Kelas):
+    - pilihan **Kelas** "4A (4 siswa aktif)" (otomatis terpilih bila hanya satu kelas, misalnya guru wali) dan **Bulan** (`<input type="month">`, langsung diterapkan);
+    - "Desember 2026 · Wali kelas: …", rumus kehadiran, chip ringkasan enam status + %;
+    - tabel **Rekap kehadiran siswa kelas 4A** (jumlah per status, hari, %);
+    - tabel **Kehadiran per tanggal sesi**: tanggal, sesi Ditutup/"Masih dibuka" (kuning), tombol **Koreksi** (Admin TU dan guru; kolom ini di depan agar terlihat tanpa geser samping di HP), jumlah per status.
+  - `src/components/SessionCorrection.tsx`: panel **Koreksi status dd/mm/yyyy** (muncul di bawah tabel, digulir ke layar dan judulnya mendapat fokus): satu pilihan **Status <nama siswa>** per siswa (API-34), perubahan langsung disimpan (API-37) dan dicatat di log audit oleh server, pesan hijau "Berhasil: Status … diubah menjadi Sakit", rekap dimuat ulang. Bila gagal: pesan merah dari server dan pilihan kembali ke status lama. Tombol **Tutup koreksi**. Ini menyelesaikan layar koreksi status Admin TU yang dijanjikan di F-12.
+  - `src/components/ReportDownloads.tsx`: tombol **Unduh Excel** (utama) dan **Unduh PDF** (sekunder), teks "Menyiapkan Excel…" saat berjalan, pesan hijau "Berhasil: <nama berkas> diunduh" atau merah dari server; `SummaryChips`.
+  - `src/lib/useFileDownload.ts` (unduh lewat `useAuth().download`, simpan dengan `saveFile`), `src/lib/reports.ts` (tipe, `percentText`, `monthLabel`, `shortDate`, pembentuk alamat API).
+- **Data kosong (UC-05 4a–4b):** server menjawab `has_data: false` → pesan kuning "Data presensi tidak ditemukan pada periode ini…", tombol unduh tidak aktif. Bila server menolak unduhan (404 `no_data`), pesan merah tampil dan tidak ada berkas.
+- **Unduhan** memakai periode/kelas/bulan yang **sedang tampil** (dari jawaban server), bukan isian yang belum diterapkan.
+- **Endpoint:** API-39 (kelas), API-40/41 (guru, unduh), API-42/43 (siswa, unduh), API-34 dan API-37 (koreksi).
+- **Tes:**
+  - `src/pages/ReportsPage.test.tsx` (12), `src/pages/ClassRecapPage.test.tsx` (3), `src/lib/reports.test.ts` (3);
+  - `e2e/reports.spec.ts` (6): unduh Excel 2 klik dari menu (berkas zip `PK`), rentang terbalik + detail harian, rekap siswa + unduh PDF + koreksi, bulan tanpa data, guru wali (dan ditolak di S08), HP 360 px tanpa geser samping + tombol ≥ 48 px.
+
+Tab Guru (Kepala Sekolah) setelah unduh Excel:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f14-s08-guru-terang-komputer.png) | ![](img/f14-s08-guru-gelap-komputer.png) |
+| HP | ![](img/f14-s08-guru-terang-hp.png) | ![](img/f14-s08-guru-gelap-hp.png) |
+
+Tab Siswa (Admin TU) dengan panel koreksi:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f14-s08-siswa-terang-komputer.png) | ![](img/f14-s08-siswa-gelap-komputer.png) |
+| HP | ![](img/f14-s08-siswa-terang-hp.png) | ![](img/f14-s08-siswa-gelap-hp.png) |
+
+Rekap Kelas (guru wali):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f14-rekap-kelas-terang-komputer.png) | ![](img/f14-rekap-kelas-gelap-komputer.png) |
+| HP | ![](img/f14-rekap-kelas-terang-hp.png) | ![](img/f14-rekap-kelas-gelap-hp.png) |

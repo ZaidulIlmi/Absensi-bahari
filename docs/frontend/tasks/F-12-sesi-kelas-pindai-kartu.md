@@ -1,7 +1,7 @@
 # F-12 — Sesi kelas dan pindai kartu siswa (Frontend)
 
 - Tanggal: 2026-12-10
-- Status: Selesai (layar koreksi status untuk Admin TU menyusul di F-14, lihat bawah)
+- Status: Selesai (layar koreksi status untuk Admin TU dibuat di F-14, lihat bawah)
 - Kode spesifikasi: SB9-F-03, SB9-NF-03, SB9-NF-07, SB9-C-02, SDBM-UI-02, SDBM-UI-03, SDBM-UI-04
 - Referensi C300: layar S04; API-24, API-33, API-35..38; C200 UC-03 (alur dan pesan)
 
@@ -109,6 +109,6 @@ Kamera butuh HTTPS atau `localhost`. Kartu QR dicetak di F-13; untuk mencoba sek
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 
-- Layar koreksi status siswa untuk Admin TU (API-37/38 sudah ada) dibuat di F-14 (S08 laporan siswa).
+- Layar koreksi status siswa untuk Admin TU (API-37/38 sudah ada) dibuat di F-14 (S08 laporan siswa). **Selesai di F-14** (2026-12-11): panel "Koreksi status" di tab Siswa S08 dan Rekap Kelas, lihat `docs/frontend/tasks/F-14-laporan-rekap.md`.
 - Membuka sesi baru dan ubah status manual butuh internet; pindai tanpa internet hanya untuk sesi yang sudah dibuka hari itu.
 - Uji di HP asli (kamera belakang, cahaya kelas, jarak 10–30 cm, iOS Safari tanpa BarcodeDetector) di F-18.

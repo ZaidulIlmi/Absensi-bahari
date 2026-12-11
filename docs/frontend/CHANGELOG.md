@@ -123,3 +123,14 @@
 - Tangkapan layar terang/gelap `docs/frontend/img/f13-*`.
 - Laporan: [tasks/F-13-cetak-kartu-qr-siswa.md](tasks/F-13-cetak-kartu-qr-siswa.md)
 
+## 2026-12-11 — F-14 Laporan rekap
+- Layar **S08 Laporan Rekap Kehadiran** (`/laporan`, Admin TU dan Kepala Sekolah), `src/pages/ReportsPage.tsx`, tab Guru dan Siswa:
+  - tab Guru (`TeacherReportPanel.tsx`): rentang tanggal (bawaan bulan ini), validasi rentang terbalik dengan pesan C200, pilihan guru → kehadiran harian, ringkasan, tabel 25 baris, unduh Excel/PDF (API-40/41);
+  - tab Siswa (`StudentReportPanel.tsx`): kelas + bulan, rekap per siswa dan per tanggal sesi, unduh Excel/PDF (API-39/42/43).
+- **Koreksi status siswa** per tanggal sesi (`SessionCorrection.tsx`, API-34 + API-37) untuk Admin TU dan guru; Kepala Sekolah hanya melihat. Menyelesaikan catatan F-12.
+- Layar **Rekap Kelas** guru wali (`/guru/rekap`, `ClassRecapPage.tsx`): kelas wali langsung dipilih, unduh 2 klik dari menu.
+- Komponen `ReportDownloads` + `SummaryChips`, hook `useFileDownload`, `src/lib/reports.ts`.
+- Unduh ≤ 2 klik dari menu (SDBM-UI-05); data kosong → pesan kuning, tombol unduh tidak aktif (UC-05).
+- Perbaikan tes lama: `App.test.tsx` (judul `/laporan` kini "Laporan Rekap Kehadiran"); `OfflineProvider.test.tsx` tidak lagi bergantung pada jam asli (gagal bila dijalankan tepat 11-12-2026).
+- E2E `e2e/reports.spec.ts` dengan berkas contoh sintetis `e2e/fixtures/rekap-guru-contoh.xlsx`, `rekap-siswa-contoh.pdf`; tangkapan layar `docs/frontend/img/f14-*`.
+- Laporan: [tasks/F-14-laporan-rekap.md](tasks/F-14-laporan-rekap.md)

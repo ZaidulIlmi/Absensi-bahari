@@ -8,6 +8,7 @@ import { AppShell } from './layout/AppShell';
 import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
 import { AccountPage } from './pages/AccountPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { ClassRecapPage } from './pages/ClassRecapPage';
 import { DataMasterPage } from './pages/DataMasterPage';
 import { FaceEnrollPage } from './pages/FaceEnrollPage';
 import { LoginPage } from './pages/LoginPage';
@@ -15,6 +16,7 @@ import { OfflineCheckInPage } from './pages/OfflineCheckInPage';
 import { NotFoundPage, PlaceholderPage } from './pages/PlaceholderPage';
 import { PreviewPage } from './pages/PreviewPage';
 import { QrCardsPage } from './pages/QrCardsPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { StudentScanPage } from './pages/StudentScanPage';
 import { TeacherCheckInPage } from './pages/TeacherCheckInPage';
@@ -35,6 +37,8 @@ const PAGES: Record<string, ReactNode> = {
   '/guru/riwayat': <TeacherHistoryPage />, // F-10
   '/guru/pindai': <StudentScanPage />, // F-12 S04
   '/kartu-qr': <QrCardsPage />, // F-13 S07
+  '/laporan': <ReportsPage />, // F-14 S08
+  '/guru/rekap': <ClassRecapPage />, // F-14 rekap kelas wali
 };
 
 function HomeRedirect() {

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { adminUser, guruUser, kepsekUser, loginReply, mockFetch, storeSession } from './test/fetchMock';
+import { teacherReport } from './test/reportFixtures';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,12 +23,12 @@ describe('App', () => {
   });
 
   it('login lalu kembali ke halaman yang tadi diminta', async () => {
-    mockFetch({ 'POST /api/auth/login': loginReply(adminUser) });
+    mockFetch({ 'POST /api/auth/login': loginReply(adminUser), 'GET /api/reports/teachers': { body: teacherReport() } });
     visit('/laporan');
     fireEvent.change(await screen.findByLabelText('Username atau NIP'), { target: { value: 'admin' } });
     fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: 'rahasia' } });
     fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Laporan' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Laporan Rekap Kehadiran' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/laporan');
   });
 

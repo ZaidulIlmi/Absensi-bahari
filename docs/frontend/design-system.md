@@ -216,6 +216,13 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - QR selalu hitam di atas putih di PDF agar kontras terbaik untuk kamera. Di contoh layar dipakai pola contoh berwarna `text`, bukan kode asli.
 - Pink hanya penanda (garis, badge), tidak dipakai untuk pesan.
 
+### Laporan (F-14) — SDBM-UI-03, SDBM-UI-05
+
+- **Chip ringkasan** (`SummaryChips` di `src/components/ReportDownloads.tsx`): daftar `<ul aria-label>` berbentuk kapsul, latar `surface`, garis `primary-soft`, teks berwarna token sesuai arti (Hadir `success`, Terlambat `warning`, Alpa `danger`, Sakit/Izin/Kehadiran `primary`, Belum `text-muted`). Warna selalu bersama teks "Hadir: 5".
+- **Angka status di tabel** memakai warna teks yang sama (`REPORT_STATUS_TEXT` di `src/lib/reports.ts`); badge "nonaktif" memakai `accent-soft`/`accent` (pink = penanda, bukan pesan gagal).
+- **Tombol unduh:** "Unduh Excel" = tombol utama, "Unduh PDF" = sekunder; keduanya tidak aktif bila tidak ada data.
+- **Kolom aksi di depan** pada tabel yang lebar (Koreksi di tabel per tanggal sesi) agar tombol terlihat di HP tanpa geser samping; tabel boleh digeser di dalam kotaknya, halaman tidak.
+
 ### Waktu (F-04)
 
 Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezone)` (`src/lib/format.ts`) → "09/12/2026 07.45.00 WIB". Zona waktu diambil dari respons API (`school_settings.timezone`); singkatan WIB/WITA/WIT dari `timeZoneLabel`.

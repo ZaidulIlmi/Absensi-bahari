@@ -184,7 +184,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 ### Fase 4 — Laporan dan dashboard
 
-- [ ] **F-14 Laporan rekap** (BE + FE)
+- [x] **F-14 Laporan rekap** (BE + FE)
   - Tes dulu: angka rekap sama dengan perhitungan manual data uji; unduh xlsx/pdf ≤ 4 detik pada data 1 tahun; ≤ 2 klik; unduhan tercatat.
   - BE: API-39..43. FE: layar **S08**.
   - Spesifikasi: SB9-F-05, SB9-D-08, SDBM-UI-05

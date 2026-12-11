@@ -6,3 +6,4 @@
 *.onnx binary
 *.y4m binary
 *.rgb binary
+*.xlsx binary
