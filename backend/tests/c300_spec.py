@@ -197,6 +197,7 @@ _A = frozenset({ADMIN})
 _AK = frozenset({ADMIN, KEPSEK})
 _G = frozenset({GURU})
 _GA = frozenset({GURU, ADMIN})
+_GK = frozenset({GURU, KEPSEK})
 
 C300_PUBLIC_APIS = {"API-00", "API-01"}
 
@@ -223,6 +224,9 @@ C300_API_ROLES: dict[str, frozenset[str]] = {
     "API-21": _A,
     "API-22": _AK,  # GET audit-logs (Tabel 3.7: kepsek R log audit)
     **{f"API-{n}": _G for n in range(23, 32)},
+    # Kepala Sekolah juga absen masuk dan rekam wajah seperti guru (punya profil NIP); pindai kartu
+    # siswa (API-24) tetap guru.
+    **{f"API-{n}": _GK for n in (23, 25, 26, 27, 28, 29, 30, 31)},
     **{f"API-{n}": _GA for n in range(32, 39)},
     # D-46 (F-12): Tabel 3.7 Admin TU hanya R, U untuk kehadiran siswa; buka sesi dan pindai
     # hanya guru (student_sessions.opened_by_teacher_id NOT NULL, D-17).
@@ -239,4 +243,6 @@ C300_API_ROLES: dict[str, frozenset[str]] = {
     # siswa kelas walinya dan posisinya sendiri (dibatasi di endpoint).
     "API-45": _ALL,
     "API-46": _ALL,
+    # Kenaikan kelas: pindahkan siswa ke kelas tujuan atau luluskan (di luar Tabel 3.5 C300).
+    "API-47": _A,
 }

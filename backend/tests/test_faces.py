@@ -102,7 +102,7 @@ def profile(session: Session, teacher_id: int) -> TeacherProfile:
 # --- hak akses ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("role", ["admin", "kepsek"])
+@pytest.mark.parametrize("role", ["admin"])  # Kepala Sekolah boleh (punya profil NIP)
 def test_api25_26_hanya_guru(client, conn, role):
     assert client.post(ENROLL, headers=headers(conn, role), json={"photos": []}).status_code == 403
     assert client.delete(OWN_FACE, headers=headers(conn, role)).status_code == 403

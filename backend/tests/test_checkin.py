@@ -163,7 +163,7 @@ def test_haversine_jarak_nol_dan_jarak_dikenal():
 # --- hak akses ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("role", ["admin", "kepsek"])
+@pytest.mark.parametrize("role", ["admin"])  # Kepala Sekolah boleh (punya profil NIP)
 def test_api23_27_28_29_hanya_guru(client, conn, role):
     user_id = make_user(conn, role=role)
     headers = {"Authorization": f"Bearer {create_access_token(user_id=user_id, role=role)}"}

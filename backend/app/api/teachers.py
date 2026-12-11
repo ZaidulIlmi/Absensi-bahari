@@ -59,6 +59,9 @@ MSG_NOT_FOUND = "Gagal: Data guru tidak ditemukan"
 MSG_HAS_HISTORY = "Gagal: Guru sudah punya riwayat di sistem. Nonaktifkan guru, jangan dihapus"
 MSG_DUPLICATE_RACE = "Gagal: NIP/Username sudah terdaftar atau format data tidak valid"
 PASSWORD_RESET_NOTE = "diatur ulang"
+# Peran akun yang dikelola di menu Guru: guru biasa atau Kepala Sekolah (juga absen masuk).
+STAFF_ROLES = ("guru", "kepsek")
+MSG_ROLE = "Gagal: Peran harus Guru atau Kepala Sekolah"
 
 
 class TeacherCreate(BaseModel):
@@ -70,6 +73,8 @@ class TeacherCreate(BaseModel):
     nip: Text
     username: Text
     password: Text
+    # Akun guru (bawaan) atau Kepala Sekolah. Keduanya punya profil NIP dan bisa absen masuk.
+    role: Text = "guru"
 
 
 class TeacherUpdate(BaseModel):
@@ -81,6 +86,7 @@ class TeacherUpdate(BaseModel):
     nip: Text | None = None
     is_active: bool | None = None
     password: Text | None = None
+    role: Text | None = None
 
 
 class ClassRef(BaseModel):
@@ -93,6 +99,7 @@ class TeacherOut(BaseModel):
     user_id: int
     username: str
     full_name: str
+    role: str
     nip: str
     is_active: bool
     face_enrolled: bool
@@ -144,6 +151,13 @@ def _check_password(value: str) -> str:
     return value
 
 
+def _clean_role(value: str) -> str:
+    role = value.strip()
+    if role not in STAFF_ROLES:
+        raise invalid("role", MSG_ROLE)
+    return role
+
+
 def _check_username_free(db: Session, username: str) -> None:
     """SB9-F-09: username unik untuk semua akun, dan tidak sama dengan NIP guru mana pun (D-30).
 
@@ -191,6 +205,7 @@ def _to_out(profile: TeacherProfile, user: User, classes: list[ClassRef]) -> Tea
         user_id=user.id,
         username=user.username,
         full_name=user.full_name,
+        role=user.role,
         nip=profile.nip,
         is_active=user.is_active,
         face_enrolled=profile.face_enrolled,
@@ -261,6 +276,7 @@ def create_teacher(
     nip = _clean_nip(body.nip)
     username = _clean_username(body.username)
     password = _check_password(body.password)
+    role = _clean_role(body.role)
     _check_username_free(db, username)
     _check_nip_free(db, nip)
 
@@ -269,7 +285,7 @@ def create_teacher(
             username=username,
             password_hash=hash_password(password),
             full_name=full_name,
-            role="guru",
+            role=role,
         )
         db.add(user)
         db.flush()
@@ -286,6 +302,7 @@ def create_teacher(
                 "username": username,
                 "nip": nip,
                 "full_name": full_name,
+                "role": role,
                 **request_info(request),
             },
         )
@@ -320,6 +337,11 @@ def update_teacher(
     if body.is_active is not None and body.is_active != user.is_active:
         changes["is_active"] = [user.is_active, body.is_active]
         user.is_active = body.is_active
+    if body.role is not None:
+        role = _clean_role(body.role)
+        if role != user.role:
+            changes["role"] = [user.role, role]
+            user.role = role
     if body.password is not None:
         user.password_hash = hash_password(_check_password(body.password))
         changes["password"] = PASSWORD_RESET_NOTE

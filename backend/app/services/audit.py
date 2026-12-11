@@ -46,6 +46,7 @@ ACTION_LABELS: dict[str, str] = {
     "student_created": "Siswa ditambahkan",
     "student_updated": "Data siswa diubah",
     "student_deleted": "Siswa dihapus",
+    "students_promoted": "Kenaikan kelas / kelulusan siswa",
     "students_imported": "Siswa diimpor dari CSV",
     # F-07 pengaturan sekolah (SB9-F-01, SB9-F-02, SB9-F-07)
     "settings_updated": "Pengaturan sekolah diubah",

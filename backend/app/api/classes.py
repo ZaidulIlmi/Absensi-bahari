@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import case, exists, func, select
 from sqlalchemy.orm import Session
 
@@ -73,6 +73,11 @@ class ClassOut(BaseModel):
 class ClassList(BaseModel):
     items: list[ClassOut]
     total: int
+
+
+class ClassRef(BaseModel):
+    id: int
+    name: str
 
 
 class MessageOut(BaseModel):
@@ -360,4 +365,122 @@ def print_qr_cards(
             "Cache-Control": "no-store",
             "X-Card-Count": str(len(cards)),
         },
+    )
+
+
+# --- KENAIKAN KELAS (API-47) -------------------------------------------------------------------
+
+MAX_PROMOTE = 500
+
+
+class PromoteIn(BaseModel):
+    """API-47. `target_classroom_id` kosong = siswa terpilih lulus (nonaktif, tanpa kelas)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    target_classroom_id: int | None = None
+    student_ids: list[int] = Field(max_length=MAX_PROMOTE)
+    # Kelas tujuan masih berisi siswa aktif: harus dikonfirmasi agar dua angkatan tidak tercampur
+    # karena urutan salah (naikkan dari kelas tertinggi dulu).
+    confirm_nonempty: bool = False
+
+
+class PromoteOut(BaseModel):
+    moved: int
+    graduated: bool
+    target: ClassRef | None
+    remaining: int
+    message: str
+
+
+@router.post(
+    "/{classroom_id}/promote", response_model=PromoteOut, openapi_extra={"x-api-id": "API-47"}
+)
+def promote_students(
+    classroom_id: int,
+    body: PromoteIn,
+    request: Request,
+    admin: User = Depends(require_api("API-47")),
+    db: Session = Depends(get_db),
+) -> PromoteOut:
+    """API-47: kenaikan kelas. Siswa terpilih pindah ke kelas tujuan atau lulus; sisanya tinggal."""
+    source = _load(db, classroom_id)
+    ids = sorted(set(body.student_ids))
+    if not ids:
+        raise invalid("student_ids", "Gagal: Pilih minimal satu siswa")
+    if len(ids) > MAX_PROMOTE:
+        raise invalid("student_ids", f"Gagal: Maksimal {MAX_PROMOTE} siswa sekali proses")
+
+    target: Classroom | None = None
+    if body.target_classroom_id is not None:
+        if body.target_classroom_id == source.id:
+            raise invalid(
+                "target_classroom_id", "Gagal: Kelas tujuan harus berbeda dari kelas asal"
+            )
+        target = db.get(Classroom, body.target_classroom_id)
+        if target is None:
+            raise invalid("target_classroom_id", "Gagal: Kelas tujuan tidak ditemukan")
+
+    students = db.scalars(
+        select(Student).where(
+            Student.id.in_(ids),
+            Student.classroom_id == source.id,
+            Student.is_active.is_(True),
+        )
+    ).all()
+    if len(students) != len(ids):
+        raise invalid("student_ids", "Gagal: Ada siswa yang bukan anggota aktif kelas ini")
+
+    if target is not None and not body.confirm_nonempty:
+        occupied = db.scalar(
+            select(func.count())
+            .select_from(Student)
+            .where(Student.classroom_id == target.id, Student.is_active.is_(True))
+        )
+        if occupied:
+            raise api_error(
+                409,
+                "target_not_empty",
+                f"Gagal: Kelas {target.name} masih berisi {occupied} siswa. Naikkan kelas "
+                "itu dulu (mulai dari kelas tertinggi), atau centang konfirmasi untuk tetap "
+                "menggabungkan",
+            )
+
+    with saving(db):
+        for student in students:
+            if target is None:
+                student.classroom_id = None
+                student.is_active = False
+            else:
+                student.classroom_id = target.id
+        record_audit(
+            db,
+            "students_promoted",
+            actor_user_id=admin.id,
+            detail={
+                "from_classroom_id": source.id,
+                "from_name": source.name,
+                "to_classroom_id": target.id if target else None,
+                "to_name": target.name if target else None,
+                "graduated": target is None,
+                "student_ids": ids,
+                "count": len(ids),
+                **request_info(request),
+            },
+        )
+    remaining = db.scalar(
+        select(func.count())
+        .select_from(Student)
+        .where(Student.classroom_id == source.id, Student.is_active.is_(True))
+    )
+    if target is None:
+        message = f"Berhasil: {len(ids)} siswa lulus dari kelas {source.name}"
+    else:
+        message = f"Berhasil: {len(ids)} siswa naik ke kelas {target.name}"
+    return PromoteOut(
+        moved=len(ids),
+        graduated=target is None,
+        target=ClassRef(id=target.id, name=target.name) if target else None,
+        remaining=int(remaining or 0),
+        message=message,
     )

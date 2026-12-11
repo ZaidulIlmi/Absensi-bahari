@@ -18,6 +18,7 @@ _A = frozenset({ADMIN})
 _AK = frozenset({ADMIN, KEPSEK})
 _G = frozenset({GURU})
 _GA = frozenset({GURU, ADMIN})
+_GK = frozenset({GURU, KEPSEK})
 
 # API-00 /api/health dan API-01 /api/auth/login tidak memerlukan token (C300 3.5).
 PUBLIC_APIS: frozenset[str] = frozenset({"API-00", "API-01"})
@@ -51,6 +52,9 @@ _ROLES_BY_API: dict[str, frozenset[str]] = {
     "API-22": _AK,
     # GURU
     **{f"API-{n}": _G for n in range(23, 32)},
+    # Kepala Sekolah juga absen masuk dan rekam wajah seperti guru (akun dengan profil NIP dibuat
+    # Admin TU lewat API-05). Pindai kartu siswa (API-24) tetap guru.
+    **{f"API-{n}": _GK for n in (23, 25, 26, 27, 28, 29, 30, 31)},
     # SESI ABSENSI SISWA — buka sesi, bundel offline, dan pindai hanya guru (D-46: Tabel 3.7
     # memberi Admin TU R, U; `opened_by_teacher_id` NOT NULL). Admin melihat, mengoreksi, menutup.
     **{f"API-{n}": _GA for n in range(32, 39)},
@@ -69,6 +73,8 @@ _ROLES_BY_API: dict[str, frozenset[str]] = {
     # Guru hanya siswa kelas walinya dan posisinya sendiri (dibatasi di endpoint).
     "API-45": _ALL,
     "API-46": _ALL,
+    # KENAIKAN KELAS: pindahkan siswa ke kelas tujuan atau luluskan (di luar Tabel 3.5 C300).
+    "API-47": _A,
 }
 
 API_ROLES: Mapping[str, frozenset[str]] = MappingProxyType(_ROLES_BY_API)

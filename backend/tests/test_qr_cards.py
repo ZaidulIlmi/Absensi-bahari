@@ -250,7 +250,7 @@ def test_api14_logo_sekolah_dipakai_bila_ada(api_client, conn, admin, tmp_path):
     Image.new("RGB", (64, 64), (27, 95, 170)).save(logo)
     kelas = classroom(conn)
     students(conn, kelas, 1)
-    # Tanpa logo ditulis eksplisit: tidak bergantung pada SCHOOL_LOGO_PATH di backend/.env pengembang.
+    # Tanpa logo ditulis eksplisit: tidak bergantung pada SCHOOL_LOGO_PATH di backend/.env.
     api_client.app.dependency_overrides[get_settings] = lambda: Settings(school_logo_path=None)
     without = api_client.get(url(kelas), headers=admin).content
     page = pdf_pages(without)[0]
