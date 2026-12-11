@@ -1,6 +1,6 @@
 // Tangkapan layar F-13 (S07 Kartu QR siswa), terang + gelap, komputer + HP.
 // Hanya jalan bila diminta: SCREENSHOTS=1. Data siswa dan PDF tiruan (kode contoh, bukan kartu asli).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mockQrCardsApi } from './qrCardsHelpers';
 
 const OUT = '../docs/frontend/img';

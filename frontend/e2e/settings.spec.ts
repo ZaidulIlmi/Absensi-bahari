@@ -1,5 +1,6 @@
 // F-07: halaman Pengaturan sekolah di browser (SB9-F-01, SB9-F-02, SB9-F-07). API ditiru.
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const admin = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
 const kepsek = { id: 3, username: 'kepsek', full_name: 'Ibu Kepala', role: 'kepsek', nip: null };

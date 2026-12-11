@@ -1,6 +1,6 @@
 // F-13: S07 Kartu QR siswa di browser (SB9-F-04, UC-04). API ditiru; PDF contoh dari backend.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mockQrCardsApi } from './qrCardsHelpers';
 
 const kepsek = { id: 3, username: 'kepsek', full_name: 'Ibu Kepala', role: 'kepsek', nip: null };

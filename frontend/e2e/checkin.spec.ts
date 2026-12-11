@@ -1,6 +1,7 @@
 // F-10: absen masuk guru di browser (SB9-F-01, SB9-NF-01, SDBM-UI-02, SDBM-UI-03).
 // GPS dan kamera tiruan Chromium; API ditiru. Menghitung langkah dari Beranda (≤ 3).
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const guru = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '1987' };
 const SCHOOL = { name: 'SD Bahari Muhammadiyah 9', latitude: -7.218542, longitude: 112.783415, radius_m: 100, max_accuracy_m: 100 };

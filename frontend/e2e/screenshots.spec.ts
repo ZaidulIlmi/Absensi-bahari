@@ -1,6 +1,6 @@
 // Tangkapan layar terang + gelap untuk docs/frontend (AGENTS.md bagian 5).
 // Hanya jalan bila diminta: `npm run screenshots` (SCREENSHOTS=1).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 const OUT = '../docs/frontend/img';
 

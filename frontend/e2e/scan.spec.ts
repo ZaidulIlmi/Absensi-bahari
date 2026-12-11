@@ -1,7 +1,7 @@
 // F-12: S04 pindai kartu siswa di browser sungguhan (SB9-F-03, SB9-NF-03, SDBM-UI-02, SDBM-UI-04).
 // Kamera tiruan Chromium memutar video berisi kartu QR bergantian (dibuat dari kode kartu uji);
 // dekoder QR (jsQR) berjalan sungguhan; API ditiru. Jam browser 06.50 WIB.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mockScanApi, NOW, prepareScanCamera, SCAN_CAMERA_ARGS, STUDENTS } from './scanHelpers';
 
 prepareScanCamera();

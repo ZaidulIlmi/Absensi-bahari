@@ -1,6 +1,6 @@
 // F-00: tes asap Playwright — aplikasi bisa dibuka di browser.
 // F-03: alamat utama tanpa login menampilkan S01.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('halaman utama terbuka, berbahasa Indonesia, dan meminta login', async ({ page }) => {
   await page.goto('/');

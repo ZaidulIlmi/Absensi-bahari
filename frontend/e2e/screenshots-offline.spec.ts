@@ -1,6 +1,6 @@
 // Tangkapan layar F-11 (absen tanpa internet), terang + gelap, komputer + HP.
 // Hanya jalan bila diminta: SCREENSHOTS=1. Kamera tiruan memutar potret resmi domain publik (Obama 2012).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { CAMERA_ARGS, mockApi, NEAR, NOW, prepareCamera } from './offlineHelpers';
 
 const OUT = '../docs/frontend/img';

@@ -1,7 +1,8 @@
 // F-03: S01 Halaman Masuk di browser sungguhan (SB9-F-08, SB9-C-01, SDBM-UI-01, SDBM-UI-03).
 // API ditiru dengan page.route agar tes tidak butuh server. Uji dengan backend asli:
 // e2e/login-backend.spec.ts (E2E_BACKEND=1).
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const users = {
   admin: { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null },

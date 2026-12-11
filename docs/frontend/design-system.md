@@ -269,3 +269,31 @@ Dibuat dengan `npm run screenshots` (Playwright, `e2e/screenshots.spec.ts`).
 ## 8. Dukungan browser
 
 Target SB9-NF-15: Chrome, Firefox, Safari; Android 9+ dan **iOS 14+**. Karena itu dipakai **Tailwind CSS v3.4** (v4 butuh Safari 16.4+) dan `build.target` diturunkan ke Safari 14 (lihat `docs/decisions.md` D-12). Uji di perangkat sungguhan dilakukan di F-19.
+
+## 9. Keamanan halaman (CSP) — F-17, SB9-NF-08
+
+Sumber tunggal: `src/security/headers.ts` (`contentSecurityPolicy`, `securityHeaders`, `PERMISSIONS_POLICY`).
+
+| Direktif | Nilai | Akibat bagi komponen |
+|---|---|---|
+| `default-src` | `'self'` | Semua berkas dari domain sendiri. Tidak ada CDN, Google Fonts, atau gambar dari luar |
+| `script-src` | `'self' 'wasm-unsafe-eval'` | **Tidak ada skrip sebaris** (`<script>…</script>`, `onclick="…"`, `eval`, `new Function`). Skrip awal ditulis sebagai berkas di `public/` (mis. `theme-init.js`). WebAssembly onnxruntime boleh |
+| `style-src` | `'self'` | **Tidak ada `<style>` atau atribut `style="…"` di HTML.** Prop `style={{…}}` React dan gaya Recharts tetap jalan (lewat CSSOM). Warna tetap lewat token Tailwind |
+| `img-src` | `'self' data: blob:` | Logo, gambar QR (`data:`), pratinjau kamera (`blob:`) |
+| `connect-src` | `'self'` (+ asal API bila `VITE_API_BASE_URL` alamat lengkap) | `fetch` hanya ke API sendiri |
+| `frame-src` | `'self' blob:` | Pratinjau PDF kartu QR (S07) |
+| `worker-src` | `'self'` | Service worker PWA |
+| `object-src` | `'none'` | Tanpa `<object>`/`<embed>` |
+| `base-uri`, `form-action` | `'self'` | |
+| `frame-ancestors` | `'none'` | Halaman tidak bisa dibingkai situs lain (hanya lewat header) |
+
+Header lain: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()`.
+
+Cara dipasang:
+- **build:** `<meta http-equiv="Content-Security-Policy">` tepat setelah `<meta charset>` di `index.html` (plugin `sb9-security-policy` di `vite.config.ts`). Tetap berlaku saat halaman dibuka dari cache service worker;
+- **`vite preview`:** semua header di atas;
+- **produksi:** Nginx mengirim header yang sama (`backend/deploy/nginx/sb9.conf.example`). `headers.test.ts` memastikan nilainya sama persis;
+- **`npm run dev`:** tanpa CSP, karena HMR React memakai skrip sebaris. Pelanggaran baru ketahuan di tes e2e (build).
+
+Tes e2e: semua spesifikasi memakai `test` dari `e2e/test.ts`. Fixture otomatisnya menggagalkan tes bila browser melaporkan pelanggaran CSP. Komponen baru yang memakai skrip/gaya sebaris atau sumber luar akan langsung gagal di `npm run e2e`.
+

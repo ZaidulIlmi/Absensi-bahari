@@ -1,6 +1,6 @@
 // F-16: peringkat datang paling awal di browser — S05 kartu 5 teratas, S08 tab "Paling Awal"
 // (grafik batang, tabel, unduh ≤ 2 klik), S02 kelas wali (SB9-F-10 sementara, SB9-F-05, SDBM-UI-05).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { darkTokens, lightTokens } from '../src/theme/tokens';
 import { kepsek, mockDashboardApi } from './dashboardHelpers';
 import { mockEarlyApi } from './earlyHelpers';

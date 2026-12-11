@@ -1,6 +1,6 @@
 // F-14: S08 Laporan dan Rekap Kelas di browser (SB9-F-05, SB9-D-08, SDBM-UI-05, UC-05). API ditiru.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { guru, kepsek, mockReportsApi } from './reportsHelpers';
 
 test('Kepala Sekolah: unduh rekap guru Excel = 2 klik dari menu (menu → Unduh Excel)', async ({ page }) => {

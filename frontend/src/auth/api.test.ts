@@ -69,7 +69,22 @@ describe('apiRequest', () => {
     expect(error.message).toBe('Gagal: NIP sudah terdaftar');
   });
 
-  it('error validasi 422 bawaan FastAPI diberi pesan umum', async () => {
+  it('F-17: 422 seragam dari server ditampilkan apa adanya dengan kolomnya', async () => {
+    mockFetch({
+      'POST /api/admin/classes': {
+        status: 422,
+        body: {
+          detail: { code: 'invalid_field', message: 'Gagal: Isian terlalu panjang (maks. 1000 karakter)', field: 'name' },
+        },
+      },
+    });
+    const error = await failure(apiRequest('/admin/classes', { method: 'POST', body: {} }));
+    expect(error.code).toBe('invalid_field');
+    expect(error.field).toBe('name');
+    expect(error.message).toBe('Gagal: Isian terlalu panjang (maks. 1000 karakter)');
+  });
+
+  it('error validasi 422 bentuk lama (daftar) tetap diberi pesan umum', async () => {
     mockFetch({ 'POST /api/x': { status: 422, body: { detail: [{ msg: 'Field required' }] } } });
     const error = await failure(apiRequest('/x', { method: 'POST' }));
     expect(error.code).toBe('validation_error');

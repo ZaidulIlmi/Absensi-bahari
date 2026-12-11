@@ -1,6 +1,6 @@
 // Tangkapan layar F-12 (S04 Pindai Kartu Siswa), terang + gelap, komputer + HP.
 // Hanya jalan bila diminta: SCREENSHOTS=1. Kamera tiruan memutar kartu QR uji (bukan data siswa asli).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mockScanApi, NOW, prepareScanCamera, SCAN_CAMERA_ARGS } from './scanHelpers';
 
 const OUT = '../docs/frontend/img';

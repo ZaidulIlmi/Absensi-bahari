@@ -23,13 +23,17 @@ Saat online (Beranda guru dibuka)                 Saat tanpa internet           
 - **Navigasi** tanpa internet dilayani `index.html` (SPA), kecuali `/api/`, `/models/`, `/ort/`.
 - Pembaruan aplikasi otomatis (`autoUpdate`); cache versi lama dibersihkan.
 - Tes: `e2e/offline.spec.ts` → "PWA: halaman masuk tetap terbuka tanpa internet" (muat ulang dalam mode offline).
+- **F-17 (CSP):**
+  - `index.html` hasil build membawa CSP `<meta>`, jadi halaman yang dibuka dari precache tanpa internet tetap terlindungi;
+  - pendaftaran service worker lewat berkas `registerSW.js` (`injectRegister: 'script'`), bukan skrip sebaris;
+  - `worker-src 'self'`.
 
 ## Model ONNX dan wasm
 
 | Berkas | URL | Disimpan di | Catatan |
 |---|---|---|---|
 | YuNet, SFace, MiniFASNetV2 (±40,7 MB) | `/models/<file>.onnx` | Cache Storage `sb9-models` | Diunduh sekali; **SHA-256 dicek** terhadap daftar dari API-31 (sama dengan `ml/src/sb9_ml/assets.py`) sebelum disimpan |
-| onnxruntime-web wasm | `/ort/ort-wasm-simd-threaded.{wasm,mjs}` | precache service worker | `ort.env.wasm.numThreads = 1` (tanpa SharedArrayBuffer) |
+| onnxruntime-web wasm | `/ort/ort-wasm-simd-threaded.{wasm,mjs}` | precache service worker | `ort.env.wasm.numThreads = 1` (tanpa SharedArrayBuffer). F-17: butuh CSP `'wasm-unsafe-eval'` (bukan `'unsafe-eval'`); tanpa worker blob |
 
 Pengembangan dan `vite preview`: plugin `sb9-offline-assets` menyajikan `/models/` dari `ml/models` (atau `SB9_ML_MODELS_DIR`) dan `/ort/` dari `node_modules`. Produksi: Nginx (lihat `docs/backend/deployment.md`).
 

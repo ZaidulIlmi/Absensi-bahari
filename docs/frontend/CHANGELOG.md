@@ -159,3 +159,14 @@
 - Navigasi tab S08 kini berputar di antara tiga tab. Panel Siswa dan Paling Awal dipasang saat pertama kali dibuka.
 - E2E `e2e/early-arrivals.spec.ts` dengan berkas contoh sintetis `e2e/fixtures/paling-awal-guru-contoh.xlsx`, `paling-awal-siswa-contoh.pdf`. API-45 juga ditiru di `e2e/dashboardHelpers.ts`. Tangkapan layar `docs/frontend/img/f16-*`.
 - Laporan: [tasks/F-16-peringkat-paling-awal.md](tasks/F-16-peringkat-paling-awal.md)
+
+## 2026-12-11 — F-17 Pengamanan (CSP)
+- `src/security/headers.ts`: satu sumber CSP, header keamanan, dan `Permissions-Policy` (kamera dan lokasi hanya untuk domain sendiri). Nilainya sama persis dengan contoh Nginx `backend/deploy/nginx/sb9.conf.example` (dicek tes).
+- CSP tanpa `'unsafe-inline'`/`'unsafe-eval'`. Yang diizinkan hanya `'wasm-unsafe-eval'` (onnxruntime), `blob:` (pratinjau PDF, kamera), dan `data:` (QR).
+- Plugin `sb9-security-policy` (`vite.config.ts`): CSP `<meta>` tepat setelah `<meta charset>` di `index.html` hasil build, dan header keamanan di `vite preview`. `npm run dev` tanpa CSP (HMR).
+- E2E:
+  - semua spesifikasi memakai `test` dari `e2e/test.ts`, yang fixture otomatisnya menggagalkan tes bila ada pelanggaran CSP;
+  - `e2e/security.spec.ts`: header, posisi `<meta>`, skrip sebaris dan `fetch` ke luar diblokir.
+- Error 422 seragam dari backend (F-17) ditampilkan apa adanya beserta kolomnya. Bentuk lama tetap didukung.
+- Tidak ada layar baru atau perubahan tampilan.
+- Laporan: [tasks/F-17-pengamanan.md](tasks/F-17-pengamanan.md)

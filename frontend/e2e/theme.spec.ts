@@ -1,6 +1,7 @@
 // F-01: tema dan kerangka diuji di browser sungguhan.
 // SB9-NF-14 (warna token terpakai), SDBM-UI-01 (16 px, 48×48 px), SDBM-UI-05 (responsif, 25 baris).
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const bodyColors = (page: Page) =>
   page.evaluate(() => {

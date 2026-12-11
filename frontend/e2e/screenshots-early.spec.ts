@@ -1,6 +1,6 @@
 // Tangkapan layar F-16 (S05 kartu paling awal, S08 tab Paling Awal, S02 kelas wali), terang + gelap,
 // komputer + HP. Hanya jalan bila diminta: SCREENSHOTS=1. Data tiruan (src/test/earlyFixtures.ts).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { teacherMe } from '../src/test/teacherFixtures';
 import { kepsek, mockDashboardApi } from './dashboardHelpers';
 import { mockEarlyApi } from './earlyHelpers';

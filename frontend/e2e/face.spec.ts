@@ -1,5 +1,6 @@
 // F-09: Rekam Wajah di browser dengan kamera tiruan Chromium (SB9-F-09, SDBM-UI-04). API ditiru.
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const guru = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '1987' };
 

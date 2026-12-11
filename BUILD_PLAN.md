@@ -208,7 +208,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
 
 ### Fase 5 — Kualitas, keamanan, dan rilis
 
-- [ ] **F-17 Pengamanan** (BE + FE): HTTPS wajib, header keamanan, validasi input, cek ulang hak akses semua endpoint, CSP di frontend. Spesifikasi: SB9-NF-05..08.
+- [x] **F-17 Pengamanan** (BE + FE) (2026-12-11; HTTPS ganda Nginx + aplikasi, produksi gagal-cepat, error seragam, CSP satu sumber — D-51; sertifikat di F-20): HTTPS wajib, header keamanan, validasi input, cek ulang hak akses semua endpoint, CSP di frontend. Spesifikasi: SB9-NF-05..08.
 - [ ] **F-18 Uji kinerja dan kapasitas** (BE): Locust 50 pengguna bersamaan; 100.000 data presensi dummy. Spesifikasi: SB9-NF-01..04, SB9-NF-11. Hasil di `docs/backend/tasks/`.
 - [ ] **F-19 Uji browser dan aksesibilitas** (FE): Playwright di Chromium, WebKit (Safari), Firefox; uji di HP Android 9+ dan iOS 14+; cek mode terang dan gelap semua layar. Spesifikasi: SB9-NF-14, SB9-NF-15, SDBM-UI-01..05.
 - [ ] **F-20 Deploy, cadangan, dan pindah server** (BE + FE + ML): VPS atas nama mitra, domain + SSL, backup harian, uji pemulihan ≤ 2 jam, simulasi pindah server ≤ 4 jam. Dok: `docs/backend/deployment.md`. Spesifikasi: SB9-NF-08..10, SB9-NF-16.

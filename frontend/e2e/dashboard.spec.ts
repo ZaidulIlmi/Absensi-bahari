@@ -1,5 +1,5 @@
 // F-15: S05 Dashboard di browser (SB9-F-05, SB9-NF-14, SDBM-UI-01/05). API-44 ditiru.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { darkTokens, lightTokens } from '../src/theme/tokens';
 import { admin, kepsek, mockDashboardApi } from './dashboardHelpers';
 

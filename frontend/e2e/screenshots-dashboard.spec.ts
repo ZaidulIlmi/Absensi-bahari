@@ -1,6 +1,6 @@
 // Tangkapan layar F-15 (S05 Dashboard), terang + gelap, komputer + HP.
 // Hanya jalan bila diminta: SCREENSHOTS=1. Data tiruan (src/test/dashboardFixtures.ts).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { kepsek, mockDashboardApi } from './dashboardHelpers';
 
 const OUT = '../docs/frontend/img';

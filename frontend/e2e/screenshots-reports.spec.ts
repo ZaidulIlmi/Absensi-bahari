@@ -1,6 +1,6 @@
 // Tangkapan layar F-14 (S08 Laporan, Rekap Kelas guru wali), terang + gelap, komputer + HP.
 // Hanya jalan bila diminta: SCREENSHOTS=1. Data tiruan (src/test/reportFixtures.ts).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { guru, kepsek, mockReportsApi, admin } from './reportsHelpers';
 
 const OUT = '../docs/frontend/img';

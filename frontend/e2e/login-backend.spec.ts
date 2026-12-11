@@ -2,7 +2,7 @@
 // Jalankan: backend `uvicorn app.main:app --port 8000`, lalu
 //   E2E_BACKEND=1 E2E_USERNAME=admin E2E_PASSWORD=... npx playwright test e2e/login-backend.spec.ts
 // vite preview meneruskan /api ke VITE_DEV_BACKEND_URL (bawaan http://localhost:8000).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test.skip(!process.env.E2E_BACKEND, 'jalankan dengan E2E_BACKEND=1 dan backend aktif');
 

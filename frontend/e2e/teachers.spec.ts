@@ -1,5 +1,6 @@
 // F-05: S06 Data Master bagian Guru di browser (SB9-F-06, SB9-F-09). API ditiru dengan page.route.
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './test';
 
 const admin = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
 const kepsek = { id: 3, username: 'kepsek', full_name: 'Ibu Kepala', role: 'kepsek', nip: null };

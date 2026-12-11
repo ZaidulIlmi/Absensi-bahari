@@ -4,7 +4,7 @@
 // - mesin wajah browser (onnxruntime-web + model ONNX asli dari /models) berjalan sungguhan;
 // - jam browser ditetapkan 06.45 WIB. API ditiru.
 // Butuh: python -m sb9_ml.download --test-data && python -m sb9_ml.parity --write-rgb (di ml/).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { CAMERA_ARGS, mockApi, NEAR, NOW, prepareCamera } from './offlineHelpers';
 
 prepareCamera();

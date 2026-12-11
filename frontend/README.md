@@ -15,8 +15,11 @@ cp .env.example .env.local        # opsional
 
 ```bash
 npm run dev        # http://localhost:5173, /api diteruskan ke http://localhost:8000
-npm run build      # hasil di dist/
+npm run build      # hasil di dist/ (index.html membawa CSP <meta>, F-17)
+npm run preview    # build dengan header keamanan yang sama dengan Nginx produksi
 ```
+
+`npm run dev` sengaja tanpa CSP (HMR memakai skrip sebaris). Aturan CSP untuk komponen: [`docs/frontend/design-system.md` bagian 9](../docs/frontend/design-system.md).
 
 ## Tes
 
@@ -24,7 +27,7 @@ npm run build      # hasil di dist/
 npm test           # Vitest (unit/komponen)
 npm run coverage   # target cakupan ≥ 70% (SB9-NF-17)
 npm run typecheck  # pemeriksaan TypeScript
-npm run e2e        # Playwright (build + preview otomatis)
+npm run e2e        # Playwright (build + preview otomatis); impor `test` dari e2e/test.ts — tes gagal bila ada pelanggaran CSP
 npm run screenshots  # tangkapan layar terang/gelap ke docs/frontend/img/
 ```
 

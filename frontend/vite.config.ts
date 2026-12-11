@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { contentSecurityPolicy, securityHeaders } from './src/security/headers.ts';
 
 // SB9-NF-15: harus jalan di Chrome, Firefox, Safari; Android 9+ dan iOS 14+.
 // Target build diturunkan ke Safari 14 (bawaan Vite hanya Safari 16+). Lihat docs/decisions.md D-12.
@@ -50,6 +51,37 @@ function offlineAssets(): Plugin {
   };
 }
 
+/**
+ * F-17 (SB9-NF-08, D-51): CSP dari satu sumber (src/security/headers.ts).
+ * - build: <meta http-equiv="Content-Security-Policy"> di awal <head> index.html (tetap berlaku
+ *   bila halaman dibuka dari cache service worker);
+ * - `vite preview`: header keamanan yang sama dengan Nginx produksi.
+ * Server pengembangan (`npm run dev`) sengaja tanpa CSP: HMR React memakai skrip sebaris.
+ */
+function securityPolicy(apiBaseUrl: string): Plugin {
+  return {
+    name: 'sb9-security-policy',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (ctx.server) return html;
+        // Tepat setelah <meta charset> (charset tetap paling awal), sebelum skrip apa pun.
+        const meta = `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy({ apiBaseUrl, forMeta: true })}" />`;
+        const withMeta = html.replace(/(<meta charset="UTF-8" \/>)/, `$1\n    ${meta}`);
+        if (withMeta === html) throw new Error('F-17: <meta charset="UTF-8" /> tidak ditemukan di index.html');
+        return withMeta;
+      },
+    },
+    configurePreviewServer(server) {
+      const headers = securityHeaders({ apiBaseUrl });
+      server.middlewares.use((_req, res, next) => {
+        for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+        next();
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -59,6 +91,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       offlineAssets(),
+      securityPolicy(env.VITE_API_BASE_URL || '/api'),
       // F-11: PWA — aplikasi tetap terbuka tanpa internet (cangkang aplikasi + wasm ORT di-cache).
       // Model ONNX disimpan aplikasi sendiri di Cache Storage "sb9-models" setelah dicek SHA-256.
       VitePWA({

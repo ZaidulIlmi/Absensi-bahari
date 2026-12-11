@@ -405,3 +405,10 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **500 tanpa jejak program**, rincian hanya di log server. Header keamanan tetap terpasang pada jawaban 500.
 - **Contoh Nginx disimpan di `backend/deploy/nginx/`** (bukan folder baru di akar) agar tetap mengikuti pembagian repo di AGENTS.md bagian 1. Tes backend memeriksa isinya. Nilai CSP frontend di dalamnya disamakan dengan `frontend/src/security/headers.ts` oleh tes frontend.
 - Header API: CSP `default-src 'none'` karena API tidak pernah menyajikan halaman; `Cache-Control: no-store` bawaan karena hampir semua jawaban berisi data pribadi. Endpoint yang memasang `Cache-Control` sendiri tidak ditimpa.
+- **CSP frontend dari satu sumber** (`frontend/src/security/headers.ts`), dipasang di tiga tempat: `<meta>` di `index.html` hasil build, header `vite preview`, dan header Nginx produksi (disalin, dicek tes).
+  - `<meta>` tetap dipasang walau Nginx mengirim header, supaya halaman dari cache service worker (tanpa internet) tetap terlindungi.
+  - `frame-ancestors` hanya di header (browser mengabaikannya di `<meta>`).
+  - Tanpa `'unsafe-inline'` dan `'unsafe-eval'`. Yang diizinkan hanya `'wasm-unsafe-eval'` untuk onnxruntime-web (F-11), `blob:` untuk pratinjau PDF kartu (S07) dan gambar kamera, serta `data:` untuk gambar QR.
+  - `Permissions-Policy` memberi kamera dan lokasi hanya untuk domain sendiri, karena S03 dan pindai kartu membutuhkannya.
+  - Server pengembangan (`npm run dev`) tanpa CSP karena HMR memakai skrip sebaris. Penjaganya: semua tes e2e (build + preview) gagal bila ada pelanggaran CSP.
+
