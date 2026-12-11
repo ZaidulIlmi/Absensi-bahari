@@ -7,9 +7,6 @@ export function PlaceholderPage({ item }: { item: NavItem }) {
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">{item.label}</h1>
-        {item.screen && (
-          <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">{item.screen}</span>
-        )}
       </div>
       <p className="text-text-muted">Layar ini dibangun di {item.feature}.</p>
     </section>

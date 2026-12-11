@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Button, ButtonLink } from '../components/Button';
 import { FaceCapture } from '../components/FaceCapture';
 import { StatusMessage } from '../components/StatusMessage';
+import { homePathFor } from '../layout/navigation';
 import { formatTime } from '../lib/format';
 import { STATUS_LABELS, type TodayWithNonce } from '../lib/teacher';
 import { useApiResource } from '../lib/useApiResource';
@@ -16,7 +17,8 @@ import { eventId, LocationStep, useSchoolLocation } from './checkinLocation';
 import { OfflineCheckIn } from './OfflineCheckIn';
 
 function OnlineCheckIn({ onOffline }: { onOffline: () => void }) {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
+  const home = homePathFor(user?.role ?? 'guru');
   const [reload, setReload] = useState(0);
   const today = useApiResource<TodayWithNonce>('/teacher/attendance/today', reload, 'Gagal: Status absen tidak bisa dimuat');
   const [done, setDone] = useState<string | null>(null);
@@ -64,7 +66,7 @@ function OnlineCheckIn({ onOffline }: { onOffline: () => void }) {
       {done && (
         <div className="flex flex-col items-start gap-3">
           <StatusMessage variant="success">{done}</StatusMessage>
-          <ButtonLink to="/guru">Kembali ke Beranda</ButtonLink>
+          <ButtonLink to={home}>Kembali ke Beranda</ButtonLink>
         </div>
       )}
 
@@ -73,7 +75,7 @@ function OnlineCheckIn({ onOffline }: { onOffline: () => void }) {
           <StatusMessage variant={data.attendance.status === 'hadir' ? 'success' : 'warning'}>
             {`Anda sudah absen masuk hari ini pukul ${formatTime(data.attendance.check_in_at, data.timezone)} (${STATUS_LABELS[data.attendance.status]})`}
           </StatusMessage>
-          <ButtonLink to="/guru">Kembali ke Beranda</ButtonLink>
+          <ButtonLink to={home}>Kembali ke Beranda</ButtonLink>
         </div>
       )}
 
@@ -116,7 +118,6 @@ export function TeacherCheckInPage() {
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">Absen Masuk</h1>
-          <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">S03</span>
         </div>
         <p className="text-text-muted">Lokasi dicek dulu, lalu foto wajah. Foto tidak disimpan.</p>
       </header>

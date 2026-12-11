@@ -11,6 +11,7 @@ import { ReadOnlyNote, RowActions } from '../components/MasterData';
 import { StatusMessage } from '../components/StatusMessage';
 import { CHECK_FIELDS, fieldErrorFrom, messageOf, REQUIRED, type FieldErrors } from '../lib/forms';
 import { useApiResource } from '../lib/useApiResource';
+import { PromoteClass } from './PromoteClass';
 
 interface HomeroomTeacher {
   id: number;
@@ -41,7 +42,11 @@ interface TeacherOption {
 }
 
 type Field = 'name' | 'grade' | 'homeroom_teacher_id';
-type Mode = { kind: 'closed' } | { kind: 'create' } | { kind: 'edit'; classroom: Classroom };
+type Mode =
+  | { kind: 'closed' }
+  | { kind: 'create' }
+  | { kind: 'edit'; classroom: Classroom }
+  | { kind: 'promote'; classroom: Classroom };
 
 const FIELDS: Field[] = ['name', 'grade', 'homeroom_teacher_id'];
 const GRADES = ['1', '2', '3', '4', '5', '6']; // SD kelas 1–6 (C200 SB9-D-04, D-36)
@@ -59,7 +64,7 @@ function teacherLabel(t: { full_name: string; nip: string }) {
 }
 
 interface ClassFormProps {
-  mode: Exclude<Mode, { kind: 'closed' }>;
+  mode: Extract<Mode, { kind: 'create' } | { kind: 'edit' }>;
   onSaved: (message: string) => void;
   onCancel: () => void;
 }
@@ -203,7 +208,12 @@ function ClassForm({ mode, onSaved, onCancel }: ClassFormProps) {
   );
 }
 
-function columnsFor(canEdit: boolean, onEdit: (c: Classroom) => void, onDelete: (c: Classroom) => void) {
+function columnsFor(
+  canEdit: boolean,
+  onEdit: (c: Classroom) => void,
+  onDelete: (c: Classroom) => void,
+  onPromote: (c: Classroom) => void,
+) {
   const columns: Column<Classroom>[] = [
     { key: 'name', header: 'Kelas', render: (c) => <span className="font-semibold">{c.name}</span> },
     { key: 'grade', header: 'Tingkat', render: (c) => <span className="whitespace-nowrap">Kelas {c.grade}</span> },
@@ -232,7 +242,16 @@ function columnsFor(canEdit: boolean, onEdit: (c: Classroom) => void, onDelete: 
     columns.push({
       key: 'actions',
       header: 'Aksi',
-      render: (c) => <RowActions label={`kelas ${c.name}`} onEdit={() => onEdit(c)} onDelete={() => onDelete(c)} />,
+      render: (c) => (
+        <div className="flex flex-wrap gap-2">
+          <RowActions label={`kelas ${c.name}`} onEdit={() => onEdit(c)} onDelete={() => onDelete(c)} />
+          {c.active_student_count > 0 && (
+            <Button variant="secondary" aria-label={`Naik kelas ${c.name}`} onClick={() => onPromote(c)}>
+              Naik kelas
+            </Button>
+          )}
+        </div>
+      ),
     });
   }
   return columns;
@@ -270,7 +289,17 @@ export function ClassesSection() {
       {!canEdit && <ReadOnlyNote what="kelas" />}
       {notice && <StatusMessage variant="success">{notice}</StatusMessage>}
 
-      {mode.kind !== 'closed' && (
+      {mode.kind === 'promote' && (
+        <PromoteClass
+          key={`naik-${mode.classroom.id}`}
+          source={mode.classroom}
+          classes={data?.items ?? []}
+          onDone={finish}
+          onCancel={() => setMode({ kind: 'closed' })}
+        />
+      )}
+
+      {(mode.kind === 'create' || mode.kind === 'edit') && (
         <ClassForm
           key={mode.kind === 'edit' ? mode.classroom.id : 'baru'}
           mode={mode}
@@ -306,6 +335,7 @@ export function ClassesSection() {
             setMode({ kind: 'closed' });
             setDeleting(c);
           },
+          (c) => open({ kind: 'promote', classroom: c }),
         )}
         rows={data?.items ?? []}
         rowKey={(c) => c.id}

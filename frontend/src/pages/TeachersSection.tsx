@@ -7,7 +7,7 @@ import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { FaceCapture } from '../components/FaceCapture';
-import { FormField, INPUT_CLASS } from '../components/FormField';
+import { FormField, INPUT_CLASS, SelectField } from '../components/FormField';
 import { Icon } from '../components/icons';
 import { ActiveBadge, CheckboxField, ReadOnlyNote, RowActions, WarningHint } from '../components/MasterData';
 import { StatusMessage } from '../components/StatusMessage';
@@ -19,6 +19,8 @@ export interface Teacher {
   user_id: number;
   username: string;
   full_name: string;
+  /** Akun guru biasa atau Kepala Sekolah (keduanya punya NIP dan bisa absen masuk). */
+  role: StaffRole;
   nip: string;
   is_active: boolean;
   face_enrolled: boolean;
@@ -27,12 +29,15 @@ export interface Teacher {
   created_at: string;
 }
 
+export type StaffRole = 'guru' | 'kepsek';
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = { guru: 'Guru', kepsek: 'Kepala Sekolah' };
+
 interface TeacherList {
   items: Teacher[];
   total: number;
 }
 
-type Field = 'full_name' | 'nip' | 'username' | 'password';
+type Field = 'full_name' | 'nip' | 'username' | 'password' | 'role';
 type FieldErrors = Errors<Field>;
 
 interface FormValues {
@@ -40,6 +45,7 @@ interface FormValues {
   nip: string;
   username: string;
   password: string;
+  role: StaffRole;
   is_active: boolean;
 }
 
@@ -48,10 +54,10 @@ type Mode = { kind: 'closed' } | { kind: 'create' } | { kind: 'edit'; teacher: T
 const MIN_PASSWORD = 8; // backend MIN_PASSWORD_LENGTH (F-03)
 const MAX_PASSWORD = 128;
 const BLOCKED_DELETE = new Set(['teacher_is_homeroom', 'teacher_has_history']);
-const FIELDS: Field[] = ['full_name', 'nip', 'username', 'password'];
+const FIELDS: Field[] = ['full_name', 'nip', 'username', 'password', 'role'];
 
 const LOAD_ERROR = 'Gagal: Daftar guru tidak bisa dimuat';
-const EMPTY: FormValues = { full_name: '', nip: '', username: '', password: '', is_active: true };
+const EMPTY: FormValues = { full_name: '', nip: '', username: '', password: '', role: 'guru', is_active: true };
 
 function listPath(q: string, status: string): string {
   const params = new URLSearchParams();
@@ -81,6 +87,7 @@ function changesOf(teacher: Teacher, values: FormValues): Record<string, unknown
   if (values.full_name.trim() !== teacher.full_name) body.full_name = values.full_name.trim();
   if (values.nip.trim() !== teacher.nip) body.nip = values.nip.trim();
   if (values.is_active !== teacher.is_active) body.is_active = values.is_active;
+  if (values.role !== teacher.role) body.role = values.role;
   if (values.password) body.password = values.password;
   return body;
 }
@@ -96,7 +103,9 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
   const creating = mode.kind === 'create';
   const original = mode.kind === 'edit' ? mode.teacher : null;
   const [values, setValues] = useState<FormValues>(
-    original ? { ...EMPTY, full_name: original.full_name, nip: original.nip, is_active: original.is_active } : EMPTY,
+    original
+      ? { ...EMPTY, full_name: original.full_name, nip: original.nip, role: original.role, is_active: original.is_active }
+      : EMPTY,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -140,9 +149,10 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
             nip: values.nip.trim(),
             username: values.username.trim(),
             password: values.password,
+            role: values.role,
           },
         });
-        onSaved(`Berhasil: Guru ${saved.full_name} ditambahkan`);
+        onSaved(`Berhasil: ${STAFF_ROLE_LABELS[saved.role] ?? 'Guru'} ${saved.full_name} ditambahkan`);
       }
     } catch (err) {
       // C200 UC-06: simpan dibatalkan, formulir tetap terisi, kolom yang bermasalah ditandai.
@@ -189,6 +199,20 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
           error={errors.nip}
           hint="Guru bisa masuk dengan NIP atau username."
         />
+        <SelectField
+          id="guru-peran"
+          label="Peran"
+          value={values.role}
+          onChange={(value) => {
+            setValues((v) => ({ ...v, role: value as StaffRole }));
+            setErrors((e) => ({ ...e, role: undefined }));
+          }}
+          error={errors.role}
+          hint="Kepala Sekolah melihat dashboard dan laporan, dan juga absen masuk seperti guru."
+        >
+          <option value="guru">Guru</option>
+          <option value="kepsek">Kepala Sekolah</option>
+        </SelectField>
         {creating && (
           <FormField
             id="guru-username"
@@ -254,6 +278,11 @@ function columnsFor(canEdit: boolean, { onEdit, onDelete, onFace, onResetFace }:
         <div className="min-w-40">
           <p className="font-semibold">{t.full_name}</p>
           <p className="text-text-muted">{t.username}</p>
+          {t.role === 'kepsek' && (
+            <span className="mt-1 inline-block rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">
+              Kepala Sekolah
+            </span>
+          )}
         </div>
       ),
     },

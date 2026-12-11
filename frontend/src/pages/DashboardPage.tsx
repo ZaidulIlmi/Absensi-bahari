@@ -169,7 +169,6 @@ export function DashboardPage() {
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold">Dashboard</h1>
-            <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">S05</span>
           </div>
           {data && <p className="text-lg font-semibold">{formatLongDate(data.date)}</p>}
           {data && loadedAt && (

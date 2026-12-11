@@ -4,11 +4,13 @@
 // otomatis saat online (API-30, server mengecek ulang semuanya). Pesan kuning = tersimpan sementara.
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../auth/api';
+import { useAuth } from '../auth/AuthProvider';
 import { ButtonLink } from '../components/Button';
 import { FaceCapture } from '../components/FaceCapture';
 import { StatusMessage } from '../components/StatusMessage';
 import { formatLongDate, formatTime, hhmm, timeZoneLabel } from '../lib/format';
 import type { SchoolPoint } from '../lib/teacher';
+import { homePathFor } from '../layout/navigation';
 import { FaceError } from '../ml/engine';
 import { dataUrlToRgb, loadFaceEngine } from '../offline/browser';
 import { offlineDb } from '../offline/db';
@@ -46,6 +48,8 @@ function blocker(pack: StoredPack | null, queued: QueuedEvent | undefined, now: 
 }
 
 export function OfflineCheckIn() {
+  const { user } = useAuth();
+  const home = homePathFor(user?.role ?? 'guru');
   const offline = useOffline();
   const pack = offline.pack;
   const [queued, setQueued] = useState<QueuedEvent | undefined>(undefined);
@@ -129,7 +133,7 @@ export function OfflineCheckIn() {
       {done && (
         <div className="flex flex-col items-start gap-3">
           <StatusMessage variant="warning">{done}</StatusMessage>
-          <ButtonLink to="/guru">Kembali ke Beranda</ButtonLink>
+          <ButtonLink to={home}>Kembali ke Beranda</ButtonLink>
         </div>
       )}
 

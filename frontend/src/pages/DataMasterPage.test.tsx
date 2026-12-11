@@ -185,6 +185,7 @@ describe('S06 bagian Guru — tambah (API-05)', () => {
       nip: '199001012015012001',
       username: 'bu.citra',
       password: 'SandiAwal-2026',
+      role: 'guru',
     });
     expect(await within(table()).findByText('Citra Dewi')).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Tambah guru' })).not.toBeInTheDocument();
@@ -294,5 +295,30 @@ describe('S06 bagian Guru — hapus (API-07)', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Batal' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(0);
+  });
+});
+
+describe('S06 bagian Guru — akun Kepala Sekolah', () => {
+  it('Admin TU memilih peran Kepala Sekolah; peran ikut terkirim dan tampil di daftar', async () => {
+    const kepala = teacher(9, { full_name: 'Ibu Kepala', username: 'kepsek', role: 'kepsek' });
+    const listed: object[] = [];
+    const { calls } = setup(adminUser, {
+      'POST /api/admin/teachers': () => {
+        listed.push(kepala);
+        return { status: 201, body: kepala };
+      },
+      'GET /api/admin/teachers': () => ({ body: { items: listed, total: listed.length } }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah guru' }));
+    const form = screen.getByRole('form', { name: 'Tambah guru' });
+    fireEvent.change(within(form).getByLabelText('Nama lengkap'), { target: { value: 'Ibu Kepala' } });
+    fireEvent.change(within(form).getByLabelText('NIP'), { target: { value: '197001012000012001' } });
+    fireEvent.change(within(form).getByLabelText('Username'), { target: { value: 'kepsek' } });
+    fireEvent.change(within(form).getByLabelText('Kata sandi awal'), { target: { value: 'SandiAwal-2026' } });
+    fireEvent.change(within(form).getByLabelText('Peran'), { target: { value: 'kepsek' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Berhasil: Kepala Sekolah Ibu Kepala ditambahkan');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ role: 'kepsek' });
+    expect(await within(table()).findByText('Kepala Sekolah')).toBeInTheDocument();
   });
 });

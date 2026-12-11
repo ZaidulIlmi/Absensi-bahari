@@ -22,8 +22,20 @@ describe('navigationFor', () => {
     ]);
   });
 
-  it('Kepala Sekolah: juga melihat data master dan pengaturan (Tabel 3.7: R), tanpa kartu QR', () => {
-    expect(labels('kepsek')).toEqual(['Dashboard', 'Data Master', 'Laporan', 'Log Audit', 'Pengaturan', 'Akun Saya']);
+  it('Kepala Sekolah: data master dan pengaturan (baca saja), juga absen masuk seperti guru, tanpa kartu QR', () => {
+    expect(labels('kepsek')).toEqual([
+      'Dashboard',
+      'Absen Masuk',
+      'Data Master',
+      'Laporan',
+      'Log Audit',
+      'Pengaturan',
+      'Riwayat Saya',
+      'Rekam Wajah',
+      'Akun Saya',
+    ]);
+    expect(labels('kepsek')).not.toContain('Pindai Kartu');
+    expect(labels('kepsek')).not.toContain('Kartu QR');
   });
 
   it('Guru: beranda, absen, pindai, riwayat, rekap kelas wali, rekam wajah, akun (tanpa menu admin)', () => {

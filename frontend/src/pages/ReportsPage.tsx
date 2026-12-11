@@ -56,7 +56,6 @@ export function ReportsPage() {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">Laporan Rekap Kehadiran</h1>
-          <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">S08</span>
         </div>
         <p className="text-text-muted">Rekap absen guru dan siswa, unduh sebagai Excel atau PDF.</p>
       </header>

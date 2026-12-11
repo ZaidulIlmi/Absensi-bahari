@@ -46,7 +46,18 @@ const BY_ROLE: Record<Role, NavItem[]> = {
     ITEMS.akun,
   ],
   // Tabel 3.7: kepala sekolah melihat (R) data master dan pengaturan, tanpa mengubah.
-  kepsek: [ITEMS.dashboard, ITEMS.dataMaster, ITEMS.laporan, ITEMS.logAudit, ITEMS.pengaturan, ITEMS.akun],
+  // Kepala Sekolah juga absen masuk seperti guru (akun dengan NIP dibuat Admin TU).
+  kepsek: [
+    ITEMS.dashboard,
+    ITEMS.absen,
+    ITEMS.dataMaster,
+    ITEMS.laporan,
+    ITEMS.logAudit,
+    ITEMS.pengaturan,
+    ITEMS.riwayat,
+    ITEMS.wajah,
+    ITEMS.akun,
+  ],
   // Tabel 3.7: guru melihat riwayat pribadi dan rekap kelas walinya.
   guru: [
     ITEMS.beranda,
