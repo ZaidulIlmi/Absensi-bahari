@@ -112,5 +112,6 @@ jobs:
       - run: pip install -e ../ml && python -m sb9_ml.download --test-data && python -m sb9_ml.parity --write-rgb
       - run: npm run typecheck
       - run: npm run coverage
-      - run: npx playwright install --with-deps chromium
+      # F-19 (SB9-NF-15): Chromium, Firefox, dan WebKit (Safari) — juga dipakai proyek HP Pixel 5 dan iPhone 12.
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e

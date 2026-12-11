@@ -93,3 +93,20 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * F-19 (SB9-NF-15, SDBM-UI-04, D-53): Safari/iOS < 15 belum mengenal aspect-ratio, sehingga panduan
+ * oval (wajah) dan kotak (kartu) kehilangan lebarnya. Kotak bidik setinggi max(62vh, 20rem), jadi:
+ * oval = 72% tinggi × 3/4 → lebar max(33.48vh, 10.8rem); kotak persegi memakai vw/vh untuk lebar
+ * dan tinggi agar ukurannya sama.
+ */
+@supports not (aspect-ratio: 1 / 1) {
+  .guide-oval {
+    width: max(33.48vh, 10.8rem);
+  }
+
+  .guide-square {
+    width: min(60vw, max(43.4vh, 14rem));
+    height: min(60vw, max(43.4vh, 14rem));
+  }
+}

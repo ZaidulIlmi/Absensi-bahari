@@ -21,7 +21,8 @@ export default function TrendChart({ days }: { days: TrendDay[] }) {
   return (
     <div className="h-72 w-full" aria-hidden="true" data-testid="grafik-tren">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+        {/* F-19 (WCAG 4.1.2): grafik disembunyikan dari pembaca layar (angka ada di teks), jadi tidak boleh bisa difokus. */}
+        <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
           <CartesianGrid stroke={colors.grid} strokeDasharray="4 4" />
           <XAxis dataKey="label" tick={tick} stroke={colors.text} />
           <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" tick={tick} stroke={colors.text} width={56} />

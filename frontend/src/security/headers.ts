@@ -27,7 +27,9 @@ const BASE_DIRECTIVES: Directives = {
   'form-action': ["'self'"],
   'manifest-src': ["'self'"],
   // Hanya berlaku sebagai header (diabaikan di <meta>): halaman tidak boleh dibingkai situs lain.
-  'frame-ancestors': ["'none'"],
+  // F-19 (D-53): 'self', bukan 'none' — Safari menerapkan aturan ini juga ke iframe blob: milik halaman
+  // sendiri, sehingga pratinjau PDF kartu QR (S07) terblokir. Situs lain tetap tidak bisa membingkai.
+  'frame-ancestors': ["'self'"],
 };
 
 /** Kamera dan lokasi hanya untuk domain sendiri (S03 absen, S04 pindai kartu); sisanya mati. */
@@ -66,7 +68,7 @@ export function securityHeaders(options: Omit<CspOptions, 'forMeta'> = {}): Reco
   return {
     'Content-Security-Policy': contentSecurityPolicy(options),
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
+    'X-Frame-Options': 'SAMEORIGIN', // F-19: selaras dengan frame-ancestors 'self'
     'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': PERMISSIONS_POLICY,
     'Cross-Origin-Opener-Policy': 'same-origin',

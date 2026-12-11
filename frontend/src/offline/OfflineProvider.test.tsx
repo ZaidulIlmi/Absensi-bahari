@@ -87,6 +87,22 @@ describe('OfflineProvider', () => {
     expect(syncCall).toBeLessThan(packCall); // kirim antrean dulu, baru perbarui paket
   });
 
+  // F-19 (SB9-NF-15, D-53): onnxruntime-web butuh WebAssembly SIMD (iOS 16.4+, Chrome 91+, Firefox 89+).
+  it('perangkat tanpa WebAssembly SIMD: paket tidak diunduh, pesan kuning jelas', async () => {
+    const validate = vi.spyOn(WebAssembly, 'validate').mockReturnValue(false);
+    try {
+      const { calls } = renderCard({ 'GET /api/teacher/offline-pack': { body: await packResponse([]) } });
+      expect(
+        await screen.findByText(
+          'HP ini belum bisa absen tanpa internet (perlu iOS 16.4 atau lebih baru, atau Chrome versi terbaru). Absen saat ada internet tetap bisa.',
+        ),
+      ).toBeInTheDocument();
+      expect(calls.some((c) => c.url.endsWith('/teacher/offline-pack'))).toBe(false);
+    } finally {
+      validate.mockRestore();
+    }
+  });
+
   it('tanpa internet: tidak memanggil server, antrean ditampilkan menunggu', async () => {
     setOnline(false);
     await savePack(await packResponse([]), guruUser.id);

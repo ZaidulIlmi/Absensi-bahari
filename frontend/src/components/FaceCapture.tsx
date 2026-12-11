@@ -138,7 +138,7 @@ export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false
         <div
           data-testid="bingkai-oval"
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 aspect-[3/4] h-[72%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-4 border-dashed border-accent outline outline-2 outline-background"
+          className="guide-oval pointer-events-none absolute left-1/2 top-1/2 aspect-[3/4] h-[72%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-4 border-dashed border-accent outline outline-2 outline-background"
         />
         {(phase === 'capturing' || phase === 'sending') && (
           <p className="absolute inset-x-0 bottom-0 bg-background p-3 text-center font-semibold" aria-live="polite">

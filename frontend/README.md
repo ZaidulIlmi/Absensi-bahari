@@ -7,7 +7,7 @@ Aplikasi web (PWA) untuk guru, Admin TU, dan Kepala Sekolah. Layar S01–S08 dit
 ```bash
 cd frontend
 npm install
-npx playwright install chromium   # sekali saja, untuk tes e2e
+npx playwright install chromium firefox webkit   # sekali saja, untuk tes e2e (F-19)
 cp .env.example .env.local        # opsional
 ```
 
@@ -30,6 +30,13 @@ npm run typecheck  # pemeriksaan TypeScript
 npm run e2e        # Playwright (build + preview otomatis); impor `test` dari e2e/test.ts — tes gagal bila ada pelanggaran CSP
 npm run screenshots  # tangkapan layar terang/gelap ke docs/frontend/img/
 ```
+
+Sejak F-19 `npm run e2e` menjalankan 5 proyek Playwright (SB9-NF-15): `chromium`, `firefox`, `webkit` (Safari), `android` (Pixel 5) dan `iphone` (iPhone 12). Satu proyek saja: `npx playwright test --project=webkit`. Di komputer yang lambat batasi worker, mis. `--workers=3`.
+
+- `e2e/accessibility.spec.ts`: semua layar (`e2e/screens.ts`) diperiksa axe-core WCAG 2.1 AA di mode terang dan gelap, huruf ≥ 16 px, target sentuh ≥ 48×48 px dengan jarak ≥ 8 px, tanpa gulir samping di 360/768/1366 px, tabel ≤ 25 baris.
+- `e2e/camera.spec.ts`: kamera dan kotak bidik di setiap peramban.
+- Spesifikasi yang butuh video kamera tiruan dari berkas hanya jalan di Chromium (`CHROMIUM_ONLY` di `playwright.config.ts`).
+- Uji di HP sungguhan (Android 9+, iOS 14+): protokol di [`docs/frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md`](../docs/frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md).
 
 ## Tema dan komponen
 

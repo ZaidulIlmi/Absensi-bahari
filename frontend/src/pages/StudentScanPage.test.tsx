@@ -156,6 +156,19 @@ describe('S04 pindai kartu', () => {
     await waitFor(async () => expect(await pendingScans()).toEqual([]));
   });
 
+  // F-19 (SB9-NF-15): Safari 15.0–15.3 / iOS 14–15.3 belum punya crypto.randomUUID.
+  it('peramban tanpa crypto.randomUUID → pindai tetap tercatat dengan id kejadian cadangan', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto), subtle: crypto.subtle });
+    const { calls } = await openSession();
+    renderAt(`/guru/pindai?sesi=${SESSION_ID}`);
+    await screen.findByRole('heading', { level: 1, name: /Pindai Kartu Siswa — 4A/ });
+    await scan(STUDENTS[0].token);
+    expect(await feedbackMessage('status')).toHaveTextContent('Berhasil: Ahmad Fauzi (4A) tercatat Hadir');
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/sync'))).toBe(true));
+    const sent = calls.find((c) => c.url.endsWith('/sync'))!.body as { events: Record<string, string>[] };
+    expect(sent.events[0].client_event_id).toMatch(/^[0-9a-f]{32}$/);
+  });
+
   it('kode tidak terdaftar → alert merah C200, tidak dicatat, nada gagal', async () => {
     const { calls } = await openSession();
     renderAt(`/guru/pindai?sesi=${SESSION_ID}`);

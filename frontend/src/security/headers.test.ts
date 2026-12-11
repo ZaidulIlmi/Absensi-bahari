@@ -21,7 +21,8 @@ describe('Content-Security-Policy', () => {
     expect(csp.get('object-src')).toEqual(["'none'"]);
     expect(csp.get('base-uri')).toEqual(["'self'"]);
     expect(csp.get('form-action')).toEqual(["'self'"]);
-    expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
+    // F-19: 'self' (bukan 'none'): Safari menerapkan frame-ancestors halaman ke iframe blob: pratinjau PDF S07.
+    expect(csp.get('frame-ancestors')).toEqual(["'self'"]);
     expect(csp.get('connect-src')).toEqual(["'self'"]);
     for (const [name, values] of csp) {
       for (const value of values) {
@@ -70,7 +71,7 @@ describe('header keamanan', () => {
     const headers = securityHeaders();
     expect(headers['Content-Security-Policy']).toBe(contentSecurityPolicy());
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
-    expect(headers['X-Frame-Options']).toBe('DENY');
+    expect(headers['X-Frame-Options']).toBe('SAMEORIGIN');
     expect(headers['Referrer-Policy']).toBe('no-referrer');
     expect(headers['Permissions-Policy']).toBe(PERMISSIONS_POLICY);
     expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin');

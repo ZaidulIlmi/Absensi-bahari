@@ -186,7 +186,7 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 ### Kamera (F-09) — SDBM-UI-04
 
 - Kotak bidik setinggi **62vh** (C200: ≥ 60% tinggi layar aktif; 2% cadangan pembulatan piksel), lebar penuh, sudut membulat, latar `surface` sebelum kamera menyala.
-- **Bingkai oval** wajah: rasio 3:4, tinggi 72% kotak, di tengah, garis putus-putus 4 px `accent` (pink = penanda) dengan garis luar 2 px `background` agar terlihat di gambar kamera terang maupun gelap. Untuk QR siswa (F-12) dipakai **bingkai persegi** dengan aturan yang sama: lebar 70% kotak (maks. 70% tinggi), sudut membulat. Bagian di dalam bingkai itulah yang didekode.
+- **Bingkai oval** wajah: rasio 3:4, tinggi 72% kotak, di tengah, garis putus-putus 4 px `accent` (pink = penanda) dengan garis luar 2 px `background` agar terlihat di gambar kamera terang maupun gelap. Untuk QR siswa (F-12) dipakai **bingkai persegi** dengan aturan yang sama: sisi = yang lebih kecil dari 70% lebar dan 70% tinggi kotak (`w-[min(70%,max(43.4vh,14rem))]`), sudut membulat. F-19: sebelumnya di layar lebar bingkai ini menjadi persegi panjang (504×312 px), karena batas tinggi memotong rasio. Kelas `guide-oval`/`guide-square` punya cadangan ukuran `vh`/`vw` untuk Safari/iOS < 15 yang belum mengenal `aspect-ratio` (`src/index.css`, D-53). Bagian di dalam bingkai itulah yang didekode.
 - **Umpan balik pindai (F-12):** pesan hasil selalu di atas kamera agar terlihat tanpa menggulir; hijau + bip tinggi + getar pendek (tercatat), kuning + dua bip (sudah tercatat / tersimpan di HP), merah + nada rendah (kode tidak terdaftar). Bunyi dibuat Web Audio (tanpa berkas suara), diizinkan lewat sentuhan "Mulai Pindai".
 - **Warna status siswa (F-12):** Hadir `success`, Terlambat `warning`, Sakit/Izin `primary`, Alpa `danger`, Belum `text-muted`. Pink tetap hanya penanda (badge "Kelas wali").
 - Gambar kamera depan dicerminkan (`-scale-x-100`) agar terasa seperti cermin; foto yang dikirim tidak dicerminkan.
@@ -222,12 +222,13 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - **Angka status di tabel** memakai warna teks yang sama (`REPORT_STATUS_TEXT` di `src/lib/reports.ts`); badge "nonaktif" memakai `accent-soft`/`accent` (pink = penanda, bukan pesan gagal).
 - **Tombol unduh:** "Unduh Excel" = tombol utama, "Unduh PDF" = sekunder; keduanya tidak aktif bila tidak ada data.
 - **Kolom aksi di depan** pada tabel yang lebar (Koreksi di tabel per tanggal sesi) agar tombol terlihat di HP tanpa geser samping; tabel boleh digeser di dalam kotaknya, halaman tidak.
+- **F-19:** wadah geser tabel (`DataTable`) adalah `role="region"` bernama judul tabel dengan `tabIndex=0`, jadi bisa difokus dan digeser dengan tombol panah (WCAG 2.1.1). Garis fokus mengikuti aturan `:focus-visible`.
 
 ### Dashboard dan grafik (F-15) — SB9-NF-14, SDBM-UI-03
 
 - **Kartu ringkasan** (`StatCard` di `DashboardPage.tsx`): `<section>` berlabel, latar `surface`, garis `primary-soft`, label `text-muted`, angka `text-3xl` tebal, ikon dalam kotak `accent-soft`/`accent` (pink = penanda). Grid 1 kolom (HP), 2 kolom (≥ 640 px), 4 kolom (≥ 1280 px).
 - **Bilah progres kelas:** jalur `primary-soft`, isi `success`; dekoratif (`aria-hidden`), persen selalu ditulis sebagai teks.
-- **Grafik (Recharts):** warna diambil dari token mode aktif lewat `trendColors(theme)` (`src/lib/dashboard.ts`): Guru = `primary` garis utuh, Siswa = `accent` garis putus-putus (beda bentuk, bukan hanya warna), kisi `primary-soft`, teks sumbu `text-muted` 16 px, tooltip latar `surface`. Tanpa animasi. Grafik `aria-hidden`; angkanya tersedia sebagai tabel di "Lihat angka per hari".
+- **Grafik (Recharts):** warna diambil dari token mode aktif lewat `trendColors(theme)` (`src/lib/dashboard.ts`): Guru = `primary` garis utuh, Siswa = `accent` garis putus-putus (beda bentuk, bukan hanya warna), kisi `primary-soft`, teks sumbu `text-muted` 16 px, tooltip latar `surface`. Tanpa animasi. Grafik `aria-hidden`; angkanya tersedia sebagai tabel di "Lihat angka per hari". F-19: `accessibilityLayer={false}` di setiap grafik Recharts, agar tidak ada elemen yang bisa difokus di dalam `aria-hidden` (WCAG 4.1.2).
 - **Ikon baru:** `users`, `student`, `calendar`, `chevron-right` (`src/components/icons.tsx`).
 
 ### Peringkat (F-16) — SDBM-UI-03, SB9-NF-14
@@ -266,9 +267,27 @@ Dibuat dengan `npm run screenshots` (Playwright, `e2e/screenshots.spec.ts`).
 | Komputer 1280 px | ![terang komputer](img/f01-kerangka-terang-komputer.png) | ![gelap komputer](img/f01-kerangka-gelap-komputer.png) |
 | HP 390 px | ![terang HP](img/f01-kerangka-terang-hp.png) | ![gelap HP](img/f01-kerangka-gelap-hp.png) |
 
-## 8. Dukungan browser
+## 8. Dukungan browser dan aksesibilitas (F-19)
 
-Target SB9-NF-15: Chrome, Firefox, Safari; Android 9+ dan **iOS 14+**. Karena itu dipakai **Tailwind CSS v3.4** (v4 butuh Safari 16.4+) dan `build.target` diturunkan ke Safari 14 (lihat `docs/decisions.md` D-12). Uji di perangkat sungguhan dilakukan di F-19.
+Target SB9-NF-15: Chrome, Firefox, Safari; Android 9+ dan **iOS 14+**. Karena itu dipakai **Tailwind CSS v3.4** (v4 butuh Safari 16.4+) dan `build.target` diturunkan ke Safari 14 (D-12).
+
+Aturan untuk komponen baru (dicek otomatis di 5 proyek Playwright, `e2e/accessibility.spec.ts`, dan `src/test/legacy-browsers.test.ts`):
+
+| Aturan | Alasan | Dicek oleh |
+|---|---|---|
+| Lolos axe-core WCAG 2.1 AA di mode terang **dan** gelap | SB9-NF-14 | `accessibility.spec.ts` |
+| Huruf ≥ 16 px; target sentuh ≥ 48×48 px; jarak antar target ≥ 8 px (mis. `gap-2`) | SDBM-UI-01. F-19: menu samping semula `gap-1` (4 px) | `accessibility.spec.ts` |
+| Halaman tidak bergulir ke samping di 360/768/1366 px; tabel lebar digeser di dalam `DataTable` | SDBM-UI-05 | `accessibility.spec.ts` |
+| Tabel ≤ 25 baris per halaman: pakai `DataTable` | SDBM-UI-05 | `accessibility.spec.ts`, `DataTable.test.tsx` |
+| Elemen `aria-hidden` tidak boleh berisi apa pun yang bisa difokus (grafik: `accessibilityLayer={false}`) | WCAG 4.1.2 | axe `aria-hidden-focus` |
+| Wadah yang bisa digulir harus bisa difokus (`tabIndex=0` + nama) | WCAG 2.1.1 | axe `scrollable-region-focusable` |
+| Jangan pakai `crypto.randomUUID` tanpa cadangan (pakai `eventId()`), `.at()`, `structuredClone`, `Object.hasOwn`, `findLast`, `toSorted`, `AbortSignal.timeout` | Belum ada di Safari 14/15.0 | `legacy-browsers.test.ts` |
+| `aspect-ratio` perlu cadangan `@supports not (aspect-ratio: 1 / 1)` bila bentuknya penting | Safari < 15 | `legacy-browsers.test.ts` (panduan kamera) |
+| Fitur yang butuh WebAssembly SIMD (absen tanpa internet) dicek dulu dengan `supportsOfflineFace()` | Safari/iOS < 16.4 | `OfflineProvider.test.tsx` |
+
+Batas versi yang diketahui (D-53):
+- absen tanpa internet butuh iOS 16.4+ / Chrome 91+;
+- iOS 14.0–14.4 belum mengenal `gap` flexbox, jadi minta perbarui ke iOS ≥ 14.5.
 
 ## 9. Keamanan halaman (CSP) — F-17, SB9-NF-08
 
@@ -285,9 +304,9 @@ Sumber tunggal: `src/security/headers.ts` (`contentSecurityPolicy`, `securityHea
 | `worker-src` | `'self'` | Service worker PWA |
 | `object-src` | `'none'` | Tanpa `<object>`/`<embed>` |
 | `base-uri`, `form-action` | `'self'` | |
-| `frame-ancestors` | `'none'` | Halaman tidak bisa dibingkai situs lain (hanya lewat header) |
+| `frame-ancestors` | `'self'` | Halaman tidak bisa dibingkai situs lain (hanya lewat header). F-19: `'self'`, bukan `'none'`, karena Safari menerapkannya juga ke iframe `blob:` pratinjau PDF S07 (D-53) |
 
-Header lain: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()`.
+Header lain: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (F-19), `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()`.
 
 Cara dipasang:
 - **build:** `<meta http-equiv="Content-Security-Policy">` tepat setelah `<meta charset>` di `index.html` (plugin `sb9-security-policy` di `vite.config.ts`). Tetap berlaku saat halaman dibuka dari cache service worker;

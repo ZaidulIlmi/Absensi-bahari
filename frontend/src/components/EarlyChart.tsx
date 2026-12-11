@@ -20,7 +20,8 @@ export default function EarlyChart({ items }: { items: EarlyItem[] }) {
   return (
     <div className="w-full" style={{ height: Math.max(160, data.length * 44 + 48) }} aria-hidden="true" data-testid="grafik-paling-awal">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ top: 8, right: 40, bottom: 8, left: 8 }}>
+        {/* F-19 (WCAG 4.1.2): grafik disembunyikan dari pembaca layar (daftar peringkat ada di tabel), tidak bisa difokus. */}
+        <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ top: 8, right: 40, bottom: 8, left: 8 }}>
           <CartesianGrid stroke={colors.grid} strokeDasharray="4 4" horizontal={false} />
           <XAxis type="number" allowDecimals={false} tick={tick} stroke={colors.text} />
           <YAxis type="category" dataKey="name" width={170} tick={tick} stroke={colors.text} />

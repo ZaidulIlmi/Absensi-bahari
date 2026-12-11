@@ -147,7 +147,7 @@ export function QrScanner({ onCode, paused = false, decoder }: QrScannerProps) {
         <div
           data-testid="bingkai-persegi"
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-auto w-[70%] max-h-[70%] max-w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-xl border-4 border-dashed border-accent outline outline-2 outline-background"
+          className="guide-square pointer-events-none absolute left-1/2 top-1/2 aspect-square h-auto w-[min(70%,max(43.4vh,14rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border-4 border-dashed border-accent outline outline-2 outline-background"
         />
         {live && (
           <p className="absolute inset-x-0 bottom-0 bg-background p-3 text-center font-semibold">

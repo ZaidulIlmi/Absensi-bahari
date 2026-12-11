@@ -170,3 +170,23 @@
 - Error 422 seragam dari backend (F-17) ditampilkan apa adanya beserta kolomnya. Bentuk lama tetap didukung.
 - Tidak ada layar baru atau perubahan tampilan.
 - Laporan: [tasks/F-17-pengamanan.md](tasks/F-17-pengamanan.md)
+
+## 2026-12-11 — F-19 Uji browser dan aksesibilitas
+- Playwright 5 proyek: Chromium, Firefox, WebKit (Safari), Pixel 5 (Android), iPhone 12 (iOS). CI memasang ketiga peramban.
+- `e2e/accessibility.spec.ts` + `e2e/screens.ts`: 20 tampilan, mode terang dan gelap. Diperiksa:
+  - axe-core WCAG 2.1 AA;
+  - huruf ≥ 16 px, target ≥ 48×48 px berjarak ≥ 8 px;
+  - tanpa gulir samping di 360/768/1366 px, tabel ≤ 25 baris.
+- `e2e/camera.spec.ts`: kotak bidik ≥ 60%, oval/persegi, kamera menyala di setiap peramban.
+- Perbaikan aksesibilitas:
+  - jarak menu samping 8 px;
+  - grafik `aria-hidden` tanpa elemen yang bisa difokus;
+  - tabel yang bisa digeser bisa difokus dengan papan ketik.
+- Perbaikan peramban:
+  - S04 tidak lagi butuh `crypto.randomUUID` (Safari < 15.4);
+  - absen tanpa internet dicek dulu dukungan WebAssembly SIMD, dengan pesan kuning untuk iOS < 16.4;
+  - bingkai persegi S04 tetap persegi di layar lebar;
+  - cadangan panduan kamera untuk Safari < 15;
+  - CSP `frame-ancestors 'self'`, sehingga pratinjau PDF kartu QR jalan di Safari.
+- `src/test/legacy-browsers.test.ts` menjaga target peramban lama. Protokol uji HP Android 9+/iOS 14+ sungguhan ada di laporan.
+- Laporan: [tasks/F-19-uji-browser-dan-aksesibilitas.md](tasks/F-19-uji-browser-dan-aksesibilitas.md)

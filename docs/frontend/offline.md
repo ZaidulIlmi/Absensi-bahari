@@ -84,6 +84,10 @@ Kapan memakai mode ini: `navigator.onLine === false`, atau server tidak terjangk
 - Sesi login 8 jam (D-28): absen offline setelah sesi habis lewat `/absen-offline`; pengiriman menunggu guru masuk lagi saat online.
 - Klien yang dimodifikasi bisa mengirim embedding/skor palsu. Mitigasi di server: nonce sekali pakai per hari, embedding yang sama persis dengan sampel terdaftar ditolak (`embedding_replayed`), cek radius/umur/jam, dan semua kejadian tercatat dengan `source = offline` (D-45).
 - Ukuran unduhan pertama ±52 MB (model 40,7 MB + wasm 11 MB).
+- **F-19 (D-53): butuh WebAssembly SIMD** (onnxruntime-web 1.20 hanya membawa `ort-wasm-simd-threaded`): Chrome/Android 91+, Firefox 89+, Safari/iOS **16.4+**.
+  - `supportsOfflineFace()` (`src/offline/support.ts`) memvalidasi modul wasm SIMD terkecil sebelum paket diminta.
+  - Bila tidak didukung: API-31 tidak dipanggil (embedding terenkripsi dan model ±41 MB tidak diunduh), status `unavailable`, dan S02 menampilkan pesan kuning "HP ini belum bisa absen tanpa internet (perlu iOS 16.4 atau lebih baru, atau Chrome versi terbaru). Absen saat ada internet tetap bisa."
+- F-19: id kejadian pindai kartu (`client_event_id`) memakai `eventId()`, yang beralih ke `crypto.getRandomValues` bila `crypto.randomUUID` belum ada (Safari < 15.4).
 
 ## Pindai kartu siswa tanpa internet (F-12)
 

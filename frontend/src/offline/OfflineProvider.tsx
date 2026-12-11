@@ -10,6 +10,7 @@ import { clearOfflineData, offlineDb } from './db';
 import { ensureModels, loadPack, packNeedsRefresh, savePack, type PackResponse, type StoredPack } from './pack';
 import { syncScans } from '../scan/scanQueue';
 import { syncQueue, type SyncNotice } from './queue';
+import { OFFLINE_UNSUPPORTED_MESSAGE, supportsOfflineFace } from './support';
 
 export type PackStatus = 'idle' | 'preparing' | 'ready' | 'unavailable' | 'error';
 
@@ -85,6 +86,13 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       }
       await syncQueue(request).catch(() => undefined);
       await syncScans(request).catch(() => undefined); // F-12
+      // F-19 (SB9-NF-15, D-53): tanpa WebAssembly SIMD model wajah tidak bisa jalan di HP; paket
+      // (embedding terenkripsi + ±41 MB model) tidak perlu diunduh.
+      if (!supportsOfflineFace()) {
+        setStatus('unavailable');
+        setMessage(OFFLINE_UNSUPPORTED_MESSAGE);
+        return;
+      }
       if (packNeedsRefresh(stored, new Date())) {
         setStatus('preparing');
         setMessage(null);

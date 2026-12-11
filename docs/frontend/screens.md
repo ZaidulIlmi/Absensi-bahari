@@ -654,3 +654,39 @@ Peringkat siswa (semua kelas):
   - `src/pages/ReportsEarly.test.tsx` (6), `DashboardPage.test.tsx` (+3), `TeacherHomePage.test.tsx` (+3), `src/lib/earlyArrivals.test.ts` (3);
   - `e2e/early-arrivals.spec.ts` (7): S05 → S08, warna batang dan badge = token terang/gelap, siswa per kelas + unduh PDF, bulan tanpa data, HP 360 px, S02 guru wali;
   - tangkapan layar `e2e/screenshots-early.spec.ts`.
+
+---
+
+## Uji peramban dan aksesibilitas semua layar — F-19
+
+Tidak ada layar baru. Semua layar di atas diperiksa ulang di **5 proyek Playwright**: Chromium, Firefox, WebKit (Safari), Pixel 5 (Android) dan iPhone 12 (iOS). Daftar tampilan dan backend tiruannya ada di `frontend/e2e/screens.ts`; pemeriksaannya di `frontend/e2e/accessibility.spec.ts` dan `camera.spec.ts`.
+
+| Tampilan yang diuji | Path | Peran |
+|---|---|---|
+| S01 Halaman Masuk, dan dengan pesan gagal | `/masuk` | publik |
+| S05 Dashboard | `/dashboard` | kepsek |
+| S06 Data Master: Guru (30 guru, 2 halaman), formulir Tambah guru, Kelas, Siswa (172 siswa, 25 per halaman) | `/data-master` | admin |
+| S07 Kartu QR | `/kartu-qr` | admin |
+| S08 Laporan | `/laporan` | admin |
+| Log Audit (60 baris, 25 per halaman) | `/log-audit` | kepsek |
+| Pengaturan | `/pengaturan` | admin |
+| Akun Saya | `/akun` | guru |
+| S02 Beranda Guru | `/guru` | guru |
+| S03 Absensi Guru (lokasi dalam radius) | `/guru/absen` | guru |
+| S04 Pindai Kartu (pilih kelas), dan kotak bidik kamera | `/guru/pindai` | guru |
+| Riwayat Saya, Rekap Kelas, Rekam Wajah (dan kotak bidik kamera) | `/guru/riwayat`, `/guru/rekap`, `/guru/wajah` | guru |
+| Absen tanpa internet | `/absen-offline` | publik |
+| Halaman tidak ditemukan | rute lain | admin |
+
+Setiap tampilan diperiksa dengan:
+- axe-core WCAG 2.1 AA di **mode terang dan gelap** (`data-theme` dicek sesuai mode);
+- huruf ≥ 16 px;
+- target sentuh ≥ 48×48 px dengan jarak ≥ 8 px;
+- tanpa gulir samping di 360, 768 dan 1366 px (di proyek HP: lebar layarnya sendiri);
+- tabel ≤ 25 baris.
+
+Perubahan tampilan dari F-19 (kecil, tangkapan layar lama tetap mewakili):
+- jarak antar menu samping 4 → 8 px;
+- bingkai persegi S04 tetap persegi di layar lebar;
+- wadah tabel yang bisa digeser kini menampilkan garis fokus saat dipilih dengan Tab;
+- S02 menampilkan pesan kuning "HP ini belum bisa absen tanpa internet …" di HP tanpa WebAssembly SIMD (iOS < 16.4).

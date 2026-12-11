@@ -1,5 +1,5 @@
 // SDBM-UI-05: tabel responsif berhalaman, maksimal 25 baris per halaman.
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from './Button';
 
 export const MAX_PAGE_SIZE = 25;
@@ -50,12 +50,16 @@ export function DataTable<T>({
   const visible = serverPagination ? rows.slice(0, size) : rows.slice(start, start + size);
   const busy = serverPagination?.loading ?? false;
   const setPage = (next: number) => (serverPagination ? serverPagination.onPageChange(next) : setLocalPage(next));
+  const captionId = useId();
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-lg border-2 border-primary-soft">
+      {/* F-19 (WCAG 2.1.1): di HP tabel bisa digeser ke samping; wadahnya bisa difokus agar bisa digeser dengan papan ketik. */}
+      <div role="region" aria-labelledby={captionId} tabIndex={0} className="overflow-x-auto rounded-lg border-2 border-primary-soft">
         <table className="w-full border-collapse text-left text-base">
-          <caption className="p-3 text-left font-semibold">{caption}</caption>
+          <caption id={captionId} className="p-3 text-left font-semibold">
+            {caption}
+          </caption>
           <thead className="bg-primary-soft">
             <tr>
               {columns.map((column) => (

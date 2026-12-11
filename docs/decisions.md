@@ -442,3 +442,33 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - kamera HP asli 10–30 cm (SB9-NF-03);
   - GPS di jaringan 4G sesungguhnya (SB9-NF-01).
   - Untuk SB9-NF-01, waktu kirim foto ±275 KB pada 10 Mbps (±0,22 s) + RTT dihitung dan ditambahkan ke p95 server.
+
+## D-53 — Uji peramban dan aksesibilitas: cara menguji, batas versi lama, dan CSP `frame-ancestors 'self'` (F-19)
+
+- **Lima proyek Playwright** mewakili SB9-NF-15: `chromium` (Chrome/Edge), `firefox`, `webkit` (mesin Safari), `android` (emulasi Pixel 5, Chromium) dan `iphone` (emulasi iPhone 12, WebKit).
+  - Proyek HP menjalankan uji aksesibilitas, kamera, tema, keamanan dan *smoke*.
+  - Spesifikasi yang butuh video kamera tiruan dari berkas `.y4m` (absen masuk, rekam wajah, absen tanpa internet, pindai kartu) hanya bisa di Chromium. Logikanya tidak bergantung pada peramban; kamera di Firefox/WebKit dicek `e2e/camera.spec.ts`.
+  - `login.spec.ts` tidak dijalankan di proyek HP karena memeriksa menu samping komputer; S01 di HP dicek `accessibility.spec.ts`.
+- **WCAG 2.1 AA diukur dengan axe-core** (`@axe-core/playwright`, tag `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) pada 20 tampilan, mode terang dan gelap, di kelima proyek. Ukuran yang tidak dicek axe diukur langsung di halaman:
+  - huruf ≥ 16 px;
+  - target sentuh ≥ 48×48 px dengan jarak ≥ 8 px (SDBM-UI-01). Tautan di dalam kalimat dikecualikan sesuai WCAG 2.5.5 "inline";
+  - tanpa gulir samping di 360/768/1366 px (SDBM-UI-05);
+  - tabel ≤ 25 baris.
+- **Mesin terbaru saja.** Playwright hanya membawa versi terbaru tiap mesin, jadi Chrome 100, Firefox 100, Safari 15 dan iOS 14 tidak bisa dijalankan di sini. Kesesuaiannya dijaga dengan tiga cara:
+  1. target build Safari 14 / iOS 14 (D-12);
+  2. tes statis `src/test/legacy-browsers.test.ts` yang melarang API yang belum ada di Safari 14/15.0;
+  3. protokol uji di HP sungguhan (laporan F-19), dijalankan bersama uji lapangan F-20/F-21.
+- **Batas versi yang ternyata ada:**
+  - **`crypto.randomUUID`** baru ada di Safari 15.4. S04 memanggilnya tanpa cadangan, jadi pindai kartu akan gagal di iOS 14–15.3. Kini memakai `eventId()` dengan cadangan `getRandomValues`.
+  - **Absen tanpa internet butuh WebAssembly SIMD** (onnxruntime-web 1.20 hanya membawa versi SIMD): Chrome 91+, Firefox 89+, **Safari/iOS 16.4+**.
+    - HP yang belum mendukung (mis. iPhone 6s/7 yang mentok di iOS 15) tidak mengunduh paket offline dan melihat pesan kuning. Absen online (wajah dicek di server) tetap jalan.
+    - Ini penyimpangan dari SB9-NF-15 **hanya untuk fitur offline**. Paket `onnxruntime-web` 1.20 hanya membawa `ort-wasm-simd-threaded*.wasm` (tidak ada versi tanpa SIMD). Alternatifnya, membangun sendiri onnxruntime-web tanpa SIMD, tidak dipilih: perlu rantai build Emscripten sendiri dan tidak terukur kecepatannya di HP lama. Bisa ditinjau ulang bila uji lapangan menemukan guru dengan HP iOS < 16.4.
+  - **`aspect-ratio`** (Safari 15) dipakai panduan oval dan kotak di kotak bidik kamera. Untuk Safari/iOS 14 ada cadangan `@supports not (aspect-ratio: 1 / 1)` dengan ukuran `vh`/`vw`.
+  - **`gap` pada flexbox dan `inset`** baru ada di Safari 14.1. iOS 14.0–14.4 akan menampilkan jarak antar tombol 0 px. Tidak diberi cadangan karena setiap iPhone ber-iOS 14 bisa diperbarui ke 14.8 (bahkan iOS 15/16). Protokol uji HP meminta iOS ≥ 14.5.
+- **CSP halaman `frame-ancestors 'self'` (bukan `'none'`), `X-Frame-Options: SAMEORIGIN` (bukan `DENY`).**
+  - Safari menerapkan `frame-ancestors` halaman juga ke iframe `blob:` buatan halaman itu sendiri. Akibatnya pratinjau PDF kartu QR (S07) diblokir: tertangkap `qr-cards.spec.ts` di WebKit.
+  - Dengan `'self'`, situs lain tetap tidak bisa membingkai aplikasi (perlindungan *clickjacking* SB9-NF-08 tetap).
+  - Header API backend tetap `frame-ancestors 'none'` / `DENY`, karena JSON tidak pernah dibingkai.
+  - Contoh Nginx diperbarui sama persis (dicek `headers.test.ts`).
+- **Grafik Recharts disembunyikan dari pembaca layar** (angka yang sama ada di teks/tabel). `accessibilityLayer` dimatikan agar tidak ada elemen yang bisa difokus di dalam `aria-hidden` (WCAG 4.1.2).
+- **Wadah tabel yang bisa digeser ke samping** di HP diberi `role="region"`, nama dari judul tabel, dan `tabIndex=0` agar bisa digeser dengan papan ketik (WCAG 2.1.1).

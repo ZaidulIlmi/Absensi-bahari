@@ -27,6 +27,7 @@ import { findStudent, loadBundle, localStatus, saveBundle, type StoredBundle } f
 import { playFeedback } from '../scan/feedback';
 import { enqueueScan, pendingScans, SCAN_RESULTS_EVENT, syncScans } from '../scan/scanQueue';
 import { ScanHeader } from './ScanHeader';
+import { eventId } from './checkinLocation';
 
 const MSG_INVALID_CODE = 'Gagal: Kode barcode tidak valid atau tidak terdaftar'; // C200 Fitur 3
 const MSG_NOT_SAVED = 'Gagal: Sesi ini belum tersimpan di HP. Buka sesi dari daftar kelas saat ada internet.';
@@ -199,7 +200,7 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
     const at = new Date();
     const status = localStatus(at, current.student_late_after, current.timezone);
     const event = {
-      client_event_id: crypto.randomUUID(),
+      client_event_id: eventId(), // F-19: cadangan untuk Safari < 15.4
       sessionId,
       userId: user.id,
       student_id: student.student_id,

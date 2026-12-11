@@ -64,7 +64,8 @@ export function AppShell({ role, children, userName, onLogout }: AppShellProps) 
               <p className="text-text-muted">{ROLE_LABELS[role]}</p>
             </div>
           )}
-          <ul className="flex flex-col gap-1">
+          {/* F-19 SDBM-UI-01: jarak antar target sentuh ≥ 8 px. */}
+          <ul className="flex flex-col gap-2">
             {items.map((item) => (
               <li key={item.to}>
                 <NavLink
