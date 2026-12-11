@@ -65,6 +65,10 @@ _ROLES_BY_API: dict[str, frozenset[str]] = {
     "API-43": _ALL,
     # DASHBOARD
     "API-44": _AK,
+    # PERINGKAT DATANG PALING AWAL (F-16, SB9-F-10 sementara, D-03/D-50) — di luar Tabel 3.5 C300.
+    # Guru hanya siswa kelas walinya dan posisinya sendiri (dibatasi di endpoint).
+    "API-45": _ALL,
+    "API-46": _ALL,
 }
 
 API_ROLES: Mapping[str, frozenset[str]] = MappingProxyType(_ROLES_BY_API)

@@ -168,11 +168,21 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Hanya baca dan tidak dicatat di log audit, karena tidak mengubah data dan tidak mengunduh berkas. Jawaban dikirim dengan `Cache-Control: no-store`.
 - Isinya hanya jumlah, persen, nama kelas/wali, dan nama guru yang belum absen. Tidak ada kode kartu siswa, koordinat GPS, jam absen per orang, maupun data wajah.
 
-## 16. Jalur data (SB9-NF-08)
+## 16. Peringkat datang paling awal (F-16) — SB9-F-10 (sementara), SB9-F-05
+
+- Hak akses dicek di server (API-45/46):
+  - Admin TU dan Kepala Sekolah melihat dan mengunduh semua peringkat.
+  - Guru hanya melihat peringkat siswa kelas walinya. Kelas lain → 403 `not_homeroom`; bukan wali → 403 "Gagal: Anda belum menjadi wali kelas".
+  - Pada peringkat guru, Guru hanya menerima posisinya sendiri (`me`). Nama, NIP, dan jam guru lain tidak dikirim (`items` kosong), dan Guru tidak bisa mengunduh peringkat guru (403). Alasannya: laporan guru di Tabel 3.7 hanya untuk Admin TU dan Kepala Sekolah (D-50).
+- Unduhan tercatat di log audit `report_downloaded` (`report: "early_arrivals"`, jenis, periode, kelas, jumlah baris). Berkas dibuat di memori dan dikirim dengan `no-store`.
+- Excel: teks dari pengguna selalu bertipe teks (tanpa rumus). PDF: nama di-escape.
+- Isi hanya nama, NIP/NIS, kelas, jumlah hari, persen, dan rata-rata jam. Tidak ada kode kartu, koordinat GPS, atau data wajah.
+
+## 17. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 17. Rahasia
+## 18. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

@@ -235,4 +235,8 @@ C300_API_ROLES: dict[str, frozenset[str]] = {
     "API-42": _ALL,  # GET reports/students (guru: kelas wali saja, F-14)
     "API-43": _ALL,
     "API-44": _AK,
+    # F-16 (BUILD_PLAN, SB9-F-10 sementara, D-03/D-50): peringkat datang paling awal. Guru hanya
+    # siswa kelas walinya dan posisinya sendiri (dibatasi di endpoint).
+    "API-45": _ALL,
+    "API-46": _ALL,
 }

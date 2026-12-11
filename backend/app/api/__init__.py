@@ -8,6 +8,7 @@ from app.api import (
     auth,
     classes,
     dashboard,
+    early_arrivals,
     faces,
     health,
     reports,
@@ -32,4 +33,5 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     sessions.router,
     reports.router,
     dashboard.router,
+    early_arrivals.router,
 )

@@ -130,3 +130,14 @@
 - Tanggal tanpa kegiatan → "Data presensi tidak ditemukan", tanpa alpa (D-48/D-49). Tanggal setelah hari ini ditolak.
 - `app/services/dashboard.py`, `app/api/dashboard.py`.
 - Laporan: [tasks/F-15-dashboard.md](tasks/F-15-dashboard.md)
+
+## 2026-12-11 — F-16 Peringkat datang paling awal
+- API-45 `GET /api/reports/early-arrivals` (type guru/siswa, periode minggu/bulan/semester, bulan, kelas, limit):
+  - datang awal = jam datang ≤ batas terlambat; jam guru = `captured_at` atau `check_in_at`; jam siswa = `scanned_at` pindai QR;
+  - peringkat: hari datang awal terbanyak → rata-rata jam paling pagi → peringkat sama; % datang awal dari hari hadir;
+  - Guru: siswa kelas walinya; peringkat guru hanya posisinya sendiri (`me`).
+- API-46 `.../export?format=xlsx|pdf`: sheet "Paling Awal" / PDF dengan penanda pink peringkat 1–3, log audit `report_downloaded`.
+- Migrasi `0002`: indeks `teacher_attendances(date, check_in_at)` dan `student_attendances(session_id, scanned_at)`.
+- 100.000 data: API-45 ≤ 0,46 detik; unduh xlsx 0,83 / pdf 0,99 detik.
+- `app/services/early_arrivals.py`, `app/api/early_arrivals.py`, `app/services/report_files.py` (`early_xlsx`, `early_pdf`).
+- Laporan: [tasks/F-16-peringkat-paling-awal.md](tasks/F-16-peringkat-paling-awal.md)

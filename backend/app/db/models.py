@@ -163,6 +163,8 @@ class StudentAttendance(Base):
         UniqueConstraint("session_id", "student_id"),
         CheckConstraint("status IN ('hadir', 'terlambat', 'sakit', 'izin', 'alpa')", name="status"),
         CheckConstraint("method IN ('qr', 'manual', 'auto')", name="method"),
+        # F-16 (API-45): jam pindai per sesi untuk peringkat datang paling awal siswa.
+        Index("ix_student_attendances_session_scanned_at", "session_id", "scanned_at"),
         TABLE_ARGS,
     )
 
@@ -193,6 +195,8 @@ class TeacherAttendance(Base):
         CheckConstraint("method IN ('face')", name="method"),
         CheckConstraint("source IN ('online', 'offline')", name="source"),
         Index("ix_teacher_attendances_date", "date"),
+        # F-16 (API-45): peringkat datang paling awal per rentang tanggal.
+        Index("ix_teacher_attendances_date_check_in_at", "date", "check_in_at"),
         TABLE_ARGS,
     )
 

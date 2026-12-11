@@ -811,6 +811,71 @@ Ringkasan kehadiran satu tanggal untuk layar S05 (C200 Fitur 5 "dashboard terpus
 
 ---
 
+## API-45/46 — Peringkat datang paling awal (F-16)
+
+Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (layar S05, S08 tab "Paling Awal", S02). Kode spesifikasi sementara **SB9-F-10** (D-03). API-45/46 belum ada di C300 Tabel 3.5 (ditambahkan BUILD_PLAN F-16). Keputusan: D-50. Kode: `app/api/early_arrivals.py`, `app/services/early_arrivals.py`.
+
+**Aturan hitung**
+- **Jam datang guru** = `captured_at` (absen tanpa internet: jam di HP) bila ada, selain itu `check_in_at`.
+- **Jam datang siswa** = `scanned_at` dengan `method = qr`, yaitu jam guru memindai kartu di kelas, bukan jam tiba di gerbang. Status manual/otomatis tidak punya jam datang dan tidak dihitung.
+- **Datang awal** = jam:menit datang ≤ batas terlambat (`teacher_late_after` / `student_late_after` di `school_settings`). Aturannya sama dengan status hadir (D-44), jadi tepat 07.00 masih awal.
+- **Hari hadir** = tanggal yang punya jam datang. `early_percent` = hari datang awal / hari hadir × 100 (1 desimal).
+- **Peringkat:**
+  - diurutkan dari hari datang awal terbanyak;
+  - bila seri, rata-rata jam datang (detik) paling pagi di atas;
+  - bila masih sama persis, peringkatnya sama (1, 2, 2, 4) dan diurutkan menurut nama.
+- Hanya orang **aktif** yang punya minimal 1 hari datang awal yang diperingkat.
+- **Periode:**
+  - tanggal acuan = hari ini (tanpa `month` atau bulan berjalan), atau tanggal terakhir bulan `month`;
+  - `week` = Senin–Minggu yang memuat tanggal acuan;
+  - `month` = bulan tanggal acuan;
+  - `semester` = Juli–Desember (ganjil) atau Januari–Juni (genap);
+  - akhir rentang tidak melewati hari ini.
+
+### API-45 — Peringkat (JSON)
+- **Method / path:** `GET /api/reports/early-arrivals?type=teacher|student&period=week|month|semester&month=YYYY-MM&classroom_id=&limit=10`.
+- **Peran:**
+  - Admin TU dan Kepala Sekolah: semua.
+  - Guru + `type=teacher`: `items` kosong, hanya `me` (posisinya sendiri; `rank: null` bila belum pernah datang awal).
+  - Guru + `type=student`: hanya siswa kelas walinya. Kelas wali dipilih otomatis bila hanya satu; bila lebih dari satu, `classroom_id` wajib.
+- **Query:** `type` wajib. `period` bawaan `month`. `month` bawaan bulan berjalan dan tidak boleh melewatinya. `classroom_id` hanya untuk `student` (kosong = seluruh sekolah untuk Admin/Kepsek). `limit` 1–100, bawaan 10.
+- **Response 200:**
+  ```json
+  { "type": "teacher", "period": "month", "date_from": "2026-12-01", "date_to": "2026-12-04",
+    "timezone": "Asia/Jakarta", "late_after": "07:00", "classroom": null,
+    "has_data": true, "message": null, "total_ranked": 5,
+    "items": [ { "rank": 1, "id": 2, "full_name": "Budi Santoso", "code": "19000002",
+                 "classroom_name": null, "early_days": 3, "present_days": 3,
+                 "early_percent": 100.0, "average_arrival": "06.35" } ],
+    "me": null }
+  ```
+  - `code` = NIP (guru) atau NIS (siswa). `classroom_name` diisi untuk siswa.
+  - `classroom` = `{id, name}` bila peringkat satu kelas.
+  - `total_ranked` = jumlah semua yang diperingkat (sebelum `limit`).
+  - Tanpa data: `has_data: false`, `message` "Data presensi tidak ditemukan", `items: []`.
+- **Kode error:**
+  - 422 `invalid_field` dengan `field`: `type`, `period`, `month` (format salah atau setelah bulan berjalan), `limit`, `classroom_id` (Guru wali lebih dari satu kelas tanpa memilih);
+  - 404 `classroom_not_found`;
+  - 403 `not_homeroom` ("Gagal: Anda belum menjadi wali kelas", atau kelas lain);
+  - 401.
+- **Log audit:** tidak ada (hanya baca).
+- **Kinerja (SB9-NF-11):** 100.000 status siswa + 20.000 absen guru: peringkat siswa satu semester 0,40–0,46 detik, guru 0,08 detik (target ≤ 2 detik). Dihitung di database (GROUP BY) dengan indeks dari migrasi `0002`.
+
+### API-46 — Unduh peringkat
+- **Method / path:** `GET /api/reports/early-arrivals/export?type=&format=xlsx|pdf&period=&month=&classroom_id=`.
+- **Peran:** Admin TU, Kepala Sekolah; Guru hanya `type=student` kelas walinya (`type=teacher` → 403 `forbidden`).
+- **Isi:** semua yang diperingkat (tanpa `limit`), angka sama dengan API-45.
+  - Excel: sheet "Paling Awal". Judul "PERINGKAT DATANG PALING AWAL — GURU/SISWA", periode, batas datang awal, keterangan jam pindai untuk siswa. Kolom: Peringkat, Nama, NIP/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang.
+  - PDF: A4 mendatar, peringkat 1–3 ditandai pink (accent).
+- **Nama berkas:** `paling-awal-guru-<dari>_<sampai>.xlsx`, `paling-awal-siswa[-<kelas>]-<dari>_<sampai>.pdf`. Header `Cache-Control: no-store`.
+- **Kode error:** 422 `format` / isian seperti API-45; 404 `no_data` (tanpa berkas); 403.
+- **Log audit:** `report_downloaded` `{report: "early_arrivals", type, format, period, date_from, date_to, classroom_id, rows, ip, user_agent}`.
+- **Kinerja (SB9-F-05 ≤ 4 detik):** 500 siswa satu semester (100.000 data): xlsx 0,83 detik, pdf 0,99 detik.
+- **Kode spesifikasi:** SB9-F-10 (sementara), SB9-F-05, SB9-NF-11, SDBM-UI-05.
+- **Tes:** `backend/tests/test_early_arrivals.py` (20 tes; angka dibandingkan dengan hitungan manual di docstring fixture `data`).
+
+---
+
 ## API-20/21 — Pengaturan sekolah (F-07)
 
 Satu baris `school_settings` (id = 1, dibuat seed). Batas nilai C200 ditulis sekali di `backend/app/core/settings_limits.py` dan dikirim di API-20 (`limits`), sehingga frontend tidak menulis angka sendiri (AGENTS.md 6.2, D-38).
@@ -911,7 +976,7 @@ Kolom kosong → "Gagal: Kolom ini wajib diisi". `unscanned_default_status` hany
 
 ---
 
-## Matriks hak akses API-02..API-44
+## Matriks hak akses API-02..API-46
 
 Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C200 SB9-F-05 (D-27). ✔ = boleh, ✘ = 403. Diuji untuk setiap peran × setiap ID di `backend/tests/test_permissions.py`.
 
@@ -934,5 +999,6 @@ Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C
 | API-40, 41 | laporan guru (JSON, unduh) | ✔ | ✔ | ✘ | |
 | API-42, 43 | laporan siswa (JSON, unduh) | ✔ | ✔ | ✔ | Guru: kelas walinya saja (C200 SB9-F-05, F-14) |
 | API-44 | GET dashboard/summary | ✔ | ✔ | ✘ | |
+| API-45, 46 | peringkat paling awal (JSON, unduh) | ✔ | ✔ | ✔ | Guru: siswa kelas walinya; peringkat guru hanya posisinya sendiri dan tidak bisa diunduh (F-16, D-50) |
 
 Pembatasan "data miliknya sendiri / kelas walinya" adalah aturan baris yang dicek di masing-masing endpoint saat dibangun; matriks ini hanya mengatur peran.

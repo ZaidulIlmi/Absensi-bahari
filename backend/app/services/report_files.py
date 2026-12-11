@@ -23,6 +23,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.services.brand import LIGHT, SCHOOL_NAME
+from app.services.early_arrivals import PERIOD_LABELS, EarlyReport, EarlyRow
 from app.services.reports import (
     CODES,
     LABELS,
@@ -463,6 +464,104 @@ def student_pdf(report: StudentReport, generated: str) -> bytes:
     story += [table, Spacer(1, 2 * mm)]
     story.append(Paragraph(STUDENT_LEGEND, _NOTE))
     return _document(story, f"Rekap Kehadiran Siswa Kelas {report.classroom.name}")
+
+
+# --- Peringkat datang paling awal (F-16, API-46, SB9-F-10 sementara) ------------------------------
+
+EARLY_TITLES = {"teacher": "GURU", "student": "SISWA"}
+STUDENT_SCAN_NOTE = (
+    "Jam siswa = jam guru memindai kartu di kelas, bukan jam siswa tiba di gerbang sekolah."
+)
+
+
+def _early_header(report: EarlyReport) -> list[str]:
+    code = "NIP" if report.type == "teacher" else "NIS"
+    room = ["Kelas"] if report.type == "student" else []
+    return [
+        "Peringkat",
+        "Nama",
+        code,
+        *room,
+        "Hari datang awal",
+        "Hari hadir",
+        "% datang awal",
+        "Rata-rata jam datang",
+    ]
+
+
+def _early_values(report: EarlyReport, row: EarlyRow) -> list:
+    room = [row.classroom_name or "-"] if report.type == "student" else []
+    return [
+        row.rank,
+        row.full_name,
+        row.code,
+        *room,
+        row.early_days,
+        row.present_days,
+        row.early_percent,
+        row.average_arrival,
+    ]
+
+
+def _early_lines(report: EarlyReport, zone: str, generated: str) -> list[str]:
+    period = f"{PERIOD_LABELS[report.period]}: {dmy(report.start)} s.d. {dmy(report.end)}"
+    room = f" · Kelas {report.classroom.name}" if report.classroom is not None else ""
+    lines = [
+        f"PERINGKAT DATANG PALING AWAL — {EARLY_TITLES[report.type]}",
+        SCHOOL_NAME,
+        f"Periode {period}{room}",
+        f"Datang awal = datang paling lambat pukul {report.late_after.replace(':', '.')} {zone} "
+        "(batas terlambat). Seri → rata-rata jam datang paling pagi.",
+    ]
+    if report.type == "student":
+        lines.append(STUDENT_SCAN_NOTE)
+    lines.append(f"Dibuat: {generated}")
+    return lines
+
+
+def early_xlsx(report: EarlyReport, zone: str, generated: str) -> bytes:
+    """API-46: sheet "Paling Awal" berisi semua yang diperingkat (angka sama dengan API-45)."""
+    book = Workbook()
+    ws = book.active
+    ws.title = "Paling Awal"
+    row = _titles(ws, _early_lines(report, zone, generated))
+    _row(ws, row, _early_header(report), style="head")
+    ws.freeze_panes = ws.cell(row=row + 1, column=3)
+    for r in report.ranked:
+        row += 1
+        _row(ws, row, _early_values(report, r), style="body")
+    room = [10] if report.type == "student" else []
+    _widths(ws, [11, 34, 22, *room, 16, 12, 14, 20])
+    return _save(book)
+
+
+def early_pdf(report: EarlyReport, zone: str, generated: str) -> bytes:
+    """API-46: tabel peringkat; peringkat 1–3 diberi penanda pink (accent) seperti badge layar."""
+    lines = _early_lines(report, zone, generated)
+    story: list = [Paragraph(_escape(lines[0]), _TITLE), Spacer(1, 2 * mm)]
+    story += [Paragraph(_escape(line), _SUB) for line in lines[1:]]
+    story.append(Spacer(1, 3 * mm))
+    data: list[list] = [_early_header(report)]
+    for r in report.ranked:
+        values = _early_values(report, r)
+        values[1] = _name(r.full_name)
+        values[-2] = percent_text(r.early_percent)
+        values[-1] = r.average_arrival or "-"
+        data.append(values)
+    room = [18 * mm] if report.type == "student" else []
+    widths = [22 * mm, 80 * mm, 40 * mm, *room, 30 * mm, 24 * mm, 26 * mm, 34 * mm]
+    table = _table(data, widths, total=False, font_size=9)
+    badges = []
+    for index, r in enumerate(report.ranked, start=1):
+        if r.rank is not None and r.rank <= 3:
+            badges += [
+                ("BACKGROUND", (0, index), (0, index), _C["accent_soft"]),
+                ("TEXTCOLOR", (0, index), (0, index), _C["accent"]),
+                ("FONT", (0, index), (0, index), "Helvetica-Bold", 9),
+            ]
+    table.setStyle(TableStyle(badges))
+    story.append(table)
+    return _document(story, f"Peringkat Datang Paling Awal {EARLY_TITLES[report.type].title()}")
 
 
 def generated_text(now: datetime, zone_label: str) -> str:

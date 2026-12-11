@@ -366,3 +366,24 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Siswa:** sesi terbuka → siswa aktif yang belum dipindai = "belum" (sama dengan F-14). Kelas yang **hari ini** belum membuka sesi → semua siswa aktifnya "belum" (sesuai mockup S05 "57 belum discan"); pada tanggal lewat, kelas tanpa sesi tidak dihitung.
 - **Tidak dicatat di log audit**: hanya baca. Unduhan tetap dicatat di S08 (D-48).
 - **SB9-NF-04 (50 permintaan bersamaan):** di F-15 hanya diukur waktu satu permintaan dashboard (±0,08 detik untuk data satu bulan sekolah). Uji beban 50 pengguna bersamaan dengan server dan jumlah worker produksi dilakukan di F-18/F-20.
+
+## D-50 — Peringkat datang paling awal: aturan hitung, periode, dan batas yang dilihat Guru (F-16)
+- **API-45/46 adalah ID baru** (C300 Tabel 3.5 berakhir di API-44). Kode spesifikasi sementara SB9-F-10 (D-03). C200/C300 perlu ditambah fitur ini.
+- **Datang awal = jam:menit datang ≤ batas terlambat.** BUILD_PLAN menulis "sebelum batas terlambat". Yang dipakai sama dengan aturan status hadir (D-44: terlambat bila jam:menit > batas), supaya orang berstatus "hadir" selalu dihitung datang awal. Tepat 07.00 = awal.
+- **Hari hadir** = tanggal yang punya jam datang:
+  - guru: setiap absen masuk;
+  - siswa: hanya pindai QR. Status manual (hadir/sakit/izin) dan otomatis (alpa) tidak punya jam, jadi tidak masuk hitungan maupun penyebut persen.
+- **Seri:** setelah jumlah hari datang awal, dipakai rata-rata jam datang dalam detik (bukan menit yang dibulatkan). Bila masih sama persis, dipakai peringkat kompetisi (1, 2, 2, 4) dan nama hanya menentukan urutan tampil.
+- **Yang diperingkat:** hanya orang aktif dengan minimal 1 hari datang awal. Orang yang belum pernah datang awal tidak diberi nomor; guru tersebut tetap melihat angkanya sendiri di `me` dengan `rank: null`.
+- **Periode:**
+  - minggu = Senin–Minggu yang memuat tanggal acuan;
+  - semester ganjil = Juli–Desember, genap = Januari–Juni;
+  - tanggal acuan = hari ini atau tanggal terakhir bulan yang dipilih; bulan setelah bulan berjalan ditolak;
+  - akhir rentang tidak melewati hari ini.
+- **Guru dan peringkat guru:** BUILD_PLAN memberi Guru "posisinya sendiri". API-45 mengirim `me` dan daftar kosong. Nama dan jam guru lain tidak dikirim, karena laporan guru (Tabel 3.7) hanya untuk Admin TU dan Kepala Sekolah. Guru juga tidak bisa mengunduh peringkat guru. Peringkat siswa untuk Guru hanya kelas walinya, sama dengan F-14.
+- **Hitung di database**, bukan di Python:
+  - GROUP BY dengan `COUNT`, `SUM(CASE…)`, `AVG(TIME_TO_SEC(…))` atas jam lokal = UTC + selisih zona sekolah;
+  - zona Indonesia (WIB/WITA/WIT) tidak punya musim panas, jadi selisihnya tetap;
+  - indeks baru di migrasi `0002`;
+  - 100.000 data: ≤ 0,46 detik (target 2 detik).
+- **Unduhan memuat semua yang diperingkat** (bukan hanya `limit`). Tercatat di log audit seperti laporan F-14. Melihat peringkat tidak dicatat.

@@ -10,6 +10,7 @@
 | File | Revisi | Isi | Fitur |
 |---|---|---|---|
 | `0001_skema_awal_c300.py` | `0001` | 11 tabel C300 + constraint + indeks | F-02 |
+| `0002_indeks_paling_awal.py` | `0002` | Indeks `ix_teacher_attendances_date_check_in_at` (`date`, `check_in_at`) dan `ix_student_attendances_session_scanned_at` (`session_id`, `scanned_at`) untuk peringkat datang paling awal (API-45) | F-16 |
 
 ```bash
 cd backend
@@ -127,7 +128,7 @@ Aturan di API (F-06, D-36): `qr_token` diisi server (`app/services/qr_tokens.py`
 | student_id | INT | NN (D-17), FK → students.id | SB9-D-01 |
 | status | VARCHAR(20) bin | NN, CK: `hadir`, `terlambat`, `sakit`, `izin`, `alpa` | SB9-D-08 |
 | method | VARCHAR(20) bin | NN, CK: `qr`, `manual`, `auto` | SB9-C-02, SB9-F-03 |
-| scanned_at | DATETIME | NULL | SB9-F-03 |
+| scanned_at | DATETIME | NULL; indeks `ix_student_attendances_session_scanned_at` (`session_id`, `scanned_at`, F-16) | SB9-F-03, SB9-NF-11 |
 | scanned_by_teacher_id | INT | NULL, FK → teacher_profiles.id | SB9-D-01, SB9-NF-07 |
 | client_event_id | VARCHAR(80) bin | NN, UQ; id kejadian dari perangkat (cegah data ganda saat sinkron) | SB9-F-03 |
 | device_info | VARCHAR(255) | NULL | SB9-NF-07 |
@@ -148,7 +149,7 @@ Aturan di API (F-12, D-46, tanpa perubahan skema):
 |---|---|---|---|
 | id | INT | PK | SB9-NF-11 |
 | teacher_id | INT | NN (D-17), FK → teacher_profiles.id; UQ bersama `date` (satu absen per hari) | SB9-D-01 |
-| date | DATE | NN; tanggal sekolah; indeks `ix_teacher_attendances_date` | SB9-D-05 |
+| date | DATE | NN; tanggal sekolah; indeks `ix_teacher_attendances_date` dan `ix_teacher_attendances_date_check_in_at` (`date`, `check_in_at`, F-16) | SB9-D-05, SB9-NF-11 |
 | check_in_at | DATETIME | NN | SB9-D-01 |
 | captured_at | DATETIME | NULL; waktu foto diambil di perangkat | SB9-F-02 |
 | latitude, longitude | DOUBLE | NULL | SB9-F-01 |
@@ -223,7 +224,7 @@ Seed tidak menimpa data yang sudah ada (pengaturan yang sudah diubah dan passwor
 
 ## Kapasitas (SB9-NF-11)
 
-C200 SB9-D-04: ±183–195 presensi/hari × ±220 hari ≈ 42.900 baris/tahun (target ≥ 100.000/tahun). Indeks tanggal di `teacher_attendances` dan `student_sessions` serta indeks `created_at` di `audit_logs` disiapkan untuk rekap harian dan filter log. Uji 100.000 baris dilakukan di F-18; indeks peringkat (`date, check_in_at` dan `session_id, scanned_at`) ditambahkan di F-16.
+C200 SB9-D-04: ±183–195 presensi/hari × ±220 hari ≈ 42.900 baris/tahun (target ≥ 100.000/tahun). Indeks tanggal di `teacher_attendances` dan `student_sessions` serta indeks `created_at` di `audit_logs` disiapkan untuk rekap harian dan filter log. Indeks peringkat (`date, check_in_at` dan `session_id, scanned_at`) ditambahkan di F-16 (migrasi `0002`). Peringkat datang paling awal diuji pada 100.000 status siswa + 20.000 absen guru: ≤ 0,46 detik (`tests/test_early_arrivals.py`). Uji kapasitas menyeluruh di F-18.
 
 ## Database pengembangan lokal
 

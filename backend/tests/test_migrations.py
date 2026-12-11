@@ -61,3 +61,6 @@ def test_indexes_for_daily_queries(migrated_engine):
     assert "ix_teacher_attendances_date" in index_names("teacher_attendances")
     assert "ix_student_sessions_date" in index_names("student_sessions")
     assert "ix_audit_logs_created_at" in index_names("audit_logs")
+    # F-16: peringkat datang paling awal (API-45) per rentang tanggal / sesi.
+    assert "ix_teacher_attendances_date_check_in_at" in index_names("teacher_attendances")
+    assert "ix_student_attendances_session_scanned_at" in index_names("student_attendances")
