@@ -184,3 +184,7 @@
 - Gladi cadangan → pulih 137.000 data: cadangan 1,5 MB/3 detik, pulih 16 detik, jumlah data sama. Gladi Ubuntu/VPS menunggu hosting (D-09).
 - Tes: `tests/test_deploy.py` (31).
 - Laporan: [tasks/F-20-deploy-cadangan-pindah-server.md](tasks/F-20-deploy-cadangan-pindah-server.md)
+
+## 2026-12-11 — Logo resmi di kartu QR (F-13, F-20, D-13)
+- `deploy/install.sh`: `SCHOOL_LOGO_PATH` diisi `/opt/sb9/current/frontend/dist/icon-512.png` (logo resmi dari paket rilis) bila belum diatur.
+- `tests/test_deploy.py`: tes baru untuk baris itu. `tests/test_qr_cards.py`: kasus "tanpa logo" kini menetapkan `school_logo_path=None` sendiri, tidak bergantung pada `backend/.env` pengembang.

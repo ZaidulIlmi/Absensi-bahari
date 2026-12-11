@@ -120,6 +120,15 @@ def test_install_membuat_rahasia_acak_dan_konfigurasi_produksi():
     assert re.search(r'alembic"? upgrade head', text)
 
 
+def test_install_memakai_logo_sekolah_untuk_kartu_qr():
+    # F-13 / D-13: kartu QR memakai logo resmi yang ikut paket rilis (frontend/dist/icon-512.png,
+    # persegi transparan). ensure: logo lain yang sudah diatur admin tidak ditimpa.
+    text = read("install.sh")
+    assert re.search(
+        r'envensure "\$ENV" SCHOOL_LOGO_PATH /opt/sb9/current/frontend/dist/icon-512\.png', text
+    )
+
+
 def test_install_memasang_https_firewall_dan_layanan():
     text = read("install.sh")
     assert "certbot" in text and "--self-signed" in text

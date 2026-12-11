@@ -83,7 +83,7 @@ Di server: `/etc/sb9/sb9.env`, dibuat `install.sh`. Di komputer pengembang: sali
 | `CORS_ORIGINS` | `https://kehadiran.sdbahari9.sch.id` | Asal frontend, dipisah koma, wajib `https://` di produksi |
 | `SB9_ML_MODELS_DIR` | `/opt/sb9/models` | Lokasi file ONNX |
 | `SB9_ML_THREADS` | `2` | Thread per verifikasi wajah (F-18). VPS 1–2 inti: coba `1`, ukur ulang |
-| `SCHOOL_LOGO_PATH` | `/opt/sb9/logo-sd-bahari.png` | Opsional (F-13). Logo di kartu QR siswa. Salin juga berkas ini saat pindah server |
+| `SCHOOL_LOGO_PATH` | `/opt/sb9/current/frontend/dist/icon-512.png` | Logo di kartu QR siswa (F-13). `install.sh` mengisinya dengan logo resmi dari paket rilis bila belum diatur (D-13). Bila diganti ke berkas lain, salin juga berkas itu saat pindah server |
 | `TEST_DATABASE_URL` | `mysql+pymysql://sb9:***@127.0.0.1:3306/sb9_test` | Hanya untuk tes; **jangan diisi di server produksi** |
 | `SEED_ADMIN_USERNAME` / `SEED_ADMIN_FULL_NAME` / `SEED_ADMIN_PASSWORD` | `admin` / `Admin TU` / ≥ 12 karakter | Hanya untuk seed pertama. `install.sh` memberi kata sandi acak lewat variabel sementara (tidak ditulis ke berkas) |
 

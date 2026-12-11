@@ -106,6 +106,8 @@ envensure "$ENV" FACE_EMBEDDING_KEY "$(python3 -c 'import base64,secrets; print(
 envset "$ENV" ALLOWED_HOSTS "$domain"
 envset "$ENV" CORS_ORIGINS "https://$domain"
 envset "$ENV" SB9_ML_MODELS_DIR /opt/sb9/models
+# Logo kartu QR (F-13): logo resmi persegi transparan dari paket rilis; logo lain dari admin tidak ditimpa.
+envensure "$ENV" SCHOOL_LOGO_PATH /opt/sb9/current/frontend/dist/icon-512.png
 grep -q '^# sb9-install' "$ENV" || sed -i "1i # sb9-install: dibuat install.sh F-20. Simpan salinan offline (kit pemulihan)." "$ENV"
 envset "$ADMIN" DB_NAME sb9
 envset "$ADMIN" APP_DB_USER sb9_app
