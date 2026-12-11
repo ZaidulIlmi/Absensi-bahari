@@ -22,6 +22,8 @@ const SETTINGS = {
   unscanned_default_status: 'alpa',
   max_sync_age_hours: 24,
   timezone: 'Asia/Jakarta',
+  session_auto_close_enabled: true,
+  session_auto_close_time: '17:00',
   updated_at: '2026-12-09T01:00:00Z',
   limits: {
     radius_m: { min: 10, max: 100 },
@@ -122,6 +124,7 @@ describe('Pengaturan — tampilan', () => {
     expect(screen.getByText('100 meter')).toBeInTheDocument();
     expect(screen.getByText('0,60')).toBeInTheDocument();
     expect(screen.getByText('06:00–09:00 WIB')).toBeInTheDocument();
+    expect(screen.getByText('Aktif, jam 17:00 WIB')).toBeInTheDocument();
   });
 
   it('gagal memuat diberi pesan merah', async () => {
@@ -193,10 +196,39 @@ describe('Pengaturan — simpan (API-21)', () => {
       liveness_threshold: 0.5,
       max_sync_age_hours: 24,
       timezone: 'Asia/Jakarta',
+      session_auto_close_enabled: true,
+      session_auto_close_time: '17:00',
     });
     // Formulir diisi ulang dari jawaban server (updated_at baru).
     const refreshed = screen.getByRole('form', { name: 'Pengaturan sekolah' });
     expect(field(refreshed, 'Ambang kemiripan wajah').value).toBe('0,65');
+  });
+
+  it('tutup otomatis sesi siswa: bisa dimatikan dan jamnya diubah', async () => {
+    const { form, calls } = await openAdmin({ 'PUT /api/admin/settings': { body: SETTINGS } });
+    const toggle = within(form).getByRole('checkbox', { name: 'Tutup sesi absensi siswa otomatis' });
+    const jam = field(form, 'Jam tutup otomatis');
+    expect(toggle).toBeChecked();
+    expect(jam.value).toBe('17:00');
+    fireEvent.change(jam, { target: { value: '15:30' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Simpan pengaturan' }));
+    await waitFor(() => expect(puts(calls)).toHaveLength(1));
+    expect(puts(calls)[0].body).toMatchObject({ session_auto_close_enabled: true, session_auto_close_time: '15:30' });
+
+    const form2 = screen.getByRole('form', { name: 'Pengaturan sekolah' });
+    fireEvent.click(within(form2).getByRole('checkbox', { name: 'Tutup sesi absensi siswa otomatis' }));
+    expect(field(form2, 'Jam tutup otomatis')).toBeDisabled();
+    fireEvent.click(within(form2).getByRole('button', { name: 'Simpan pengaturan' }));
+    await waitFor(() => expect(puts(calls)).toHaveLength(2));
+    expect(puts(calls)[1].body).toMatchObject({ session_auto_close_enabled: false });
+  });
+
+  it('jam tutup otomatis tidak valid ditolak tanpa memanggil server', async () => {
+    const { form, calls } = await openAdmin();
+    fireEvent.change(field(form, 'Jam tutup otomatis'), { target: { value: '' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Simpan pengaturan' }));
+    expect(field(form, 'Jam tutup otomatis')).toHaveAttribute('aria-invalid', 'true');
+    expect(puts(calls)).toHaveLength(0);
   });
 
   it('server menolak satu kolom: kolom ditandai, isian tetap', async () => {

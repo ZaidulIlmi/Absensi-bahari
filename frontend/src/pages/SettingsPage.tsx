@@ -2,12 +2,13 @@
 // API-20 membaca, API-21 menyimpan. Admin TU mengubah; Kepala Sekolah hanya melihat (Tabel 3.7).
 // Batas isian (mis. radius ≤ 100 m) dikirim server di `limits`, tidak ditulis di sini (AGENTS.md 6.2).
 // Titik sekolah diisi manual, ditempel dari peta, atau dari GPS perangkat admin (D-39).
+// Tutup otomatis sesi absensi siswa: aktif/mati dan jamnya (sesi yang lupa ditutup guru).
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { FormField, SelectField } from '../components/FormField';
 import { Icon } from '../components/icons';
-import { ReadOnlyNote } from '../components/MasterData';
+import { CheckboxField, ReadOnlyNote } from '../components/MasterData';
 import { StatusMessage } from '../components/StatusMessage';
 import { formatDateTime, timeZoneLabel } from '../lib/format';
 import { CHECK_FIELDS, fieldErrorFrom, messageOf, REQUIRED, type FieldErrors } from '../lib/forms';
@@ -35,6 +36,8 @@ export interface SchoolSettings {
   unscanned_default_status: string;
   max_sync_age_hours: number;
   timezone: string;
+  session_auto_close_enabled: boolean;
+  session_auto_close_time: string;
   updated_at: string;
   limits: Record<LimitKey, Limit>;
   timezones: { value: string; label: string }[];
@@ -49,7 +52,8 @@ type Field =
   | 'teacher_checkin_end'
   | 'teacher_late_after'
   | 'student_late_after'
-  | 'timezone';
+  | 'timezone'
+  | 'session_auto_close_time';
 
 type Values = Record<Field, string>;
 
@@ -107,6 +111,7 @@ function toValues(s: SchoolSettings): Values {
     liveness_threshold: formatNumber(s.liveness_threshold, true),
     max_sync_age_hours: String(s.max_sync_age_hours),
     timezone: s.timezone,
+    session_auto_close_time: s.session_auto_close_time,
   };
 }
 
@@ -121,10 +126,14 @@ function rangeHint(key: LimitKey, limit: Limit): string {
   return `Antara ${formatNumber(limit.min, !whole)} dan ${formatNumber(limit.max, !whole)}${unit}.`;
 }
 
-type Body = Record<Field, string | number>;
+type Body = Partial<Record<Field, string | number>> & { session_auto_close_enabled?: boolean };
 
 /** Pemeriksaan di perangkat, sama dengan aturan API-21. Server tetap memeriksa ulang. */
-function validate(values: Values, limits: SchoolSettings['limits']): { errors: FieldErrors<Field>; body: Body | null } {
+function validate(
+  values: Values,
+  autoClose: boolean,
+  limits: SchoolSettings['limits'],
+): { errors: FieldErrors<Field>; body: Body | null } {
   const errors: FieldErrors<Field> = {};
   const body = {} as Body;
   for (const key of FIELDS) if (!values[key].trim()) errors[key] = REQUIRED;
@@ -166,6 +175,12 @@ function validate(values: Values, limits: SchoolSettings['limits']): { errors: F
     errors.teacher_late_after = 'Batas terlambat guru harus di antara jam buka dan jam tutup absen';
   }
   if (!errors.timezone) body.timezone = values.timezone;
+  // Jam tutup otomatis wajib benar hanya bila fitur aktif; bila mati, jam lama tetap disimpan server.
+  body.session_auto_close_enabled = autoClose;
+  if (TIME.test(values.session_auto_close_time)) body.session_auto_close_time = values.session_auto_close_time;
+  else if (autoClose) {
+    errors.session_auto_close_time = values.session_auto_close_time.trim() ? 'Format jam harus JJ:MM, mis. 17:00' : REQUIRED;
+  }
   return { errors, body: Object.keys(errors).length === 0 ? body : null };
 }
 
@@ -192,6 +207,7 @@ interface FormProps {
 function SettingsForm({ settings, onSaved }: FormProps) {
   const { request } = useAuth();
   const [values, setValues] = useState<Values>(() => toValues(settings));
+  const [autoClose, setAutoClose] = useState(settings.session_auto_close_enabled);
   const [errors, setErrors] = useState<FieldErrors<Field>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -250,7 +266,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { errors: found, body } = validate(values, limits);
+    const { errors: found, body } = validate(values, autoClose, limits);
     setErrors(found);
     if (!body) {
       setFormError(CHECK_FIELDS);
@@ -263,7 +279,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
       onSaved(saved);
     } catch (err) {
       setFormError(messageOf(err, 'Gagal: Pengaturan sekolah tidak bisa disimpan'));
-      setErrors(fieldErrorFrom(err, FIELDS));
+      setErrors(fieldErrorFrom(err, [...FIELDS, 'session_auto_close_time']));
     } finally {
       setSaving(false);
     }
@@ -271,6 +287,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
 
   function reset() {
     setValues(toValues(settings));
+    setAutoClose(settings.session_auto_close_enabled);
     setErrors({});
     setFormError(null);
     setNotice(null);
@@ -367,6 +384,36 @@ function SettingsForm({ settings, onSaved }: FormProps) {
         </p>
       </section>
 
+      <section aria-labelledby="atur-bagian-tutup" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+        <h2 id="atur-bagian-tutup" className="text-xl font-bold">Tutup otomatis sesi absensi siswa</h2>
+        <p className="text-text-muted">
+          Bila guru lupa menutup sesi, sistem menutupnya pada jam ini. Siswa yang belum dipindai dicatat{' '}
+          <strong>{STATUS_LABELS[settings.unscanned_default_status] ?? settings.unscanned_default_status}</strong>. Sesi
+          hari sebelumnya yang masih terbuka langsung ditutup.
+        </p>
+        <CheckboxField
+          label="Tutup sesi absensi siswa otomatis"
+          checked={autoClose}
+          onChange={(checked) => {
+            setAutoClose(checked);
+            setErrors((e) => ({ ...e, session_auto_close_time: undefined }));
+          }}
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField
+            id="atur-tutup-otomatis"
+            label="Jam tutup otomatis"
+            type="time"
+            step={60}
+            value={values.session_auto_close_time}
+            onChange={set('session_auto_close_time')}
+            error={errors.session_auto_close_time}
+            hint={`Waktu sekolah (${zone}).`}
+            disabled={!autoClose}
+          />
+        </div>
+      </section>
+
       <section aria-labelledby="atur-bagian-wajah" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
         <h2 id="atur-bagian-wajah" className="text-xl font-bold">Pengenalan wajah dan absen tanpa internet</h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -403,6 +450,7 @@ function SettingsSummary({ settings: s }: { settings: SchoolSettings }) {
     ['Ambang liveness', formatNumber(s.liveness_threshold, true)],
     ['Batas umur absen offline', `${s.max_sync_age_hours} jam`],
     ['Siswa tidak dipindai dicatat', STATUS_LABELS[s.unscanned_default_status] ?? s.unscanned_default_status],
+    ['Tutup otomatis sesi siswa', s.session_auto_close_enabled ? `Aktif, jam ${s.session_auto_close_time} ${zone}` : 'Mati'],
   ];
   return (
     <dl className="grid gap-x-6 gap-y-3 rounded-xl border-2 border-primary-soft bg-surface p-4 md:grid-cols-[max-content_1fr]">

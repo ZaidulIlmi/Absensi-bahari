@@ -20,6 +20,8 @@ const SETTINGS = {
   unscanned_default_status: 'alpa',
   max_sync_age_hours: 24,
   timezone: 'Asia/Jakarta',
+  session_auto_close_enabled: true,
+  session_auto_close_time: '17:00',
   updated_at: '2026-12-09T01:00:00Z',
   limits: {
     radius_m: { min: 10, max: 100 },
