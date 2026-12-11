@@ -223,6 +223,13 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - **Tombol unduh:** "Unduh Excel" = tombol utama, "Unduh PDF" = sekunder; keduanya tidak aktif bila tidak ada data.
 - **Kolom aksi di depan** pada tabel yang lebar (Koreksi di tabel per tanggal sesi) agar tombol terlihat di HP tanpa geser samping; tabel boleh digeser di dalam kotaknya, halaman tidak.
 
+### Dashboard dan grafik (F-15) — SB9-NF-14, SDBM-UI-03
+
+- **Kartu ringkasan** (`StatCard` di `DashboardPage.tsx`): `<section>` berlabel, latar `surface`, garis `primary-soft`, label `text-muted`, angka `text-3xl` tebal, ikon dalam kotak `accent-soft`/`accent` (pink = penanda). Grid 1 kolom (HP), 2 kolom (≥ 640 px), 4 kolom (≥ 1280 px).
+- **Bilah progres kelas:** jalur `primary-soft`, isi `success`; dekoratif (`aria-hidden`), persen selalu ditulis sebagai teks.
+- **Grafik (Recharts):** warna diambil dari token mode aktif lewat `trendColors(theme)` (`src/lib/dashboard.ts`): Guru = `primary` garis utuh, Siswa = `accent` garis putus-putus (beda bentuk, bukan hanya warna), kisi `primary-soft`, teks sumbu `text-muted` 16 px, tooltip latar `surface`. Tanpa animasi. Grafik `aria-hidden`; angkanya tersedia sebagai tabel di "Lihat angka per hari".
+- **Ikon baru:** `users`, `student`, `calendar`, `chevron-right` (`src/components/icons.tsx`).
+
 ### Waktu (F-04)
 
 Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezone)` (`src/lib/format.ts`) → "09/12/2026 07.45.00 WIB". Zona waktu diambil dari respons API (`school_settings.timezone`); singkatan WIB/WITA/WIT dari `timeZoneLabel`.

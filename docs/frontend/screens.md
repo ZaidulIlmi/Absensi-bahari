@@ -15,7 +15,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | **Selesai** |
 | — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
-| S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | Halaman sementara |
+| S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | **Selesai** (kartu "Paling Awal" di F-16) |
 | S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | **Selesai** |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | **Selesai** |
@@ -550,3 +550,41 @@ Rekap Kelas (guru wali):
 |---|---|---|
 | Komputer | ![](img/f14-rekap-kelas-terang-komputer.png) | ![](img/f14-rekap-kelas-gelap-komputer.png) |
 | HP | ![](img/f14-rekap-kelas-terang-hp.png) | ![](img/f14-rekap-kelas-gelap-hp.png) |
+
+---
+
+## S05 Dashboard — F-15
+
+- **Tujuan:** Admin TU dan Kepala Sekolah memantau kehadiran hari ini (atau tanggal lain) dalam satu layar: guru, siswa per kelas, sesi kelas, dan tren % kehadiran harian bulan itu (SB9-F-05, C200 Fitur 5, mockup C300 Gambar 3.5 S05). Beranda setelah masuk untuk kedua peran.
+- **Peran (Tabel 3.7):** Admin TU dan Kepala Sekolah; Guru tidak punya menu ini ("Akses ditolak").
+- **Komponen** (`src/pages/DashboardPage.tsx`):
+  - judul + badge S05, tanggal panjang "Jumat, 4 Desember 2026", keterangan "Data hari ini, diperbarui pukul 07.40 WIB (otomatis tiap menit)";
+  - isian **Tanggal** (maks. hari ini), tombol **Hari ini** (saat melihat tanggal lain) dan **Muat ulang**. Saat melihat hari ini, data dimuat ulang otomatis tiap 60 detik;
+  - keterangan saat jam absen masih buka: "Jam absen guru dibuka sampai 09.00. Guru yang belum absen belum dihitung Alpa.";
+  - **4 kartu ringkasan** (ikon pink, angka besar, keterangan):
+    - **Guru hadir** "2/3", "0 terlambat · 66,7%";
+    - **Guru belum absen hari ini** (selama jam absen buka) atau **Guru alpa**, "dari 3 guru";
+    - **Siswa hadir** "2/5", "3 belum dipindai · 40,0%";
+    - **Sesi kelas ditutup** "0/2", "1 masih dibuka · 1 belum dibuka";
+  - **Progres per kelas**: kartu per kelas (nama, wali, status sesi Ditutup hijau / Masih dibuka kuning / Belum dibuka / Tidak ada sesi, bilah hijau % hadir, jumlah per status "1 hadir · 1 terlambat · 2 belum");
+  - **Ringkasan siswa**: Hadir, Terlambat, Sakit, Izin, Alpa, Belum dipindai (titik warna + teks + angka);
+  - **Guru belum absen**: nama + status (Belum absen kuning / Alpa merah, dengan ikon);
+  - **Tren kehadiran <bulan>** (`src/components/TrendChart.tsx`, Recharts, dimuat terpisah): garis Guru (primary, utuh) dan Siswa (accent, putus-putus), sumbu 0–100%, tooltip persen, tanpa animasi. Hari tanpa sesi kelas = celah pada garis siswa. **"Lihat angka per hari"** membuka tabel "Tren kehadiran harian" (pengganti grafik untuk pembaca layar);
+  - **Aksi cepat** (navigasi): Admin TU → Data Master, Kartu QR, Laporan, Pengaturan; Kepala Sekolah → Laporan, Log Audit, Data Master.
+- **Tanpa kegiatan pada tanggal itu:** pesan kuning "Data presensi tidak ditemukan pada tanggal ini…", kartu bernilai 0, kelas "Tidak ada sesi".
+- **Endpoint:** API-44 `GET /api/dashboard/summary[?date=]`.
+- **Tes:** `src/pages/DashboardPage.test.tsx` (11), `src/lib/dashboard.test.ts` (1, warna grafik dari token), `e2e/dashboard.spec.ts` (6: beranda setelah masuk, warna garis = token terang dan gelap + tooltip, tanggal tanpa data + Hari ini, aksi cepat, HP 360 px).
+
+Hari ini (jam absen masih buka):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f15-s05-hari-ini-terang-komputer.png) | ![](img/f15-s05-hari-ini-gelap-komputer.png) |
+| HP | ![](img/f15-s05-hari-ini-terang-hp.png) | ![](img/f15-s05-hari-ini-gelap-hp.png) |
+
+Tanggal tanpa kegiatan:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f15-s05-tanpa-data-terang-komputer.png) | ![](img/f15-s05-tanpa-data-gelap-komputer.png) |
+| HP | ![](img/f15-s05-tanpa-data-terang-hp.png) | ![](img/f15-s05-tanpa-data-gelap-hp.png) |

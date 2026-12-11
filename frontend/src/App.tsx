@@ -9,6 +9,7 @@ import { ALL_NAV_ITEMS, homePathFor, type Role } from './layout/navigation';
 import { AccountPage } from './pages/AccountPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { ClassRecapPage } from './pages/ClassRecapPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { DataMasterPage } from './pages/DataMasterPage';
 import { FaceEnrollPage } from './pages/FaceEnrollPage';
 import { LoginPage } from './pages/LoginPage';
@@ -39,6 +40,7 @@ const PAGES: Record<string, ReactNode> = {
   '/kartu-qr': <QrCardsPage />, // F-13 S07
   '/laporan': <ReportsPage />, // F-14 S08
   '/guru/rekap': <ClassRecapPage />, // F-14 rekap kelas wali
+  '/dashboard': <DashboardPage />, // F-15 S05
 };
 
 function HomeRedirect() {

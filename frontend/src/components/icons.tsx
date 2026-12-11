@@ -13,7 +13,11 @@ export type IconName =
   | 'eye-off'
   | 'logout'
   | 'location'
-  | 'camera';
+  | 'camera'
+  | 'users'
+  | 'student'
+  | 'calendar'
+  | 'chevron-right';
 
 const PATHS: Record<IconName, string[]> = {
   success: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8 12.5 2.5 2.5L16 9.5'],
@@ -45,6 +49,11 @@ const PATHS: Record<IconName, string[]> = {
   location: ['M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z', 'M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z'],
   // F-09: kamera (tombol "Nyalakan kamera").
   camera: ['M4 8h3l2-3h6l2 3h3v11H4Z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z'],
+  // F-15: kartu ringkasan dashboard (guru, siswa, sesi) dan tautan aksi cepat.
+  users: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M2 21v-1a6 6 0 0 1 12 0v1', 'M16 3.5a4 4 0 0 1 0 7', 'M22 21v-1a6 6 0 0 0-4-5.6'],
+  student: ['M2 9l10-5 10 5-10 5-10-5Z', 'M6 11v5c3 2.5 9 2.5 12 0v-5', 'M22 9v6'],
+  calendar: ['M4 6h16v14H4Z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
+  'chevron-right': ['m9 6 6 6-6 6'],
 };
 
 interface IconProps extends SVGProps<SVGSVGElement> {

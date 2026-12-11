@@ -19,6 +19,7 @@ Saat online (Beranda guru dibuka)                 Saat tanpa internet           
 
 - `vite.config.ts` → `VitePWA({ registerType: 'autoUpdate', injectRegister: 'script' })`, mode `generateSW`.
 - **Precache**: semua `js, mjs, css, html, png, svg, ico, wasm` hasil build, termasuk `ort/ort-wasm-simd-threaded.wasm` (11 MB) dan `.mjs`-nya. Batas file 16 MB.
+- Chunk grafik dashboard (`TrendChart-*.js`, Recharts ±120 KB gzip, F-15) ikut di-precache. Ukurannya kecil dibanding wasm ONNX, dan dengan begitu impor grafik tidak gagal setelah pembaruan aplikasi. Dashboard sendiri butuh internet (API-44).
 - **Navigasi** tanpa internet dilayani `index.html` (SPA), kecuali `/api/`, `/models/`, `/ort/`.
 - Pembaruan aplikasi otomatis (`autoUpdate`); cache versi lama dibersihkan.
 - Tes: `e2e/offline.spec.ts` → "PWA: halaman masuk tetap terbuka tanpa internet" (muat ulang dalam mode offline).

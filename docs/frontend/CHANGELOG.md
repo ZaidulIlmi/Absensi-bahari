@@ -134,3 +134,14 @@
 - Perbaikan tes lama: `App.test.tsx` (judul `/laporan` kini "Laporan Rekap Kehadiran"); `OfflineProvider.test.tsx` tidak lagi bergantung pada jam asli (gagal bila dijalankan tepat 11-12-2026).
 - E2E `e2e/reports.spec.ts` dengan berkas contoh sintetis `e2e/fixtures/rekap-guru-contoh.xlsx`, `rekap-siswa-contoh.pdf`; tangkapan layar `docs/frontend/img/f14-*`.
 - Laporan: [tasks/F-14-laporan-rekap.md](tasks/F-14-laporan-rekap.md)
+
+## 2026-12-11 — F-15 Dashboard Admin/Kepala Sekolah
+- Layar **S05 Dashboard** (`/dashboard`, Admin TU dan Kepala Sekolah), `src/pages/DashboardPage.tsx`, dari API-44:
+  - 4 kartu ringkasan (guru hadir, guru belum absen/alpa, siswa hadir, sesi kelas ditutup);
+  - progres per kelas, ringkasan siswa, daftar guru yang belum absen;
+  - grafik tren % kehadiran harian guru dan siswa bulan itu (`TrendChart.tsx`, Recharts, warna dari token, dimuat terpisah) + tabel angka per hari;
+  - aksi cepat per peran; pilih tanggal, Hari ini, Muat ulang, muat ulang otomatis tiap menit saat melihat hari ini.
+- Dependensi baru: `recharts` 3.11.0 (MIT) dan `react-is` 19.3.1 (disamakan dengan versi React, dibutuhkan Recharts).
+- Ikon baru `users`, `student`, `calendar`, `chevron-right`.
+- E2E `e2e/dashboard.spec.ts`; tangkapan layar `docs/frontend/img/f15-*`.
+- Laporan: [tasks/F-15-dashboard.md](tasks/F-15-dashboard.md)

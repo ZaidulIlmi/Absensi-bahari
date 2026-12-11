@@ -189,7 +189,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - BE: API-39..43. FE: layar **S08**.
   - Spesifikasi: SB9-F-05, SB9-D-08, SDBM-UI-05
 
-- [ ] **F-15 Dashboard Admin/Kepala Sekolah** (BE + FE)
+- [x] **F-15 Dashboard Admin/Kepala Sekolah** (BE + FE)
   - Tes dulu: ringkasan harian sesuai data uji.
   - BE: API-44. FE: layar **S05** (kartu ringkasan, grafik Recharts dengan warna token tema).
   - Spesifikasi: SB9-F-05, SB9-NF-04
