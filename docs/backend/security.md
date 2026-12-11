@@ -178,9 +178,53 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Excel: teks dari pengguna selalu bertipe teks (tanpa rumus). PDF: nama di-escape.
 - Isi hanya nama, NIP/NIS, kelas, jumlah hari, persen, dan rata-rata jam. Tidak ada kode kartu, koordinat GPS, atau data wajah.
 
-## 17. Jalur data (SB9-NF-08)
+## 17. Jalur data dan pengamanan HTTP (F-17) — SB9-NF-08, SB9-NF-05..07, C300 3.6
 
-Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
+**HTTPS wajib (SB9-NF-08).** Token Bearer, foto wajah, dan koordinat GPS tidak boleh lewat HTTP biasa.
+- Nginx (`backend/deploy/nginx/sb9.conf.example`):
+  - port 80 hanya mengalihkan ke HTTPS (301);
+  - port 443 hanya TLS 1.3 (`ssl_protocols TLSv1.3;`);
+  - meneruskan `X-Forwarded-Proto $scheme` dan `X-Forwarded-For` ke uvicorn.
+- Backend juga menjaga sendiri (`app/core/http_security.py`: `HttpsOnly`):
+  - di produksi, permintaan yang bukan HTTPS ditolak 403 `https_required`, kecuali `GET /api/health` untuk pemantau di server sendiri;
+  - scheme dibaca uvicorn dari `X-Forwarded-Proto` **hanya** dari proxy tepercaya (`--proxy-headers --forwarded-allow-ips 127.0.0.1`). Header itu dari klien biasa diabaikan.
+- `TrustedHostMiddleware`: hanya nama domain di `ALLOWED_HOSTS` yang dilayani (400 untuk host lain, mencegah serangan header Host).
+- **Server produksi menolak jalan** bila konfigurasinya tidak aman:
+  - `REQUIRE_HTTPS=false`;
+  - `ALLOWED_HOSTS` kosong atau `*`;
+  - `CORS_ORIGINS` tanpa `https://`;
+  - serta aturan lama: `JWT_SECRET` lemah, `FACE_EMBEDDING_KEY` kosong.
+
+**Header keamanan** di setiap jawaban API, termasuk 401/403/404/413/422/500 (daftar lengkap di [api.md](api.md#header-keamanan-mulai-f-17--sb9-nf-08-c300-36)):
+- CSP ketat `default-src 'none'`, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `Permissions-Policy` mematikan kamera/lokasi;
+- `Cache-Control: no-store` bawaan;
+- HSTS 1 tahun bila HTTPS.
+
+Frontend punya CSP sendiri (lihat `docs/frontend/design-system.md` bagian keamanan). Nilainya dari satu sumber `frontend/src/security/headers.ts` dan sama dengan contoh Nginx.
+
+**Validasi input.**
+- Semua teks, token, foto, dan daftar di badan permintaan dan query punya batas panjang (`app/api/schemas.py`).
+- Tes statis memeriksa skema OpenAPI: setiap string punya `maxLength` dan setiap array punya `maxItems`. Endpoint baru tanpa batas langsung gagal tes.
+- Error isian seragam `{"detail": {"code": "invalid_field", "message", "field"}}` berbahasa Indonesia (tidak lagi daftar mentah FastAPI yang memuat isian pengguna).
+- Galat tak terduga dijawab 500 `server_error` tanpa jejak program; rinciannya hanya di log server (`sb9.security`).
+
+**Dokumentasi API** (`/api/docs`, `/api/openapi.json`) mati di produksi. Daftar endpoint tidak dibuka untuk umum.
+
+**Cek ulang hak akses semua endpoint** (`tests/test_security.py`). Tes membaca semua rute nyata dari aplikasi, bukan daftar yang ditulis tangan:
+- tanpa token, token palsu (tanda tangan lain), dan token kedaluwarsa → 401 di setiap rute kecuali API-00/01;
+- setiap peran (Admin TU, Kepala Sekolah, Guru) → 403 `forbidden` tepat di rute yang tidak diizinkan Tabel 3.7 C300, dan tidak pernah 403 di rute yang diizinkan.
+- Hasil: semua rute sesuai matriks; tidak ada temuan.
+
+**Uji isian acak** (fuzz) ke semua endpoint dengan token peran yang berhak:
+- variasi: contoh benar, teks sepanjang batas, karakter aneh (SQL, HTML, emoji, byte nol), tipe salah, JSON rusak, ID jalur bukan angka;
+- syarat lulus: tidak pernah 5xx (kecuali 503 layanan wajah belum siap), dan semua error berbentuk seragam.
+- Hasil: tidak ditemukan galat server.
+
+**SB9-NF-05/06/07 tetap seperti sebelumnya:**
+- embedding AES-256-GCM, tanpa foto mentah (F-09/F-11);
+- argon2id (F-02);
+- log audit hanya tambah dengan waktu, IP, akun, dan perangkat (F-03/F-04/F-12).
+- F-17 tidak mengubahnya. Header di atas melindungi jalurnya.
 
 ## 18. Rahasia
 
@@ -188,4 +232,4 @@ Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`,
 
 ## Belum dikerjakan
 
-- Header keamanan, CSP, HTTPS wajib, cek ulang semua endpoint (F-17).
+- Sertifikat TLS sungguhan, firewall, dan hak database per tabel di server sekolah (F-20).

@@ -1,6 +1,6 @@
 # API Backend
 
-Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI) tersedia di `/api/docs` saat server berjalan.
+Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI) tersedia di `/api/docs` **hanya saat pengembangan** (`APP_ENV` bukan `production`). Di produksi `/api/docs` dan `/api/openapi.json` menjawab 404 (F-17, D-51).
 
 ## Aturan umum (mulai F-03)
 
@@ -12,7 +12,15 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
   { "detail": { "code": "invalid_credentials", "message": "Gagal: Username/NIP atau kata sandi salah" } }
   ```
 
-  `message` berbahasa Indonesia dan boleh ditampilkan apa adanya (SDBM-UI-03). Mulai F-05, error yang menyangkut satu kolom formulir membawa `"field": "<nama kolom>"` agar frontend menandai kolom itu (C200 UC-06). Satu pengecualian: isian yang salah bentuk (field hilang, tipe salah) dijawab `422` bawaan FastAPI dengan `detail` berupa daftar; frontend menampilkannya sebagai "Gagal: Data yang diisi belum lengkap atau belum benar".
+  `message` berbahasa Indonesia dan boleh ditampilkan apa adanya (SDBM-UI-03). Mulai F-05, error yang menyangkut satu kolom formulir membawa `"field": "<nama kolom>"` agar frontend menandai kolom itu (C200 UC-06).
+
+  **Mulai F-17 tidak ada pengecualian.** Isian yang salah bentuk (kolom hilang, tipe salah, teks terlalu panjang), JSON rusak, alamat tidak dikenal, metode salah, dan galat server juga memakai bentuk ini (`app/core/http_security.py`). Contoh:
+
+  ```json
+  { "detail": { "code": "invalid_field", "message": "Gagal: Kolom ini wajib diisi", "field": "username" } }
+  ```
+
+  `field` ditulis dengan titik untuk isian bersarang, misalnya `events.0.nonce`. Bila ada beberapa kesalahan, hanya yang pertama dilaporkan.
 
 | Status | `code` | Arti |
 |---|---|---|
@@ -25,10 +33,43 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
 | 413 | `file_too_large` | Berkas unggahan terlalu besar (mulai F-06) |
 | 413 | `request_too_large` | Badan permintaan > `MAX_REQUEST_BYTES` (bawaan 8 MB), ditolak sebelum dibaca (mulai F-09) |
 | 503 | `face_service_unavailable` | Model wajah, kunci `FACE_EMBEDDING_KEY`, atau pengaturan sekolah belum siap (mulai F-09) |
-| 422 | (daftar FastAPI) | Isian tidak valid |
+| 403 | `https_required` | Produksi: permintaan lewat HTTP biasa ("Gagal: Sambungan harus memakai HTTPS"); kecuali API-00 (mulai F-17) |
+| 400 | — | Produksi: nama host bukan `ALLOWED_HOSTS` ("Invalid host header", ditolak sebelum aplikasi; mulai F-17) |
+| 404 | `not_found` | Alamat tidak ada ("Gagal: Alamat tidak ditemukan") |
+| 405 | `method_not_allowed` | Metode salah ("Gagal: Metode permintaan tidak diizinkan") |
+| 422 | `invalid_field` | Isian tidak valid; membawa `field`. Pesan menurut jenis kesalahan: "Kolom ini wajib diisi", "Isian harus berupa angka", "Isian terlalu panjang (maks. N karakter)", "Pilihan tidak dikenal", dll. (mulai F-17) |
+| 422 | `invalid_json` | Badan permintaan bukan JSON yang benar ("Gagal: Format data tidak valid") |
+| 500 | `server_error` | Galat tak terduga; tanpa rincian program ("Gagal: Terjadi kesalahan di server. Coba lagi atau hubungi Admin TU"); rincian hanya di log server |
 | 429 | `too_many_attempts` | Terlalu banyak percobaan; header `Retry-After` (detik) |
 
 Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
+
+### Header keamanan (mulai F-17) — SB9-NF-08, C300 3.6
+
+Dipasang di **setiap** jawaban API, termasuk error:
+
+| Header | Nilai | Guna |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | Browser tidak menebak jenis isi |
+| `X-Frame-Options` | `DENY` | API tidak bisa dibingkai halaman lain |
+| `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` | Jawaban API tidak pernah dijalankan sebagai halaman (kecuali `/api/docs` saat pengembangan) |
+| `Referrer-Policy` | `no-referrer` | Alamat tidak bocor ke situs lain |
+| `Cross-Origin-Resource-Policy` | `same-site` | Situs lain tidak bisa menyematkan jawaban API |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` | Izin perangkat mati untuk jawaban API |
+| `Cache-Control` | `no-store` (bila endpoint tidak memasang sendiri) | Data pribadi tidak disimpan di cache |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (hanya lewat HTTPS; `HSTS_MAX_AGE`) | Browser selalu memakai HTTPS |
+
+### Batas panjang isian (mulai F-17)
+
+Setiap teks dan daftar di badan permintaan dan query punya batas, supaya permintaan raksasa ditolak dengan 422, bukan galat database. Batas di bawah ini adalah batas luar. Batas kolom yang lebih ketat (mis. NIS, nama kelas) tetap dicek per endpoint.
+
+| Isian | Batas |
+|---|---|
+| Teks biasa (nama, NIP, catatan, jam, zona waktu, `device_info`) | 1.000 karakter |
+| Token (`nonce`, `client_event_id`, `qr_token`) | 200 karakter |
+| Foto base64 (`photo`, `photos[]`) | 8 MB per foto, maks. 10 foto |
+| `embedding` | maks. 2.048 angka |
+| Query `type`, `format`, `period`, `month`, `limit`, `date` | 40 karakter |
 
 ## Daftar endpoint
 

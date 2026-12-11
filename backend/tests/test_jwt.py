@@ -74,7 +74,13 @@ def test_produksi_menolak_rahasia_jwt_lemah():
         Settings(_env_file=None, app_env="production", jwt_secret="pendek")
     face_key = "A" * 43 + "="  # base64 dari 32 byte (wajib di produksi sejak F-09)
     ok = Settings(
-        _env_file=None, app_env="production", jwt_secret=SECRET, face_embedding_key=face_key
+        _env_file=None,
+        app_env="production",
+        jwt_secret=SECRET,
+        face_embedding_key=face_key,
+        # F-17: produksi juga wajib domain sekolah dan CORS https.
+        allowed_hosts=["kehadiran.sdbahari9.sch.id"],
+        cors_origins=["https://kehadiran.sdbahari9.sch.id"],
     )
     assert ok.jwt_secret == SECRET
 

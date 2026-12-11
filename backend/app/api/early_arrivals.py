@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.api.common import MSG_REQUIRED, invalid, saving
 from app.api.deps import get_db, require_api
 from app.api.reports import MONTH_RE, MSG_MONTH, _file, _format, _safe
+from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.core.errors import api_error
 from app.db.models import Classroom, User
@@ -205,11 +206,11 @@ def _out(db: Session, user: User, report: svc.EarlyReport, limit: int) -> EarlyR
 
 @router.get("/early-arrivals", response_model=EarlyReportOut, openapi_extra={"x-api-id": "API-45"})
 def early_arrivals(
-    type: str | None = Query(None),  # noqa: A002 - nama parameter mengikuti BUILD_PLAN F-16
-    period: str | None = Query(None),
-    month: str | None = Query(None),
+    type: str | None = Query(None, max_length=QUERY_CAP),  # noqa: A002 - nama parameter mengikuti BUILD_PLAN F-16
+    period: str | None = Query(None, max_length=QUERY_CAP),
+    month: str | None = Query(None, max_length=QUERY_CAP),
     classroom_id: int | None = Query(None),
-    limit: str | None = Query(None),
+    limit: str | None = Query(None, max_length=QUERY_CAP),
     user: User = Depends(require_api("API-45")),
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),
@@ -223,10 +224,10 @@ def early_arrivals(
 @router.get("/early-arrivals/export", openapi_extra={"x-api-id": "API-46"})
 def early_arrivals_export(
     request: Request,
-    type: str | None = Query(None),  # noqa: A002 - nama parameter mengikuti BUILD_PLAN F-16
-    format: str | None = Query(None),  # noqa: A002 - nama parameter mengikuti C300
-    period: str | None = Query(None),
-    month: str | None = Query(None),
+    type: str | None = Query(None, max_length=QUERY_CAP),  # noqa: A002 - nama parameter mengikuti BUILD_PLAN F-16
+    format: str | None = Query(None, max_length=QUERY_CAP),  # noqa: A002 - nama parameter mengikuti C300
+    period: str | None = Query(None, max_length=QUERY_CAP),
+    month: str | None = Query(None, max_length=QUERY_CAP),
     classroom_id: int | None = Query(None),
     user: User = Depends(require_api("API-46")),
     db: Session = Depends(get_db),

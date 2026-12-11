@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, clean_text, duplicate, invalid, saving
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import Text, UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.models import Classroom, Student, StudentSession, TeacherProfile, User
@@ -38,8 +38,8 @@ class ClassCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = None
-    grade: str | None = None
+    name: Text | None = None
+    grade: Text | None = None
     homeroom_teacher_id: int | None = None
 
 
@@ -48,8 +48,8 @@ class ClassUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = None
-    grade: str | None = None
+    name: Text | None = None
+    grade: Text | None = None
     homeroom_teacher_id: int | None = None
 
 
@@ -306,7 +306,7 @@ def _file_name(classroom: Classroom, selected: int | None) -> str:
 def print_qr_cards(
     classroom_id: int,
     request: Request,
-    student_id: list[int] = Query(default=[]),
+    student_id: list[int] = Query(default=[], max_length=1000),
     admin: User = Depends(require_api("API-14")),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),

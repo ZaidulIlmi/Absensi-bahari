@@ -7,12 +7,12 @@ memori dan tidak ditulis ke file sementara oleh parser unggahan (D-43).
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import PHOTOS_MAX, Photo, UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
 from app.db.models import TeacherProfile, User
@@ -27,7 +27,7 @@ class EnrollBody(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    photos: list[str]
+    photos: list[Photo] = Field(max_length=PHOTOS_MAX)
 
 
 class EnrollOut(BaseModel):

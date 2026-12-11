@@ -10,12 +10,13 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.common import invalid
 from app.api.deps import get_db, require_api
+from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.db.models import User
 from app.services import dashboard as svc
@@ -123,7 +124,7 @@ def _day(value: str | None, today: date) -> date:
 @router.get("/summary", response_model=DashboardSummary, openapi_extra={"x-api-id": "API-44"})
 def dashboard_summary(
     response: Response,
-    date: str | None = None,
+    date: str | None = Query(None, max_length=QUERY_CAP),
     user: User = Depends(require_api("API-44")),
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, invalid
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import Text, Token, UtcDateTime
 from app.core.clock import get_now
 from app.db.models import StudentSession, User
 from app.services import sessions as svc
@@ -107,10 +107,10 @@ class BundleOut(BaseModel):
 class ScanEvent(BaseModel):
     """Satu pindaian dari HP (online atau antrean offline). Dicek per kejadian, bukan 422."""
 
-    client_event_id: str | None = None
-    qr_token: str | None = None
+    client_event_id: Token | None = None
+    qr_token: Token | None = None
     scanned_at: datetime | None = None
-    device_info: str | None = None
+    device_info: Text | None = None
 
 
 class SyncBody(BaseModel):
@@ -148,8 +148,8 @@ class SyncOut(BaseModel):
 class StatusBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: str | None = None
-    note: str | None = None
+    status: Text | None = None
+    note: Text | None = None
 
 
 def _session_out(db: Session, session: StudentSession, **extra: Any) -> dict[str, Any]:

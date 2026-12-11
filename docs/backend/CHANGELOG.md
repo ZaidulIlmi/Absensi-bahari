@@ -141,3 +141,16 @@
 - 100.000 data: API-45 ≤ 0,46 detik; unduh xlsx 0,83 / pdf 0,99 detik.
 - `app/services/early_arrivals.py`, `app/api/early_arrivals.py`, `app/services/report_files.py` (`early_xlsx`, `early_pdf`).
 - Laporan: [tasks/F-16-peringkat-paling-awal.md](tasks/F-16-peringkat-paling-awal.md)
+
+## 2026-12-11 — F-17 Pengamanan
+- HTTPS wajib (SB9-NF-08):
+  - `HttpsOnly` menolak HTTP biasa di produksi (403 `https_required`), kecuali `/api/health`;
+  - `TrustedHostMiddleware` dengan `ALLOWED_HOSTS`;
+  - server produksi menolak mulai bila `REQUIRE_HTTPS=false`, host `*`, atau CORS `http://`.
+- Header keamanan di setiap jawaban, termasuk error: CSP API `default-src 'none'`, nosniff, `X-Frame-Options: DENY`, `no-referrer`, CORP, Permissions-Policy, `Cache-Control: no-store` bawaan, HSTS saat HTTPS (`HSTS_MAX_AGE`).
+- Error seragam berbahasa Indonesia: 422 `invalid_field` (+`field`) / `invalid_json`, 404 `not_found`, 405 `method_not_allowed`, 500 `server_error` tanpa jejak program. 422 tidak lagi berupa daftar FastAPI.
+- Batas panjang semua isian teks, token, foto, daftar, dan query (`app/api/schemas.py`: `Text`, `Token`, `Photo`).
+- `/api/docs` dan `/api/openapi.json` mati di produksi; `create_app(settings)` menerima pengaturan untuk tes.
+- Contoh Nginx `backend/deploy/nginx/sb9.conf.example`: 301 ke HTTPS, TLS 1.3, header + CSP frontend, `X-Forwarded-Proto`.
+- Tes: cek ulang hak akses di semua rute asli dan uji isian acak di semua endpoint (`tests/test_security.py`).
+- Laporan: [tasks/F-17-pengamanan.md](tasks/F-17-pengamanan.md)

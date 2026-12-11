@@ -7,11 +7,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import __version__
 from app.api import API_ROUTERS
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
+from app.core.http_security import HttpsOnly, SecurityHeaders, install_error_handlers
 from app.core.rate_limit import LoginAttemptLimiter
 
 logger = logging.getLogger(__name__)
@@ -54,16 +56,23 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app() -> FastAPI:
-    """Bangun aplikasi; semua router ada di bawah prefix /api (C300 3.1)."""
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Bangun aplikasi; semua router ada di bawah prefix /api (C300 3.1).
+
+    F-17 (D-51): dokumentasi API hanya di pengembangan; urutan lapisan dari luar: header keamanan
+    → host tepercaya → HTTPS wajib → batas ukuran → CORS → API.
+    """
+    settings = settings or get_settings()
+    docs = not settings.is_production
     app = FastAPI(
         title="SI Kehadiran SD Bahari Muhammadiyah 9",
         version=__version__,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        docs_url="/api/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json" if docs else None,
         lifespan=lifespan,
     )
+    install_error_handlers(app)
     app.add_middleware(BodySizeLimit, max_bytes=settings.max_request_bytes)
     app.add_middleware(
         CORSMiddleware,
@@ -74,6 +83,12 @@ def create_app() -> FastAPI:
         # F-13 (API-14): nama berkas PDF dan jumlah kartu dibaca S07.
         expose_headers=["Content-Disposition", "X-Card-Count"],
     )
+    # Ditambahkan terakhir = paling luar, sehingga jawabannya juga diberi header keamanan.
+    if settings.https_required:
+        app.add_middleware(HttpsOnly)
+    if "*" not in settings.allowed_hosts:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(SecurityHeaders, hsts_max_age=settings.hsts_max_age)
     # F-03: pembatas percobaan login, satu per aplikasi (memori proses, D-29).
     app.state.login_limiter = LoginAttemptLimiter(
         settings.login_max_attempts, settings.login_lockout_minutes * 60

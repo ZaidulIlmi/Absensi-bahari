@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = Field(default=15, ge=1, le=24 * 60)
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
+    # F-17 (SB9-NF-08, D-51): nama domain yang dilayani (header Host). "*" hanya untuk
+    # pengembangan; produksi wajib diisi, mis. ALLOWED_HOSTS=kehadiran.sdbahari9.sch.id
+    allowed_hosts: Annotated[list[str], NoDecode] = ["*"]
+    # HTTPS wajib: kosong = otomatis aktif di produksi. Permintaan HTTP biasa ditolak 403, kecuali
+    # /api/health. Di belakang Nginx scheme dibaca dari X-Forwarded-Proto (uvicorn --proxy-headers).
+    require_https: bool | None = None
+    hsts_max_age: int = Field(default=31_536_000, ge=0)  # 1 tahun
+
     # F-02: database khusus tes (nama wajib berakhiran _test, isinya dihapus saat tes).
     test_database_url: str | None = None
 
@@ -52,7 +60,7 @@ class Settings(BaseSettings):
     seed_admin_full_name: str = "Admin TU"
     seed_admin_password: str | None = None
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "allowed_hosts", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         # Di .env ditulis dipisah koma: CORS_ORIGINS=http://a,https://b
@@ -74,6 +82,15 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def https_required(self) -> bool:
+        """F-17 (SB9-NF-08): tolak HTTP biasa. Bawaan: aktif hanya di produksi."""
+        return self.is_production if self.require_https is None else self.require_https
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @property
     def face_key_bytes(self) -> bytes | None:
         """Kunci AES-256 embedding wajah (SB9-NF-05), atau None bila belum diatur."""
         return base64.b64decode(self.face_embedding_key) if self.face_embedding_key else None
@@ -90,6 +107,14 @@ class Settings(BaseSettings):
         # F-09 (SB9-NF-05): produksi wajib punya kunci embedding wajah.
         if self.app_env == "production" and not self.face_embedding_key:
             raise ValueError("FACE_EMBEDDING_KEY wajib diisi di produksi")
+        # F-17 (SB9-NF-08, D-51): produksi hanya lewat HTTPS dan domain sekolah sendiri.
+        if self.is_production:
+            if self.require_https is False:
+                raise ValueError("REQUIRE_HTTPS tidak boleh dimatikan di produksi")
+            if not self.allowed_hosts or "*" in self.allowed_hosts:
+                raise ValueError("ALLOWED_HOSTS wajib diisi nama domain sekolah di produksi")
+            if any(not origin.startswith("https://") for origin in self.cors_origins):
+                raise ValueError("CORS_ORIGINS di produksi wajib memakai https://")
         return self
 
 

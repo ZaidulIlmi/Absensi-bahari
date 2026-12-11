@@ -387,3 +387,21 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - indeks baru di migrasi `0002`;
   - 100.000 data: ≤ 0,46 detik (target 2 detik).
 - **Unduhan memuat semua yang diperingkat** (bukan hanya `limit`). Tercatat di log audit seperti laporan F-14. Melihat peringkat tidak dicatat.
+
+## D-51 — Pengamanan: HTTPS ganda, produksi gagal-cepat, batas isian luar, error seragam (F-17)
+- **HTTPS dijaga di dua lapis.** Nginx mengalihkan HTTP ke HTTPS dan hanya membuka TLS 1.3 (SB9-NF-08). Backend juga menolak HTTP biasa di produksi (403 `https_required`), supaya salah pasang Nginx tidak diam-diam membuka jalur tanpa enkripsi.
+  - `/api/health` dikecualikan: pemantau di server sendiri boleh memanggil `http://127.0.0.1:8000/api/health`. Isinya hanya status dan versi.
+  - Scheme hanya dipercaya dari `X-Forwarded-Proto` yang dibaca uvicorn dari proxy di `--forwarded-allow-ips`. Header itu dari klien lain diabaikan (ada tesnya).
+- **Produksi gagal-cepat:** server tidak mau mulai bila `REQUIRE_HTTPS=false`, `ALLOWED_HOSTS` kosong/`*`, atau `CORS_ORIGINS` tanpa `https://`. Lebih baik gagal saat dipasang daripada berjalan tidak aman. Pengembangan tetap bebas (`*`, `http://localhost`).
+- **Dokumentasi OpenAPI mati di produksi.** Daftar endpoint tidak dibutuhkan pengguna sekolah dan memudahkan pemindaian. `docs/backend/api.md` tetap jadi acuan. Saat pengembangan `/api/docs` tidak diberi CSP API karena Swagger memuat skrip dari CDN.
+- **Batas isian di atas batas kolom.** Batas luar (teks 1.000, token 200, foto 8 MB × 10, embedding 2.048, query 40) dipasang di semua model permintaan, meski kolom C300 lebih pendek.
+  - Batas kolom yang tepat tetap dicek per endpoint dengan pesan khusus yang sudah ada (mis. "NIS maksimal 30 karakter").
+  - Batas luar hanya menjamin teks raksasa ditolak 422 sebelum sampai ke database.
+  - Tes membaca skema OpenAPI, sehingga endpoint baru tanpa batas langsung ketahuan.
+- **422 seragam.** Ini mengganti pengecualian F-03 ("422 bawaan FastAPI berupa daftar"). Alasannya:
+  - daftar bawaan memuat ulang isian pengguna (bisa berisi data pribadi atau teks raksasa) dan berbahasa Inggris;
+  - kini bentuknya `{"detail": {"code": "invalid_field", "message", "field"}}` dan yang dilaporkan hanya kesalahan pertama.
+  - Frontend lama tetap jalan: `message` kini langsung ditampilkan.
+- **500 tanpa jejak program**, rincian hanya di log server. Header keamanan tetap terpasang pada jawaban 500.
+- **Contoh Nginx disimpan di `backend/deploy/nginx/`** (bukan folder baru di akar) agar tetap mengikuti pembagian repo di AGENTS.md bagian 1. Tes backend memeriksa isinya. Nilai CSP frontend di dalamnya disamakan dengan `frontend/src/security/headers.ts` oleh tes frontend.
+- Header API: CSP `default-src 'none'` karena API tidak pernah menyajikan halaman; `Cache-Control: no-store` bawaan karena hampir semua jawaban berisi data pribadi. Endpoint yang memasang `Cache-Control` sendiri tidak ditimpa.

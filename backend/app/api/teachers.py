@@ -31,7 +31,7 @@ from app.api.common import (
     saving,
 )
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import Text, UtcDateTime
 from app.core.errors import api_error
 from app.core.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password
 from app.db.models import (
@@ -66,10 +66,10 @@ class TeacherCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    full_name: str
-    nip: str
-    username: str
-    password: str
+    full_name: Text
+    nip: Text
+    username: Text
+    password: Text
 
 
 class TeacherUpdate(BaseModel):
@@ -77,10 +77,10 @@ class TeacherUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    full_name: str | None = None
-    nip: str | None = None
+    full_name: Text | None = None
+    nip: Text | None = None
     is_active: bool | None = None
-    password: str | None = None
+    password: Text | None = None
 
 
 class ClassRef(BaseModel):

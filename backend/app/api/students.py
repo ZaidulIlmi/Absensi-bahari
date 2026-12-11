@@ -31,7 +31,7 @@ from app.api.common import (
     saving,
 )
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import Text, UtcDateTime
 from app.core.errors import api_error
 from app.db.models import Classroom, Student, StudentAttendance, User
 from app.services.audit import record_audit, request_info
@@ -66,8 +66,8 @@ class StudentCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    nis: str | None = None
-    full_name: str | None = None
+    nis: Text | None = None
+    full_name: Text | None = None
     classroom_id: int | None = None
 
 
@@ -76,8 +76,8 @@ class StudentUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    nis: str | None = None
-    full_name: str | None = None
+    nis: Text | None = None
+    full_name: Text | None = None
     classroom_id: int | None = None
     is_active: bool | None = None
     reset_qr_token: bool = False

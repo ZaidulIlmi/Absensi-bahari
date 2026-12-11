@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, invalid
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import EMBEDDING_MAX, Photo, Text, Token, UtcDateTime
 from app.core.clock import get_now
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
@@ -47,12 +47,12 @@ class CheckInBody(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    nonce: str | None = None
+    nonce: Token | None = None
     latitude: float | None = None
     longitude: float | None = None
     accuracy_m: float | None = None
-    photo: str | None = None
-    client_event_id: str | None = None
+    photo: Photo | None = None
+    client_event_id: Token | None = None
     captured_at: datetime | None = None
 
 
@@ -441,15 +441,15 @@ class OfflinePackOut(BaseModel):
 class OfflineEvent(BaseModel):
     """Satu absen yang direkam HP tanpa internet. Diperiksa per kejadian (bukan 422 seluruhnya)."""
 
-    client_event_id: str | None = None
-    nonce: str | None = None
+    client_event_id: Token | None = None
+    nonce: Token | None = None
     captured_at: datetime | None = None
     latitude: float | None = None
     longitude: float | None = None
     accuracy_m: float | None = None
-    embedding: list[float] | None = None
+    embedding: list[float] | None = Field(None, max_length=EMBEDDING_MAX)
     liveness: float | None = None
-    device_info: str | None = None
+    device_info: Text | None = None
 
 
 class SyncBody(BaseModel):

@@ -70,9 +70,37 @@ Catatan dependensi dan log audit (F-04, F-06):
 
   Daftar perintah lengkap dan uji coba disiapkan di F-20.
 
+Catatan F-17 (HTTPS wajib dan header keamanan, SB9-NF-08):
+- Isi `.env` produksi:
+
+  ```ini
+  APP_ENV=production
+  ALLOWED_HOSTS=kehadiran.sdbahari9.sch.id          # domain sekolah, dipisah koma bila lebih dari satu
+  CORS_ORIGINS=https://kehadiran.sdbahari9.sch.id   # wajib https:// di produksi
+  # REQUIRE_HTTPS tidak perlu diisi (bawaan: aktif di produksi; false ditolak)
+  # HSTS_MAX_AGE=31536000
+  ```
+
+  Server **menolak mulai** bila `ALLOWED_HOSTS` kosong/`*`, `CORS_ORIGINS` memakai `http://`, atau `REQUIRE_HTTPS=false` di produksi.
+- Nginx: salin [`backend/deploy/nginx/sb9.conf.example`](../../backend/deploy/nginx/sb9.conf.example) ke `/etc/nginx/sites-available/sb9.conf`, ganti nama domain dan lokasi sertifikat, lalu `nginx -t && systemctl reload nginx`. Isinya:
+  - port 80 → 301 ke HTTPS (kecuali `/.well-known/acme-challenge/` untuk certbot);
+  - hanya TLS 1.3;
+  - `client_max_body_size 8m`;
+  - `/api/` diteruskan ke uvicorn dengan `X-Forwarded-Proto` dan `X-Forwarded-For`;
+  - `/models/` dari `/opt/sb9/models/`;
+  - frontend dari `/opt/sb9/frontend/dist` dengan CSP dan header keamanan. `index.html` dan `sw.js` tanpa cache.
+- uvicorn **wajib** `--proxy-headers --forwarded-allow-ips 127.0.0.1`. Tanpa itu semua permintaan dianggap HTTP dan ditolak 403 `https_required`.
+- Cek setelah pasang:
+  - `curl -I http://<domain>/` → 301 ke `https://`;
+  - `curl -I https://<domain>/api/health` → ada `strict-transport-security`;
+  - `curl -I https://<domain>/` → ada `content-security-policy`;
+  - `openssl s_client -connect <domain>:443 -tls1_2` → gagal (hanya TLS 1.3).
+- `/api/docs` mati di produksi (404). Untuk melihat daftar endpoint, jalankan salinan pengembangan atau baca `docs/backend/api.md`.
+- Sertifikat sungguhan (certbot), firewall, dan uji di server sekolah: F-20.
+
 Catatan F-03 (login):
 - **Satu worker** (`--workers 1`): pembatas percobaan login disimpan di memori proses (D-29). Dengan beberapa worker, batas 5 kali berlaku per worker.
-- **Di belakang Nginx** wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna, bukan 127.0.0.1. Konfigurasi Nginx + HTTPS lengkap di F-20.
+- **Di belakang Nginx** wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna, bukan 127.0.0.1. Contoh Nginx + HTTPS di F-17 (di atas); pemasangan di server sekolah di F-20.
 - Server me-restart = hitungan gagal login kembali nol (tidak memengaruhi sesi yang sudah login).
 
 ## Cek setelah pindah server (SB9-NF-16)

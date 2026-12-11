@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, clean_text, invalid, saving
 from app.api.deps import get_db, require_api
-from app.api.schemas import UtcDateTime
+from app.api.schemas import Text, UtcDateTime
 from app.core.errors import api_error
 from app.core.settings_limits import LIMITS, TIMEZONES, Range
 from app.db.models import SchoolSetting, User
@@ -49,19 +49,19 @@ class SettingsUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    school_name: str | None = None
+    school_name: Text | None = None
     latitude: float | None = None
     longitude: float | None = None
     radius_m: float | None = None
     max_accuracy_m: float | None = None
-    teacher_checkin_start: str | None = None
-    teacher_checkin_end: str | None = None
-    teacher_late_after: str | None = None
-    student_late_after: str | None = None
+    teacher_checkin_start: Text | None = None
+    teacher_checkin_end: Text | None = None
+    teacher_late_after: Text | None = None
+    student_late_after: Text | None = None
     face_threshold: float | None = None
     liveness_threshold: float | None = None
     max_sync_age_hours: float | None = None
-    timezone: str | None = None
+    timezone: Text | None = None
 
 
 class LimitOut(BaseModel):

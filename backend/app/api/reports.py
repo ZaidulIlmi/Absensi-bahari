@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.api.common import MSG_REQUIRED, invalid, saving
 from app.api.deps import get_db, require_api
+from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.core.errors import api_error
 from app.db.models import Classroom, Student, TeacherProfile, User
@@ -352,7 +353,7 @@ def teacher_report(
 @router.get("/teachers/export", openapi_extra={"x-api-id": "API-41"})
 def teacher_export(
     request: Request,
-    format: str | None = Query(None),  # noqa: A002 - nama parameter mengikuti C300
+    format: str | None = Query(None, max_length=QUERY_CAP),  # noqa: A002 - nama parameter mengikuti C300
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     teacher_id: int | None = Query(None),
@@ -391,7 +392,7 @@ def teacher_export(
 
 @router.get("/students", response_model=StudentReportOut, openapi_extra={"x-api-id": "API-42"})
 def student_report(
-    month: str | None = Query(None),
+    month: str | None = Query(None, max_length=QUERY_CAP),
     classroom_id: int | None = Query(None),
     user: User = Depends(require_api("API-42")),
     db: Session = Depends(get_db),
@@ -406,8 +407,8 @@ def student_report(
 @router.get("/students/export", openapi_extra={"x-api-id": "API-43"})
 def student_export(
     request: Request,
-    format: str | None = Query(None),  # noqa: A002 - nama parameter mengikuti C300
-    month: str | None = Query(None),
+    format: str | None = Query(None, max_length=QUERY_CAP),  # noqa: A002 - nama parameter mengikuti C300
+    month: str | None = Query(None, max_length=QUERY_CAP),
     classroom_id: int | None = Query(None),
     user: User = Depends(require_api("API-43")),
     db: Session = Depends(get_db),
