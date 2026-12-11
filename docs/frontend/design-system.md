@@ -91,7 +91,7 @@ Cara kerja:
 | `StatusMessage` | `src/components/StatusMessage.tsx` | Pesan berhasil/peringatan/gagal | SDBM-UI-03 |
 | `Button` | `src/components/Button.tsx` | Tombol `primary` (isi biru), `secondary` (garis biru), `danger` (garis + teks merah, untuk hapus; F-05) | SDBM-UI-01 |
 | `DataTable` | `src/components/DataTable.tsx` | Tabel berhalaman, maks. 25 baris | SDBM-UI-05 |
-| `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo sekolah, dengan pengganti "SD BM9" bila file belum ada | AGENTS.md 5 |
+| `Logo`, `LogoView` | `src/components/Logo.tsx` | Logo resmi sekolah (oval, D-13), dengan pengganti "SD BM9" bila file hilang | AGENTS.md 5 |
 | `Icon` | `src/components/icons.tsx` | Ikon garis `currentColor`, selalu `aria-hidden`; F-07 menambah `location`, F-09 `camera` | SDBM-UI-03 |
 | `QrScanner` | `src/components/QrScanner.tsx` | Kamera belakang, kotak 62vh + bingkai persegi; dekode QR ±8×/detik (BarcodeDetector atau jsQR); kode sama diabaikan 2,5 detik | SDBM-UI-04, SB9-NF-03 |
 | `FaceCapture` | `src/components/FaceCapture.tsx` | Kotak kamera 62vh + bingkai oval; `count` foto JPEG (3 rekam wajah F-09, 1 absen F-10), `autoStart` untuk absen ≤ 3 langkah | SDBM-UI-04, SDBM-UI-03, SDBM-UI-02 |
@@ -247,7 +247,9 @@ Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezo
 
 ### Logo
 
-Simpan file di `src/assets/logo-sd-bahari.png`. `Logo` memuatnya otomatis lewat `import.meta.glob`; selama file belum ada tampil lingkaran putih bertuliskan "SD BM9" dengan label "Logo SD Bahari Muhammadiyah 9".
+Logo resmi ada di `src/assets/logo-sd-bahari.png` (oval tegak 256×384 px, luar oval transparan, D-13). `Logo` memuatnya otomatis lewat `import.meta.glob` dengan label "Logo SD Bahari Muhammadiyah 9" dan `object-contain` di kotak persegi (header 48 px, S01 80 px, contoh kartu 44 px). Bila berkas hilang tampil lingkaran putih bertuliskan "SD BM9".
+
+Ikon dari logo yang sama (`public/`): `favicon.png` 48 px (tab peramban), `icon-192.png` dan `icon-512.png` (manifest PWA `src/pwa/manifest.ts`, transparan), `apple-touch-icon.png` 180 px berlatar putih (layar utama iPhone). Ukurannya dijaga `src/brand.test.ts`. Mengganti logo = buat ulang keempat ikon dengan ukuran yang sama.
 
 ## 6. Tata letak (responsif)
 

@@ -104,6 +104,13 @@ Saat F-00, file `C200_Kelompok1` dan `Template_C300_Sederhana kelompok 1` tidak 
 ## D-13 — Logo pengganti selama file logo belum ada (F-01)
 File logo sekolah belum diberikan. `Logo` memuat `src/assets/logo-sd-bahari.png` lewat `import.meta.glob` (tidak gagal bila file tidak ada) dan menampilkan lingkaran bertuliskan "SD BM9" sebagai pengganti. Logo asli tidak digambar ulang atau ditiru. Begitu file ditaruh, logo asli tampil tanpa ubah kode.
 
+**Terjawab 2026-12-11.** Pengguna memberikan logo resmi (oval: tulisan "SD BAHARI Muhammadiyah 9", "Wisata Pendidikan Character Building", lumba-lumba, alamat Jl. Sukolilo Baru 104 Bulak Surabaya). Gambar dipakai apa adanya:
+- hanya bagian di luar oval yang dibuat transparan dan ukurannya diperkecil ke 256×384 px (`frontend/src/assets/logo-sd-bahari.png`, 166 KB). Tidak digambar ulang, warna tidak diubah;
+- ikon tab peramban `public/favicon.png` (48 px), ikon PWA `icon-192.png`/`icon-512.png` (persegi transparan) dan ikon layar utama iPhone `apple-touch-icon.png` (180 px, latar putih, karena iOS mengisi transparan dengan hitam) dibuat dari berkas yang sama. Manifest PWA dipindah ke `src/pwa/manifest.ts` dan warnanya diambil dari token;
+- kartu QR (F-13) memakai `icon-512.png` lewat `SCHOOL_LOGO_PATH`, yang diisi otomatis oleh `install.sh` (`/opt/sb9/current/frontend/dist/icon-512.png`, tidak menimpa logo lain dari admin);
+- logo berbentuk oval tegak di dalam kotak persegi (`object-contain`), sehingga di header 48 px tampil ±32×48 px. Tulisan kecil di logo tidak terbaca di ukuran itu; nama sekolah tetap ditulis sebagai teks di sebelahnya;
+- pengganti "SD BM9" tetap ada untuk berjaga bila berkas hilang.
+
 ## D-14 — Menu per peran disusun dari BUILD_PLAN (F-01)
 Tabel 3.7 C300 (hak akses) tidak ada di repo (D-11). Menu disusun dari tabel peran BUILD_PLAN bagian A: Admin TU (Dashboard, Data Master, Kartu QR, Laporan, Log Audit, Pengaturan), Kepala Sekolah (Dashboard, Laporan, Log Audit), Guru (Beranda, Absen Masuk, Pindai Kartu, Rekam Wajah). Menu hanya menyembunyikan halaman; hak akses tetap dicek server. **Cocokkan dengan Tabel 3.7 di F-03.**
 

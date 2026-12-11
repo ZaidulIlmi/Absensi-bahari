@@ -195,3 +195,11 @@
 - Tidak ada perubahan kode frontend. `frontend/dist` (`npm ci && npm run build`) kini ikut paket rilis `backend/deploy/release.sh` dan disajikan Nginx dari `/opt/sb9/frontend/dist` (`docs/backend/deployment.md`).
 - Vitest 571 lulus setelah `npm ci` ulang.
 - Laporan: [../backend/tasks/F-20-deploy-cadangan-pindah-server.md](../backend/tasks/F-20-deploy-cadangan-pindah-server.md)
+
+## 2026-12-11 — Logo resmi sekolah, favicon, dan ikon aplikasi (F-01, D-13)
+- Logo resmi SD Bahari Muhammadiyah 9 di `src/assets/logo-sd-bahari.png` (gambar dari pengguna; hanya luar oval dibuat transparan dan diperkecil ke 256×384 px). Tampil otomatis di S01, header semua layar, dan contoh kartu QR menggantikan lingkaran "SD BM9".
+- Ikon tab peramban `public/favicon.png`, ikon PWA `icon-192.png`/`icon-512.png`, ikon layar utama iPhone `apple-touch-icon.png` (latar putih); `<link rel="icon">` dan `<link rel="apple-touch-icon">` di `index.html`.
+- Manifest PWA dipindah ke `src/pwa/manifest.ts` (warna dari token, ikon 192/512).
+- Tes: `src/brand.test.ts` (berkas logo dan ikon, ukuran, transparansi, manifest), `Logo.test.tsx` kini memastikan logo asli (bukan pengganti) yang tampil.
+- S01: bingkai lingkaran biru (untuk pengganti lama) dihapus; logo oval tampil 112 px tanpa bingkai.
+- Tangkapan layar di `docs/frontend/img/` dibuat ulang (e2e 5 peramban: 648 lulus; 1 gagal karena beban di Firefox, lulus 21/21 saat diulang sendiri).

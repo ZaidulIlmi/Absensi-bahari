@@ -18,8 +18,10 @@ describe('Logo', () => {
     expect(fallback).toHaveTextContent('SDBM9');
   });
 
-  it('Logo selalu punya nama yang bisa dibaca', () => {
+  it('Logo memakai berkas logo resmi sekolah (bukan pengganti) dan punya nama yang bisa dibaca', () => {
     render(<Logo />);
-    expect(screen.getByRole('img', { name: 'Logo SD Bahari Muhammadiyah 9' })).toBeInTheDocument();
+    const logo = screen.getByRole('img', { name: 'Logo SD Bahari Muhammadiyah 9' });
+    expect(logo.tagName).toBe('IMG');
+    expect(logo.getAttribute('src')).toMatch(/logo-sd-bahari/);
   });
 });

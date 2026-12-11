@@ -1,7 +1,7 @@
 # F-01 — Tema dan kerangka tampilan (Frontend)
 
 - Tanggal: 2026-12-09
-- Status: Selesai. Satu hal menunggu pihak sekolah: file logo asli (sementara tampil pengganti "SD BM9").
+- Status: Selesai. Logo resmi dipasang 2026-12-11 (D-13), bersama favicon dan ikon PWA.
 - Kode spesifikasi: SB9-NF-14, SB9-NF-15, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05
 - Referensi C300: 3.4 (tampilan), layar S01–S08 (menu dan rute sementara)
 
@@ -77,7 +77,7 @@ npm run screenshots      # perbarui gambar di docs/frontend/img/
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 
-- **File logo asli belum ada** → minta dari sekolah, simpan di `frontend/src/assets/logo-sd-bahari.png`, jalankan `npm run screenshots` lagi.
+- ~~File logo asli belum ada~~ → selesai 2026-12-11: logo resmi di `frontend/src/assets/logo-sd-bahari.png`, ikon di `public/`, tes `src/brand.test.ts` (8 kasus, gagal dulu karena berkas dan `src/pwa/manifest.ts` belum ada), tangkapan layar diperbarui.
 - Header mode gelap memakai biru muda `#5AA9F0` (sesuai token); bila mitra merasa terlalu terang, ubah token di AGENTS.md lalu tes kontras akan memeriksa ulang.
 - React Router v8 dan React 19 belum diuji di Safari 14 sungguhan; diuji di F-19.
 - ESLint belum dipasang (pemeriksaan memakai `tsc` strict + tes).

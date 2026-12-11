@@ -56,9 +56,8 @@ export function LoginPage() {
       <main id="isi" className="flex flex-1 items-start justify-center px-4 pb-10 sm:items-center">
         <div className="w-full max-w-md rounded-2xl border-2 border-primary-soft bg-surface p-6 shadow-sm sm:p-8">
           <div className="mb-6 flex flex-col items-center gap-3 text-center">
-            <div className="rounded-full bg-primary p-2">
-              <Logo className="h-20 w-20" />
-            </div>
+            {/* D-13: logo resmi berbentuk oval tegak, tampil tanpa bingkai lingkaran. */}
+            <Logo className="h-28 w-28" />
             <div>
               <p className="text-lg font-bold text-primary">SD Bahari Muhammadiyah 9</p>
               <p className="text-text-muted">Sistem Informasi Kehadiran Terintegrasi</p>

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { contentSecurityPolicy, securityHeaders } from './src/security/headers.ts';
+import { pwaManifest } from './src/pwa/manifest.ts';
 
 // SB9-NF-15: harus jalan di Chrome, Firefox, Safari; Android 9+ dan iOS 14+.
 // Target build diturunkan ke Safari 14 (bawaan Vite hanya Safari 16+). Lihat docs/decisions.md D-12.
@@ -97,15 +98,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
-        manifest: {
-          name: 'Sistem Kehadiran SD Bahari Muhammadiyah 9',
-          short_name: 'Kehadiran SB9',
-          lang: 'id',
-          start_url: '/',
-          display: 'standalone',
-          theme_color: '#1B5FAA',
-          background_color: '#FFFFFF',
-        },
+        manifest: pwaManifest,
         workbox: {
           globPatterns: ['**/*.{js,mjs,css,html,png,svg,ico,wasm}'],
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,

@@ -42,4 +42,4 @@ Sejak F-19 `npm run e2e` menjalankan 5 proyek Playwright (SB9-NF-15): `chromium`
 
 Warna hanya lewat token (`bg-primary`, `text-danger`, …); palet bawaan Tailwind tidak tersedia. Panduan lengkap: [`docs/frontend/design-system.md`](../docs/frontend/design-system.md).
 
-Logo sekolah: simpan di `src/assets/logo-sd-bahari.png`.
+Logo sekolah: `src/assets/logo-sd-bahari.png` (logo resmi, D-13). Favicon dan ikon PWA di `public/` dibuat dari logo itu; lihat `src/assets/README.md` bila logo diganti.
