@@ -64,3 +64,36 @@ Lingkungan: onnxruntime-web 1.20.1 (wasm, 1 thread) di Node (Vitest) dan Chromiu
 | Pembaca JPEG berbeda (jpeg-js vs Pillow) | piksel beda sampai 17 tingkat; liveness obama_2005 0,7743 vs 0,8999 (masih di atas 0,50). Tidak terjadi di aplikasi karena foto kamera tidak dibaca ulang dengan dua pembaca berbeda |
 
 Keterbatasan: kecepatan di HP Android/iOS sungguhan belum diukur (F-18/F-19).
+
+## F-18 — 2026-12-11: thread ONNX Runtime saat banyak absen bersamaan (SB9-NF-02, SB9-NF-04)
+
+### Lingkungan
+Laptop pengembang yang sama (22 inti logis), ONNX Runtime 1.20.1 CPU, Python 3.11. Foto `obama_2012.jpg` (960×1200). `sb9_ml.analyze` = baca + deteksi + liveness + embedding.
+
+### Cara uji
+- Satu foto: median 10 kali setelah pemanasan.
+- Bersamaan: 32 foto lewat 8 thread (seperti 8 permintaan API-29 sekaligus di satu proses uvicorn).
+
+### Hasil
+
+| Pengaturan sesi ONNX | 1 foto (median) | 8 bersamaan: rata-rata / maks | 32 foto selesai |
+|---|---|---|---|
+| Bawaan ONNX Runtime (thread = jumlah inti, spinning aktif) | 230 ms | 550 / 882 ms | 2,55 s |
+| 1 thread, tanpa spinning | 115 ms | 157 / 193 ms | 0,66 s |
+| **2 thread, tanpa spinning (dipakai)** | **90 ms** | **155 / 190 ms** | **0,64 s** |
+| 4 thread, tanpa spinning | 87 ms | 150 / 193 ms | 0,62 s |
+| 4 thread, spinning aktif | 82 ms | 153 / 207 ms | 0,66 s |
+
+Kesimpulan:
+- Bawaan ONNX Runtime membagi **setiap** inferensi ke semua inti. Beban kecil per thread kalah oleh ongkos koordinasi, dan beberapa inferensi bersamaan saling berebut inti.
+- 2 thread per inferensi:
+  - **2,5× lebih cepat** untuk satu foto;
+  - **4× lebih banyak foto per detik** saat bersamaan;
+  - memakai lebih sedikit inti, sehingga cocok untuk VPS 2–4 inti.
+- Spinning hampir tidak berpengaruh pada waktu, tetapi memakan CPU yang dibutuhkan permintaan lain. Jadi spinning dimatikan.
+- Dalam uji beban 50 pengguna (backend F-18), API-29 absen masuk (termasuk verifikasi wajah) rata-rata 0,17 s dan p95 ≤ 0,4 s (3 putaran). Sebelum perubahan ini: rata-rata 0,61 s. Rincian: `docs/backend/tasks/F-18-uji-kinerja-dan-kapasitas.md`.
+- Tes: `ml/tests/test_threads.py`. Di mesin ≥ 8 inti, 8 foto bersamaan rata-rata ≤ 2× satu foto (bawaan: 2,4×); setiap foto ≤ 3 detik.
+
+### Keterbatasan
+- Diukur di laptop pengembang, bukan VPS sekolah. Di VPS 2 inti, 2 thread per inferensi berarti dua absen bersamaan sudah memakai semua inti. Ukur ulang di F-20, lalu atur `SB9_ML_THREADS` bila perlu (1 untuk VPS 1–2 inti).
+

@@ -77,6 +77,14 @@ Cosine tertinggi `embedding` terhadap daftar sampel tersimpan (dipakai cek wajah
 ### `warm_up() -> None` dan `engine() -> FaceEngine`
 Memuat tiga model sekali (hash SHA-256 dicek) dan memakainya ulang. `engine()` selalu mengembalikan objek yang sama. **Error:** `sb9_ml.assets.ModelFileError` bila file model tidak ada atau hash-nya berbeda.
 
+### `session_options() -> onnxruntime.SessionOptions` (F-18)
+Opsi sesi ONNX yang dipakai ketiga model:
+- `SB9_ML_THREADS` thread per inferensi (bawaan **2**, 1–64);
+- `inter_op_num_threads = 1`;
+- tanpa *spinning* (thread yang menunggu tidak memakan CPU).
+
+Dibaca saat model dimuat (`warm_up`/`engine`), jadi perubahan env berlaku setelah server dimulai ulang. **Error:** `ValueError` bila `SB9_ML_THREADS` bukan angka 1–64. Alasan dan ukuran: `evaluation.md` bagian F-18.
+
 ### `encrypt_embedding(vector, key, *, associated_data=None) -> str`
 - **Input:** embedding 128 angka, kunci **32 byte** (AES-256), `associated_data` opsional (mis. `b"teacher:7"`).
 - **Output:** teks `"v1:" + base64(nonce 12 byte ‖ ciphertext 512 byte ‖ tag 16 byte)`; nonce acak baru setiap kali. Cocok untuk kolom `teacher_face_samples.embedding` (TEXT).

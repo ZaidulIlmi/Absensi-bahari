@@ -7,6 +7,7 @@ Pra-pemrosesan ditulis dengan numpy + Pillow (tanpa OpenCV) agar bisa ditiru per
 from __future__ import annotations
 
 import functools
+import os
 from dataclasses import dataclass
 
 import numpy as np
@@ -19,6 +20,12 @@ from sb9_ml.image import load_image
 from sb9_ml.paths import models_dir
 
 # --- konstanta pra-pemrosesan (harus sama dengan versi browser) --------------------------------
+# F-18 (SB9-NF-02, SB9-NF-04): thread per inferensi. Bawaan ONNX Runtime = satu per inti CPU, yang
+# membuat beberapa absen bersamaan saling berebut (22 inti: 1 foto 230 ms, 8 bersamaan 550 ms).
+# 2 thread tanpa spinning: 90 ms dan 155 ms. Atur dengan SB9_ML_THREADS (1–64). Lihat D-52.
+DEFAULT_THREADS = 2
+MAX_THREADS = 64
+
 DETECT_SIZE = 640  # YuNet 2023mar: masukan tetap 1×3×640×640, BGR 0–255
 DETECT_STRIDES = (8, 16, 32)
 SCORE_THRESHOLD = 0.9  # ambang skor wajah YuNet (bawaan demo OpenCV Zoo)
@@ -59,12 +66,28 @@ class Analysis:
     embedding: np.ndarray
 
 
+def session_options() -> ort.SessionOptions:
+    """Opsi sesi ONNX: `SB9_ML_THREADS` thread per inferensi (bawaan 2), tanpa spinning."""
+    raw = os.environ.get("SB9_ML_THREADS", str(DEFAULT_THREADS))
+    try:
+        threads = int(raw)
+    except ValueError:
+        threads = 0
+    if not 1 <= threads <= MAX_THREADS:
+        raise ValueError(f"SB9_ML_THREADS harus angka 1–{MAX_THREADS}, bukan {raw!r}")
+    options = ort.SessionOptions()
+    options.log_severity_level = 3
+    options.intra_op_num_threads = threads
+    options.inter_op_num_threads = 1
+    # thread yang menunggu tidak memutar CPU: CPU dipakai permintaan lain di server yang sama
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return options
+
+
 def _session(key: str) -> ort.InferenceSession:
     asset = MODELS[key]
     path = verify_file(models_dir() / asset.filename, asset.sha256)
-    options = ort.SessionOptions()
-    options.log_severity_level = 3
-    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(str(path), session_options(), providers=["CPUExecutionProvider"])
 
 
 def _iou(box: np.ndarray, others: np.ndarray) -> np.ndarray:

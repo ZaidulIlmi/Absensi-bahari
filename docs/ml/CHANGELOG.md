@@ -34,3 +34,13 @@
 - `python -m sb9_ml.parity --write-rgb`: piksel RGB hasil `load_image` (Pillow + EXIF) untuk foto uji, agar pipeline browser diuji pada piksel yang sama.
 - Pipeline wajah browser (`frontend/src/ml/image.ts`, `engine.ts`) meniru `engine.py`: hasil sama dengan Python (selisih kotak/titik < 1 px, liveness < 0,01, cosine embedding ≥ 0,999).
 - Laporan: [tasks/F-11-absen-guru-tanpa-internet.md](tasks/F-11-absen-guru-tanpa-internet.md)
+
+## 2026-12-11 — F-18 Uji kinerja dan kapasitas
+- `sb9_ml.engine.session_options()`: 2 thread per inferensi (`SB9_ML_THREADS`, 1–64), `inter_op` 1, tanpa spinning. Sebelumnya bawaan ONNX Runtime (thread = jumlah inti).
+- Hasil di laptop pengembang (22 inti):
+  - 1 foto: 230 → 90 ms;
+  - 8 foto bersamaan: rata-rata 550 → 155 ms.
+  - Di uji beban 50 pengguna, absen masuk rata-rata 158 → 174 ms (rasio gabungan 3 putaran 1,10; sebelum perbaikan 1,79).
+- Tes `tests/test_threads.py` (7 kasus).
+- Laporan: [tasks/F-18-uji-kinerja-dan-kapasitas.md](tasks/F-18-uji-kinerja-dan-kapasitas.md)
+
