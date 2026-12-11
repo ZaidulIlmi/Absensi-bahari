@@ -1,7 +1,7 @@
 # F-15 — Dashboard Admin/Kepala Sekolah (Frontend)
 
 - Tanggal: 2026-12-11
-- Status: Selesai (kartu "5 Guru/Siswa Paling Awal" di F-16)
+- Status: Selesai (kartu "5 Guru/Siswa Paling Awal" ditambahkan di F-16, lihat [F-16](F-16-peringkat-paling-awal.md))
 - Kode spesifikasi: SB9-F-05, SB9-NF-14, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05
 - Referensi C300: layar S05 (mockup Gambar 3.5); API-44; Tabel 3.7 (Admin TU, Kepala Sekolah); C200 Fitur 5
 

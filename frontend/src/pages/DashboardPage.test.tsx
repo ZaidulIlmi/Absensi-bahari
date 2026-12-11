@@ -6,15 +6,20 @@ import { AuthProvider } from '../auth/AuthProvider';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { adminUser, kepsekUser, mockFetch, storeSession } from '../test/fetchMock';
 import { dashboardSummary } from '../test/dashboardFixtures';
+import { earlyReport } from '../test/earlyFixtures';
 import { DashboardPage } from './DashboardPage';
 
 const SUMMARY = '/api/dashboard/summary';
+const EARLY_TEACHERS = '/api/reports/early-arrivals?type=teacher&limit=5';
+const EARLY_STUDENTS = '/api/reports/early-arrivals?type=student&limit=5';
 
 function setup(user: object = kepsekUser, routes: Parameters<typeof mockFetch>[0] = {}) {
   storeSession(user);
   const fetchMock = mockFetch({
     'GET /api/auth/me': { body: user },
     [`GET ${SUMMARY}`]: { body: dashboardSummary() },
+    [`GET ${EARLY_TEACHERS}`]: { body: earlyReport({ limit: 5 }) },
+    [`GET ${EARLY_STUDENTS}`]: { body: earlyReport({ type: 'student', limit: 5 }) },
     ...routes,
   });
   render(
@@ -147,5 +152,50 @@ describe('S05 Dashboard', () => {
   it('gagal dimuat → pesan merah', async () => {
     setup(kepsekUser, { [`GET ${SUMMARY}`]: 'network-error' });
     expect(await screen.findByRole('alert')).toHaveTextContent('Gagal: Tidak dapat terhubung ke server');
+  });
+});
+
+// F-16: kartu "5 Guru Paling Awal" dan "5 Siswa Paling Awal" (API-45 limit 5; SB9-F-10 sementara, D-50).
+describe('S05 Dashboard — paling awal', () => {
+  it('lima guru dan lima siswa paling awal bulan ini, badge pink, tautan ke S08', async () => {
+    const { calls } = setup();
+    const guru = await screen.findByRole('region', { name: '5 Guru Paling Awal' });
+    const rows = await within(guru).findAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Budi Santoso'),
+      expect.stringContaining('Dedi Kurniawan'),
+      expect.stringContaining('Gita Pratiwi'),
+      expect.stringContaining('Andi Wijaya'),
+      expect.stringContaining('Citra Lestari'),
+    ]);
+    expect(within(rows[0]).getByLabelText('Peringkat 1')).toHaveClass('bg-accent-soft', 'text-accent');
+    expect(rows[0]).toHaveTextContent('3/3 hari datang awal (100,0%) · rata-rata 06.35');
+    const siswa = await screen.findByRole('region', { name: '5 Siswa Paling Awal' });
+    const first = (await within(siswa).findAllByRole('listitem'))[0];
+    expect(first).toHaveTextContent('Cici Amelia');
+    expect(first).toHaveTextContent('Kelas 4A');
+    expect(within(siswa).getByText(/jam guru memindai kartu di kelas/)).toBeInTheDocument();
+    expect(within(guru).getByRole('link', { name: 'Lihat semua peringkat' })).toHaveAttribute('href', '/laporan?tab=paling-awal');
+    expect(urls(calls)).toEqual(expect.arrayContaining([EARLY_TEACHERS, EARLY_STUDENTS]));
+  });
+
+  it('tanggal di bulan lain → peringkat bulan tanggal itu', async () => {
+    const { calls } = setup(kepsekUser, {
+      [`GET ${SUMMARY}?date=2026-11-20`]: { body: { ...dashboardSummary(), date: '2026-11-20' } },
+      'GET /api/reports/early-arrivals?type=teacher&month=2026-11&limit=5': { body: earlyReport({ empty: true }) },
+      'GET /api/reports/early-arrivals?type=student&month=2026-11&limit=5': { body: earlyReport({ type: 'student', empty: true }) },
+    });
+    await screen.findByRole('region', { name: '5 Guru Paling Awal' });
+    fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: '2026-11-20' } });
+    await waitFor(() => expect(urls(calls)).toContain('/api/reports/early-arrivals?type=teacher&month=2026-11&limit=5'));
+    const guru = screen.getByRole('region', { name: '5 Guru Paling Awal' });
+    expect(await within(guru).findByText('Belum ada yang datang awal pada periode ini.')).toBeInTheDocument();
+  });
+
+  it('peringkat gagal dimuat → pesan merah di kartunya saja', async () => {
+    setup(kepsekUser, { [`GET ${EARLY_STUDENTS}`]: 'network-error' });
+    const siswa = await screen.findByRole('region', { name: '5 Siswa Paling Awal' });
+    expect(await within(siswa).findByRole('alert')).toHaveTextContent('Gagal: Tidak dapat terhubung ke server');
+    expect(within(card('Guru hadir')).getByText('2/3')).toBeInTheDocument();
   });
 });

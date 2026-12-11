@@ -230,6 +230,16 @@ Pesan dari server sudah diawali "Gagal: …" / "Berhasil: …" (`docs/backend/ap
 - **Grafik (Recharts):** warna diambil dari token mode aktif lewat `trendColors(theme)` (`src/lib/dashboard.ts`): Guru = `primary` garis utuh, Siswa = `accent` garis putus-putus (beda bentuk, bukan hanya warna), kisi `primary-soft`, teks sumbu `text-muted` 16 px, tooltip latar `surface`. Tanpa animasi. Grafik `aria-hidden`; angkanya tersedia sebagai tabel di "Lihat angka per hari".
 - **Ikon baru:** `users`, `student`, `calendar`, `chevron-right` (`src/components/icons.tsx`).
 
+### Peringkat (F-16) — SDBM-UI-03, SB9-NF-14
+
+- **Badge peringkat** (`RankBadge` di `src/components/EarlyRank.tsx`): lingkaran ≥ 40 px, latar `accent-soft`, angka tebal `accent`. Peringkat 1–3 diberi garis tepi `accent`. Pink di sini adalah **penanda**, bukan pesan gagal. Nomor selalu ditulis sebagai teks, dan `aria-label` "Peringkat n".
+- **Daftar peringkat** (`EarlyRankList`): baris berlatar `background` dengan garis `primary-soft`; nama tebal, keterangan `text-muted`.
+- **Grafik batang (Recharts)** (`src/components/EarlyChart.tsx`):
+  - warna dari token mode aktif lewat `earlyColors(theme)` (`src/lib/earlyArrivals.ts`): batang `primary`, peringkat 1–3 `accent`;
+  - angka hari ditulis di ujung batang (`text`), jadi arti tidak hanya dari warna;
+  - kisi `primary-soft`, sumbu `text-muted` 16 px, nama dipotong 18 karakter;
+  - tanpa animasi, `aria-hidden`; angkanya ada di tabel.
+
 ### Waktu (F-04)
 
 Server mengirim waktu UTC (`…Z`); tampilkan dengan `formatDateTime(iso, timezone)` (`src/lib/format.ts`) → "09/12/2026 07.45.00 WIB". Zona waktu diambil dari respons API (`school_settings.timezone`); singkatan WIB/WITA/WIT dari `timeZoneLabel`.

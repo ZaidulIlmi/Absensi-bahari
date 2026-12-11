@@ -194,7 +194,7 @@ Label: **ML** = folder `ml/`, **BE** = folder `backend/`, **FE** = folder `front
   - BE: API-44. FE: layar **S05** (kartu ringkasan, grafik Recharts dengan warna token tema).
   - Spesifikasi: SB9-F-05, SB9-NF-04
 
-- [ ] **F-16 Peringkat datang paling awal (guru dan siswa)** (BE + FE)
+- [x] **F-16 Peringkat datang paling awal (guru dan siswa)** (BE + FE)
   - Aturan hitung:
     - **Datang awal** = hadir sebelum batas terlambat (`teacher_late_after` untuk guru, `student_late_after` untuk siswa).
     - Waktu datang guru: `captured_at` jika ada (absen offline), selain itu `check_in_at`. Waktu datang siswa: `scanned_at`, hanya `method = qr`.

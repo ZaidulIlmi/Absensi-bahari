@@ -145,3 +145,17 @@
 - Ikon baru `users`, `student`, `calendar`, `chevron-right`.
 - E2E `e2e/dashboard.spec.ts`; tangkapan layar `docs/frontend/img/f15-*`.
 - Laporan: [tasks/F-15-dashboard.md](tasks/F-15-dashboard.md)
+
+## 2026-12-11 — F-16 Peringkat datang paling awal
+- **S05 Dashboard:** panel "5 Guru Paling Awal" dan "5 Siswa Paling Awal" (API-45 `limit=5`, bulan tanggal yang dilihat), tautan "Lihat semua peringkat" ke S08.
+- **S08 Laporan:** tab ketiga **"Paling Awal"** (`EarlyArrivalsPanel.tsx`, bisa dibuka lewat `?tab=paling-awal`):
+  - filter jenis/periode/bulan/kelas;
+  - grafik batang 10 teratas (`EarlyChart.tsx`, Recharts, warna token, dimuat terpisah);
+  - tabel dengan badge peringkat pink;
+  - unduh Excel/PDF (API-46);
+  - keterangan jam pindai siswa.
+- **S02 Beranda Guru:** "Datang paling awal bulan ini": posisi guru itu sendiri, dan 5 siswa paling awal per kelas wali.
+- Komponen `RankBadge`, `EarlyRankList`; `src/lib/earlyArrivals.ts`.
+- Navigasi tab S08 kini berputar di antara tiga tab. Panel Siswa dan Paling Awal dipasang saat pertama kali dibuka.
+- E2E `e2e/early-arrivals.spec.ts` dengan berkas contoh sintetis `e2e/fixtures/paling-awal-guru-contoh.xlsx`, `paling-awal-siswa-contoh.pdf`. API-45 juga ditiru di `e2e/dashboardHelpers.ts`. Tangkapan layar `docs/frontend/img/f16-*`.
+- Laporan: [tasks/F-16-peringkat-paling-awal.md](tasks/F-16-peringkat-paling-awal.md)

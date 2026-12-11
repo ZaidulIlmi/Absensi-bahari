@@ -588,3 +588,69 @@ Tanggal tanpa kegiatan:
 |---|---|---|
 | Komputer | ![](img/f15-s05-tanpa-data-terang-komputer.png) | ![](img/f15-s05-tanpa-data-gelap-komputer.png) |
 | HP | ![](img/f15-s05-tanpa-data-terang-hp.png) | ![](img/f15-s05-tanpa-data-gelap-hp.png) |
+
+## Peringkat datang paling awal: S05, S08 tab "Paling Awal", S02 — F-16
+
+- **Tujuan:** menampilkan guru dan siswa yang paling sering datang awal per minggu/bulan/semester. Kode spesifikasi sementara SB9-F-10 (D-03), aturan hitung D-50.
+  - Datang awal = absen paling lambat batas terlambat.
+  - Bila jumlah hari datang awal sama, rata-rata jam datang paling pagi di atas.
+  - Bila masih sama persis, nomor peringkatnya sama.
+- **Peran (Tabel 3.7, D-50):**
+  - Admin TU dan Kepala Sekolah: S05 dan S08.
+  - Guru: S02, berisi posisinya sendiri dan siswa kelas walinya. Nama guru lain tidak pernah ditampilkan.
+- **Komponen bersama** (`src/components/EarlyRank.tsx`):
+  - `RankBadge`: nomor peringkat dalam lingkaran pink (`accent-soft`/`accent`), garis tepi `accent` untuk peringkat 1–3, `aria-label` "Peringkat 1";
+  - `EarlyRankList`: daftar bernomor berisi nama, (kelas), dan "3/3 hari datang awal (100,0%) · rata-rata 06.35".
+
+### S05 Dashboard — kartu "5 Guru Paling Awal" dan "5 Siswa Paling Awal"
+- Dua panel di bawah tren (`EarlyPanel` di `src/pages/DashboardPage.tsx`), berisi bulan tanggal yang dilihat ("Desember 2026") dan lima teratas.
+- Panel siswa memuat keterangan "Jam siswa = jam guru memindai kartu di kelas, bukan jam siswa tiba di sekolah."
+- Tautan **"Lihat semua peringkat"** → `/laporan?tab=paling-awal`.
+- Tanpa data: "Belum ada yang datang awal pada periode ini." Gagal dimuat: pesan merah di panel itu saja.
+- **Endpoint:** API-45 `?type=teacher|student&limit=5[&month=]`. `month` hanya dikirim bila tanggal yang dilihat ada di bulan lain.
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f16-s05-paling-awal-terang-komputer.png) | ![](img/f16-s05-paling-awal-gelap-komputer.png) |
+| HP | ![](img/f16-s05-paling-awal-terang-hp.png) | ![](img/f16-s05-paling-awal-gelap-hp.png) |
+
+### S08 Laporan — tab "Paling Awal"
+- Tab ketiga di `src/pages/ReportsPage.tsx`. Bisa dibuka langsung lewat `?tab=paling-awal`. Panah kiri/kanan berpindah tab (berputar).
+- Panel `src/components/EarlyArrivalsPanel.tsx`:
+  - **filter:** Jenis peringkat (Guru/Siswa), Periode (Mingguan/Bulanan/Semester), Bulan (maks. bulan berjalan), Kelas (khusus siswa: "Semua kelas" atau satu kelas). Data dimuat ulang setiap kali filter berubah;
+  - rentang tanggal "1 Desember 2026 – 4 Desember 2026" dan aturan "Datang awal = absen paling lambat pukul 07.00 WIB (batas terlambat)…". Untuk siswa ditambah keterangan jam pindai;
+  - **Unduh Excel / Unduh PDF** (API-46): semua yang diperingkat, ≤ 2 klik dari menu;
+  - **grafik batang** 10 teratas (`src/components/EarlyChart.tsx`, Recharts, dimuat terpisah): hari datang awal per orang, angka di ujung batang, peringkat 1–3 pink;
+  - **tabel**: Peringkat (badge), Nama, NIP/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang; 25 baris per halaman, maks. 100 baris. Bila lebih: "Unduh Excel untuk daftar lengkap".
+- Tanpa data: pesan kuning "Data presensi tidak ditemukan pada periode ini…", tombol unduh tidak aktif, tanpa grafik.
+- **Endpoint:** API-39 (kelas), API-45 `limit=100`, API-46.
+
+Peringkat guru:
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f16-s08-paling-awal-guru-terang-komputer.png) | ![](img/f16-s08-paling-awal-guru-gelap-komputer.png) |
+| HP | ![](img/f16-s08-paling-awal-guru-terang-hp.png) | ![](img/f16-s08-paling-awal-guru-gelap-hp.png) |
+
+Peringkat siswa (semua kelas):
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f16-s08-paling-awal-siswa-terang-komputer.png) | ![](img/f16-s08-paling-awal-siswa-gelap-komputer.png) |
+| HP | ![](img/f16-s08-paling-awal-siswa-terang-hp.png) | ![](img/f16-s08-paling-awal-siswa-gelap-hp.png) |
+
+### S02 Beranda Guru — "Datang paling awal bulan ini"
+- Bagian baru di `src/pages/TeacherHomePage.tsx`:
+  - **posisi sendiri:** "Peringkat 2 dari 5 guru" + ringkasan, atau "Belum masuk peringkat…", atau "Belum ada absen masuk pada periode ini";
+  - **per kelas wali:** "Kelas 4A: 5 siswa paling awal" + daftar, dan keterangan "Jam siswa = jam Anda memindai kartu di kelas…". Bukan wali kelas → hanya posisi sendiri.
+- **Endpoint:** API-45 `?type=teacher` (server hanya mengirim `me`) dan `?type=student&classroom_id=<kelas wali>&limit=5`.
+
+| | Terang | Gelap |
+|---|---|---|
+| Komputer | ![](img/f16-s02-paling-awal-terang-komputer.png) | ![](img/f16-s02-paling-awal-gelap-komputer.png) |
+| HP | ![](img/f16-s02-paling-awal-terang-hp.png) | ![](img/f16-s02-paling-awal-gelap-hp.png) |
+
+- **Tes:**
+  - `src/pages/ReportsEarly.test.tsx` (6), `DashboardPage.test.tsx` (+3), `TeacherHomePage.test.tsx` (+3), `src/lib/earlyArrivals.test.ts` (3);
+  - `e2e/early-arrivals.spec.ts` (7): S05 → S08, warna batang dan badge = token terang/gelap, siswa per kelas + unduh PDF, bulan tanpa data, HP 360 px, S02 guru wali;
+  - tangkapan layar `e2e/screenshots-early.spec.ts`.

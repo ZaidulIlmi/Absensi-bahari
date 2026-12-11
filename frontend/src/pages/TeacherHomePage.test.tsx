@@ -1,17 +1,27 @@
 // F-10: S02 Beranda Guru (SB9-F-01, SDBM-UI-02) — API-23 profil + status absen hari ini.
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../auth/AuthProvider';
 import { guruUser, mockFetch, storeSession } from '../test/fetchMock';
+import { earlyReport, ME_GITA, ME_NOT_RANKED } from '../test/earlyFixtures';
 import { ATTENDANCE, teacherMe } from '../test/teacherFixtures';
 import { TeacherHomePage } from './TeacherHomePage';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(me: object) {
+const EARLY_ME = '/api/reports/early-arrivals?type=teacher';
+const EARLY_CLASS = '/api/reports/early-arrivals?type=student&classroom_id=7&limit=5';
+
+function setup(me: object, routes: Parameters<typeof mockFetch>[0] = {}) {
   storeSession(guruUser);
-  mockFetch({ 'GET /api/auth/me': { body: guruUser }, 'GET /api/teacher/me': { body: me } });
+  const fetchMock = mockFetch({
+    'GET /api/auth/me': { body: guruUser },
+    'GET /api/teacher/me': { body: me },
+    [`GET ${EARLY_ME}`]: { body: earlyReport({ guru: true, me: ME_GITA }) },
+    [`GET ${EARLY_CLASS}`]: { body: earlyReport({ type: 'student', classroom: { id: 7, name: '4A' }, limit: 5 }) },
+    ...routes,
+  });
   render(
     <AuthProvider>
       <MemoryRouter>
@@ -19,7 +29,10 @@ function setup(me: object) {
       </MemoryRouter>
     </AuthProvider>,
   );
+  return fetchMock;
 }
+
+const urls = (calls: { url: string }[]) => calls.map((c) => c.url.replace(/^https?:\/\/[^/]+/, ''));
 
 describe('S02 Beranda Guru', () => {
   it('belum absen: tombol besar "Absen Masuk" ke S03 dan jam absen', async () => {
@@ -52,5 +65,45 @@ describe('S02 Beranda Guru', () => {
     expect(await screen.findByText(/Wajah belum direkam/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rekam Wajah sekarang' })).toHaveAttribute('href', '/guru/wajah');
     expect(screen.queryByRole('link', { name: 'Absen Masuk' })).not.toBeInTheDocument();
+  });
+});
+
+// F-16: peringkat datang paling awal di S02 (API-45; SB9-F-10 sementara, D-50). Guru hanya melihat
+// posisinya sendiri di antara guru, dan lima siswa paling awal kelas walinya.
+describe('S02 Beranda Guru — paling awal', () => {
+  it('posisi sendiri bulan ini dan lima siswa paling awal kelas wali', async () => {
+    const { calls } = setup(teacherMe());
+    const section = await screen.findByRole('region', { name: 'Datang paling awal bulan ini' });
+    expect(await within(section).findByText('Peringkat 2 dari 5 guru')).toBeInTheDocument();
+    expect(within(section).getByText('2/2 hari datang awal (100,0%) · rata-rata 06.40')).toBeInTheDocument();
+    const kelas = await within(section).findByRole('list', { name: 'Siswa paling awal kelas 4A' });
+    const rows = within(kelas).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Cici Amelia');
+    expect(within(rows[0]).getByLabelText('Peringkat 1')).toHaveClass('bg-accent-soft', 'text-accent');
+    expect(within(section).getByText(/jam Anda memindai kartu di kelas/)).toBeInTheDocument();
+    // Nama guru lain tidak pernah ditampilkan di layar guru.
+    expect(within(section).queryByText('Budi Santoso')).not.toBeInTheDocument();
+    expect(urls(calls)).toEqual(expect.arrayContaining([EARLY_ME, EARLY_CLASS]));
+  });
+
+  it('belum pernah datang awal dan bukan wali kelas: tanpa daftar siswa', async () => {
+    const { calls } = setup({ ...teacherMe(), homeroom_classes: [] }, {
+      [`GET ${EARLY_ME}`]: { body: earlyReport({ guru: true, me: ME_NOT_RANKED }) },
+    });
+    const section = await screen.findByRole('region', { name: 'Datang paling awal bulan ini' });
+    expect(
+      await within(section).findByText('Belum masuk peringkat: belum pernah datang paling lambat batas terlambat'),
+    ).toBeInTheDocument();
+    expect(within(section).queryByRole('list')).not.toBeInTheDocument();
+    expect(urls(calls).some((u) => u.includes('type=student'))).toBe(false);
+  });
+
+  it('kelas wali tanpa pindaian bulan ini → keterangan kosong', async () => {
+    setup(teacherMe(), {
+      [`GET ${EARLY_CLASS}`]: { body: earlyReport({ type: 'student', classroom: { id: 7, name: '4A' }, empty: true }) },
+    });
+    const section = await screen.findByRole('region', { name: 'Datang paling awal bulan ini' });
+    expect(await within(section).findByText('Kelas 4A: belum ada siswa yang datang awal pada periode ini.')).toBeInTheDocument();
   });
 });

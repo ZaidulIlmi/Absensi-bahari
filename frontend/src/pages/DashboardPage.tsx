@@ -1,15 +1,18 @@
 // S05 Dashboard Admin TU / Kepala Sekolah (C300 3.4, mockup Gambar 3.5; SB9-F-05, SB9-NF-14, SDBM-UI-05).
 // Ringkasan kehadiran satu tanggal dari API-44 (D-49): kartu guru/siswa/sesi, progres per kelas,
 // ringkasan siswa, guru yang belum absen, tren % harian bulan itu, dan aksi cepat per peran.
+// F-16: kartu "5 Guru Paling Awal" dan "5 Siswa Paling Awal" bulan itu (API-45; SB9-F-10 sementara).
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
+import { EarlyRankList } from '../components/EarlyRank';
 import { FormField } from '../components/FormField';
 import { Icon, type IconName } from '../components/icons';
 import { StatusMessage } from '../components/StatusMessage';
 import { countsText, summaryPath, type ClassSummary, type DashboardSummary, type TrendDay } from '../lib/dashboard';
+import { earlyPath, NO_EARLY, SCAN_NOTE, type EarlyReport, type EarlyType } from '../lib/earlyArrivals';
 import { formatLongDate, formatTime, hhmm } from '../lib/format';
 import { monthLabel, percentText, REPORT_STATUS_TEXT, shortDate, type ReportStatus } from '../lib/reports';
 import { useApiResource } from '../lib/useApiResource';
@@ -78,6 +81,32 @@ function StatCard({ id, label, value, sub, icon }: { id: string; label: string; 
   );
 }
 
+const EARLY_TITLES: Record<EarlyType, string> = { teacher: '5 Guru Paling Awal', student: '5 Siswa Paling Awal' };
+
+/** F-16: lima teratas bulan `month` (kosong = bulan berjalan); daftar lengkap di S08 tab Paling Awal. */
+function EarlyPanel({ type, month }: { type: EarlyType; month?: string }) {
+  const title = EARLY_TITLES[type];
+  const early = useApiResource<EarlyReport>(earlyPath({ type, month, limit: 5 }), 0, 'Gagal: Peringkat tidak bisa dimuat');
+  const data = early.data;
+  return (
+    <Panel id={`panel-awal-${type}`} title={title} aside={data ? monthLabel(data.date_to.slice(0, 7)) : undefined}>
+      {early.error && <StatusMessage variant="danger">{early.error}</StatusMessage>}
+      {early.loading && !data && <p className="text-text-muted">Memuat peringkat…</p>}
+      {data &&
+        (data.items.length === 0 ? (
+          <p className="text-text-muted">{NO_EARLY}</p>
+        ) : (
+          <EarlyRankList label={title} items={data.items} showClass={type === 'student'} />
+        ))}
+      {type === 'student' && <p className="text-text-muted">{SCAN_NOTE}</p>}
+      <Link to="/laporan?tab=paling-awal" className="inline-flex min-h-touch items-center gap-1 self-start font-semibold text-primary underline">
+        Lihat semua peringkat
+        <Icon name="chevron-right" className="h-5 w-5" />
+      </Link>
+    </Panel>
+  );
+}
+
 const SESSION_LABEL = { open: 'Masih dibuka', closed: 'Ditutup' } as const;
 
 function ClassRow({ item, isToday }: { item: ClassSummary; isToday: boolean }) {
@@ -128,6 +157,8 @@ export function DashboardPage() {
     setDay(value && value !== todayDate ? value : '');
   }
 
+  // Peringkat mengikuti bulan tanggal yang dilihat; bulan berjalan memakai bawaan server.
+  const earlyMonth = day && (!todayDate || day.slice(0, 7) !== todayDate.slice(0, 7)) ? day.slice(0, 7) : undefined;
   const links = QUICK_LINKS[user?.role === 'admin' ? 'admin' : 'kepsek'];
   const t = data?.teachers;
   const s = data?.students;
@@ -307,6 +338,11 @@ export function DashboardPage() {
                 ))}
               </ul>
             </nav>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <EarlyPanel type="teacher" month={earlyMonth} />
+            <EarlyPanel type="student" month={earlyMonth} />
           </div>
         </>
       )}
