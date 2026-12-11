@@ -412,3 +412,33 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - `Permissions-Policy` memberi kamera dan lokasi hanya untuk domain sendiri, karena S03 dan pindai kartu membutuhkannya.
   - Server pengembangan (`npm run dev`) tanpa CSP karena HMR memakai skrip sebaris. Penjaganya: semua tes e2e (build + preview) gagal bila ada pelanggaran CSP.
 
+
+## D-52 — Uji kinerja: skenario "pagi sibuk", cara menilai SB9-NF-04, thread ONNX, dan perbaikan deadlock nonce (F-18)
+- **Data:** satu tahun ajaran rekaan:
+  - 200 hari sekolah × (25 kelas × 25 siswa + 60 guru) = **137.000 data presensi** (SB9-NF-11 ≥ 100.000);
+  - jumlah kelas mendekati batas atas SD (4–5 rombel per tingkat); guru 60 (2× ukuran sekolah) supaya ada akun untuk 45 guru serentak.
+- **Database uji beban = `sb9_test`**, bukan database baru. User `sb9` hanya punya hak di `sb9` dan `sb9_test`, dan `sb9_test` memang dikosongkan setiap `pytest`. `perf.seed` menolak database yang tidak berakhiran `_test`/`_perf`.
+- **Skenario "pagi sibuk" (Locust, 50 pengguna dalam 10 detik, 4 menit):**
+  - **45 guru:** login → beranda → nonce → jeda kamera 2–4 s → absen masuk dengan foto sungguhan (verifikasi ONNX di server) → riwayat. Wali kelas lalu memindai 25 kartu satu per satu (jeda 1–3 s) dan menutup sesi; setelah itu "guru berikutnya datang" dengan akun baru.
+  - **5 pimpinan:** dashboard, rekap, peringkat, log audit, unduh Excel.
+  - Ini jauh lebih padat daripada pagi sesungguhnya (±30 guru dalam satu jam).
+- **Pembanding beban ringan:** skenario yang sama dengan 1 guru + 1 pimpinan selama 6 menit (19 absen masuk, 75 pindaian).
+- **Cara menilai SB9-NF-04.** C200 menulis "50 **permintaan presensi** bersamaan tanpa penurunan waktu respons melebihi 20%". Karena itu:
+  - **rasio ≤ 1,20** dinilai pada permintaan presensi: API-27 nonce, API-29 absen masuk, API-33 buka sesi, API-36 pindai kartu;
+  - kenaikan ≤ 20 ms juga dianggap lulus, karena di bawah resolusi ukur (jitter jaringan 4G/Wi-Fi sendiri puluhan ms; mis. 15 → 23 ms = 1,5× tetapi tak terasa);
+  - **semua permintaan** wajib gagal ≤ 1% dan p95 ≤ batas mutlak C200: login ≤ 2 s (SB9-F-08), absen masuk ≤ 2 s (SB9-NF-01, 95%), pindai ≤ 1 s (SB9-NF-03), lihat ≤ 2 s dan unduh ≤ 4 s (SB9-F-05);
+  - rasio permintaan lain tetap dicatat sebagai informasi.
+- **SB9-NF-11 "tanpa penurunan performa query":** dinilai pada kueri berlingkup bulan berjalan. Isi bulan itu sama pada data 20 hari dan 200 hari, jadi waktunya tidak boleh naik > 20% (atau > 20 ms) hanya karena tabel membesar. Kueri semester memang membaca lebih banyak data dan dinilai terhadap batas mutlak.
+- **Thread ONNX Runtime: 2 per inferensi, tanpa spinning** (`SB9_ML_THREADS`).
+  - Bawaan ONNX (thread = jumlah inti) membuat absen masuk melambat 79% dan permintaan ringan lain hingga 12× saat 50 pengguna.
+  - Dengan 2 thread: 1 foto 230 → 90 ms; 8 bersamaan 550 → 155 ms.
+- **Tetap 1 worker uvicorn** (D-29). Setelah dua perbaikan di butir ini dan berikutnya, 1 worker sudah memenuhi target, jadi pembatas login di memori tidak perlu dipindah.
+- **Perbaikan deadlock nonce (API-27).**
+  - Gejala: 4 galat 500 (MariaDB 1213) saat 45 guru meminta nonce bersamaan.
+  - Penyebab: `DELETE … WHERE teacher_id = ? AND date < ?` yang tidak menemukan baris tetap memasang *gap lock* (REPEATABLE READ), lalu INSERT nonce guru lain terkunci silang.
+  - Perbaikan: id nonce lama dicari dengan baca biasa, lalu dihapus per id (kunci baris saja). Tidak memakai READ COMMITTED untuk seluruh aplikasi, karena perubahan sekecil ini cukup dan tidak menggeser perilaku kueri lain.
+  - Tes `tests/test_concurrency.py`: 30 guru × 3 putaran. Sebelum perbaikan 15/90 gagal, sesudahnya 0.
+- **Yang tidak bisa diukur di komputer pengembang** dan ditandai untuk uji lapangan (F-20/F-21):
+  - kamera HP asli 10–30 cm (SB9-NF-03);
+  - GPS di jaringan 4G sesungguhnya (SB9-NF-01).
+  - Untuk SB9-NF-01, waktu kirim foto ±275 KB pada 10 Mbps (±0,22 s) + RTT dihitung dan ditambahkan ke p95 server.

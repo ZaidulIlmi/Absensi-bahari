@@ -154,3 +154,15 @@
 - Contoh Nginx `backend/deploy/nginx/sb9.conf.example`: 301 ke HTTPS, TLS 1.3, header + CSP frontend, `X-Forwarded-Proto`.
 - Tes: cek ulang hak akses di semua rute asli dan uji isian acak di semua endpoint (`tests/test_security.py`).
 - Laporan: [tasks/F-17-pengamanan.md](tasks/F-17-pengamanan.md)
+
+## 2026-12-11 — F-18 Uji kinerja dan kapasitas
+- Alat uji di `backend/perf/` (bukan bagian aplikasi; Locust di `pip install -e ".[perf]"`):
+  - `seed.py`: satu tahun ajaran rekaan, 137.000 data presensi, akun uji beban, `--reset-today`, menolak database yang bukan `_test`/`_perf`;
+  - `locustfile.py`: skenario "pagi sibuk", 45 guru absen + pindai kartu, 5 pimpinan;
+  - `report.py`: SB9-NF-04 beban ringan vs 50 pengguna;
+  - `bench_queries.py`: SB9-NF-11, data 20 hari vs 200 hari;
+  - `endpoints.py`: satu daftar endpoint, dicek terhadap rute asli.
+- **Perbaikan deadlock API-27** (`issue_nonce`): nonce lama dihapus per id, bukan `DELETE … WHERE teacher_id AND date <` yang memasang gap lock. Sebelumnya galat 500 MariaDB 1213 saat banyak guru meminta nonce bersamaan.
+- Thread ONNX 2 per inferensi (paket ML, `SB9_ML_THREADS`): absen masuk di bawah 50 pengguna tidak melambat.
+- Tes: `tests/test_perf_tools.py` (19), `tests/test_concurrency.py` (1).
+- Laporan dan hasil: [tasks/F-18-uji-kinerja-dan-kapasitas.md](tasks/F-18-uji-kinerja-dan-kapasitas.md)

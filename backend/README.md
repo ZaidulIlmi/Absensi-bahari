@@ -69,3 +69,21 @@ uvicorn app.main:app --reload --port 8000
 pytest --cov                    # target cakupan ≥ 70% (SB9-NF-17); tes database butuh TEST_DATABASE_URL
 ruff check . && ruff format --check .
 ```
+
+## Uji kinerja dan kapasitas (F-18)
+
+Alat di `perf/` (bukan bagian aplikasi). Pasang Locust: `pip install -e ".[perf]"`.
+
+```bash
+python -m perf.seed                     # isi TEST_DATABASE_URL (atau PERF_DATABASE_URL, nama *_test/*_perf):
+                                        # 137.000 data presensi satu tahun ajaran + akun uji → perf/out/manifest.json
+DATABASE_URL=<url sb9_test> uvicorn app.main:app --port 8001 --workers 1   # server uji
+PERF_PIMPINAN=1 PERF_ACCOUNTS=1-3,26-45 locust -f perf/locustfile.py --headless -u 2 -r 2 --run-time 6m \
+  -H http://127.0.0.1:8001 --csv perf/out/ringan                           # beban ringan (pembanding)
+python -m perf.seed --reset-today       # hapus absen/sesi hari ini saja
+locust -f perf/locustfile.py --headless -u 50 -r 5 --run-time 4m -H http://127.0.0.1:8001 --csv perf/out/beban
+python -m perf.report perf/out/ringan_stats.csv perf/out/beban_stats.csv  # SB9-NF-04
+python -m perf.bench_queries penuh      # SB9-NF-11 (bandingkan dengan data --days 20: --compare)
+```
+
+Menjalankan `pytest` menghapus semua tabel `sb9_test`, termasuk data uji beban; jalankan `python -m perf.seed` lagi sesudahnya. Hasil dan cara membaca: `docs/backend/tasks/F-18-uji-kinerja-dan-kapasitas.md`.

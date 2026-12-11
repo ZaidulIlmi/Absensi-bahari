@@ -100,9 +100,16 @@ def today_attendance(db: Session, teacher_id: int, day: date) -> TeacherAttendan
 
 def issue_nonce(db: Session, teacher_id: int, day: date, now: datetime) -> TeacherNonce:
     """SB9-F-07: kode sesi sekali pakai untuk satu percobaan absen (berlaku 15 menit)."""
-    db.execute(
-        delete(TeacherNonce).where(TeacherNonce.teacher_id == teacher_id, TeacherNonce.date < day)
-    )
+    # F-18 (SB9-NF-04, D-52): nonce hari lalu dicari dengan baca biasa (tanpa kunci), lalu dihapus
+    # per id. DELETE langsung dengan `teacher_id = ? AND date < ?` memasang gap lock walau tidak
+    # ada barisnya, sehingga guru-guru yang meminta nonce bersamaan saling deadlock (MariaDB 1213).
+    old = db.scalars(
+        select(TeacherNonce.id).where(
+            TeacherNonce.teacher_id == teacher_id, TeacherNonce.date < day
+        )
+    ).all()
+    if old:
+        db.execute(delete(TeacherNonce).where(TeacherNonce.id.in_(old)))
     nonce = TeacherNonce(
         teacher_id=teacher_id,
         date=day,

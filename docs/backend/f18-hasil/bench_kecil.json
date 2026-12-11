@@ -1,0 +1,129 @@
+{
+  "label": "kecil",
+  "days": [
+    "2026-11-13",
+    "2026-12-10"
+  ],
+  "results": [
+    {
+      "label": "Dashboard hari ini",
+      "api": "API-44 dashboard",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.0425208500091685,
+      "p95": 0.04741809998813551,
+      "max": 0.08595539999078028,
+      "mean": 0.0445145350007806
+    },
+    {
+      "label": "Rekap guru bulan ini",
+      "api": "API-40 rekap guru",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.035510549998434726,
+      "p95": 0.040520599999581464,
+      "max": 0.07226580000133254,
+      "mean": 0.03714711500069825
+    },
+    {
+      "label": "Rekap siswa 1 kelas bulan ini",
+      "api": "API-42 rekap siswa",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.014819850002822932,
+      "p95": 0.01684229999955278,
+      "max": 0.022179199993843213,
+      "mean": 0.015096464999805903
+    },
+    {
+      "label": "Peringkat guru bulan ini",
+      "api": "API-45 peringkat paling awal",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.013446450007904787,
+      "p95": 0.015176200002315454,
+      "max": 0.01578049999079667,
+      "mean": 0.013488050000160002
+    },
+    {
+      "label": "Peringkat siswa bulan ini",
+      "api": "API-45 peringkat paling awal",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.0372676999977557,
+      "p95": 0.038056500008678995,
+      "max": 0.03887409999151714,
+      "mean": 0.03704806499954429
+    },
+    {
+      "label": "Riwayat absen guru 30 hari",
+      "api": "API-28 riwayat absen",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.008091250005236361,
+      "p95": 0.009398399997735396,
+      "max": 0.00994679999712389,
+      "mean": 0.008178920001228107
+    },
+    {
+      "label": "Log audit halaman 1",
+      "api": "API-22 log audit",
+      "scope": "bulan",
+      "limit_s": 2.0,
+      "median": 0.0072468500075046904,
+      "p95": 0.01361680000263732,
+      "max": 0.013979399998788722,
+      "mean": 0.008666395000909688
+    },
+    {
+      "label": "Unduh rekap guru bulan ini (xlsx)",
+      "api": "API-41 unduh rekap guru",
+      "scope": "bulan",
+      "limit_s": 4.0,
+      "median": 0.14535320000140928,
+      "p95": 0.15405949999694712,
+      "max": 0.24071170001116116,
+      "mean": 0.14964204499992775
+    },
+    {
+      "label": "Unduh rekap siswa bulan ini (pdf)",
+      "api": "API-43 unduh rekap siswa",
+      "scope": "bulan",
+      "limit_s": 4.0,
+      "median": 0.044171000001369976,
+      "p95": 0.04673200000252109,
+      "max": 0.04747249999491032,
+      "mean": 0.043655889998626664
+    },
+    {
+      "label": "Rekap guru semester",
+      "api": "API-40 rekap guru",
+      "scope": "panjang",
+      "limit_s": 2.0,
+      "median": 0.0639554999943357,
+      "p95": 0.1233314999990398,
+      "max": 0.1275216000067303,
+      "mean": 0.070040505000361
+    },
+    {
+      "label": "Peringkat siswa semester",
+      "api": "API-45 peringkat paling awal",
+      "scope": "panjang",
+      "limit_s": 2.0,
+      "median": 0.06305570000404259,
+      "p95": 0.0740879000077257,
+      "max": 0.11298669999814592,
+      "mean": 0.06566977500115172
+    },
+    {
+      "label": "Unduh rekap guru semester (xlsx)",
+      "api": "API-41 unduh rekap guru",
+      "scope": "panjang",
+      "limit_s": 4.0,
+      "median": 0.21770460000698222,
+      "p95": 0.2845481000113068,
+      "max": 0.292490000007092,
+      "mean": 0.23124024499920778
+    }
+  ]
+}

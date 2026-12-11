@@ -98,6 +98,11 @@ Catatan F-17 (HTTPS wajib dan header keamanan, SB9-NF-08):
 - `/api/docs` mati di produksi (404). Untuk melihat daftar endpoint, jalankan salinan pengembangan atau baca `docs/backend/api.md`.
 - Sertifikat sungguhan (certbot), firewall, dan uji di server sekolah: F-20.
 
+Catatan F-18 (kinerja, SB9-NF-01..04, SB9-NF-11):
+- Tetap `--workers 1`. Uji beban 50 pengguna di 1 worker memenuhi target C200 (`docs/backend/tasks/F-18-uji-kinerja-dan-kapasitas.md`).
+- `SB9_ML_THREADS` (bawaan 2): thread per verifikasi wajah. Untuk VPS 1–2 inti coba `1`, lalu ukur ulang dengan `perf/` (F-20).
+- Setelah server sekolah siap, ulangi uji beban dari komputer lain di jaringan sekolah: `locust … -H https://<domain>`, dengan akun uji di database terpisah berakhiran `_perf`, **bukan** database produksi.
+
 Catatan F-03 (login):
 - **Satu worker** (`--workers 1`): pembatas percobaan login disimpan di memori proses (D-29). Dengan beberapa worker, batas 5 kali berlaku per worker.
 - **Di belakang Nginx** wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna, bukan 127.0.0.1. Contoh Nginx + HTTPS di F-17 (di atas); pemasangan di server sekolah di F-20.

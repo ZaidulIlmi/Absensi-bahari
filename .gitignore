@@ -39,3 +39,6 @@ frontend/playwright/.cache/
 .idea/
 .DS_Store
 Thumbs.db
+
+# F-18: hasil uji beban (manifest berisi akun dan kode kartu uji rekaan)
+backend/perf/out/
