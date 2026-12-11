@@ -200,7 +200,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - `Cache-Control: no-store` bawaan;
 - HSTS 1 tahun bila HTTPS.
 
-Frontend punya CSP sendiri (lihat `docs/frontend/design-system.md` bagian 9). Nilainya dari satu sumber `frontend/src/security/headers.ts` dan sama dengan contoh Nginx.
+Frontend punya CSP sendiri (lihat `docs/frontend/design-system.md` bagian 9). Nilainya dari satu sumber `frontend/src/security/headers.ts` dan sama dengan contoh Nginx. F-19 (D-53): halaman frontend memakai `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, karena Safari memblokir iframe `blob:` pratinjau PDF S07 bila `'none'`. Situs lain tetap tidak bisa membingkai aplikasi. Header **API** tetap `'none'`/`DENY`.
 
 **Validasi input.**
 - Semua teks, token, foto, dan daftar di badan permintaan dan query punya batas panjang (`app/api/schemas.py`).

@@ -166,3 +166,8 @@
 - Thread ONNX 2 per inferensi (paket ML, `SB9_ML_THREADS`): absen masuk di bawah 50 pengguna tidak melambat.
 - Tes: `tests/test_perf_tools.py` (19), `tests/test_concurrency.py` (1).
 - Laporan dan hasil: [tasks/F-18-uji-kinerja-dan-kapasitas.md](tasks/F-18-uji-kinerja-dan-kapasitas.md)
+
+## 2026-12-11 — F-19 Uji browser dan aksesibilitas (bagian backend: contoh Nginx)
+- `deploy/nginx/sb9.conf.example`, bagian frontend: `frame-ancestors 'self'` dan `X-Frame-Options: SAMEORIGIN` (sebelumnya `'none'`/`DENY`). Safari memblokir iframe `blob:` pratinjau PDF kartu QR (S07) bila `'none'` (D-53). Header API tidak berubah.
+- Tidak ada perubahan kode, database, atau API.
+- Laporan: [../frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md](../frontend/tasks/F-19-uji-browser-dan-aksesibilitas.md)

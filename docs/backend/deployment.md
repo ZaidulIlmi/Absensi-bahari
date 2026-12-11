@@ -70,6 +70,8 @@ Catatan dependensi dan log audit (F-04, F-06):
 
   Daftar perintah lengkap dan uji coba disiapkan di F-20.
 
+Catatan F-19: di `deploy/nginx/sb9.conf.example` bagian frontend (`location /`), `frame-ancestors 'none'` diganti `'self'` dan `X-Frame-Options "DENY"` diganti `"SAMEORIGIN"` (pratinjau PDF kartu QR di Safari, D-53). Server yang sudah memakai contoh F-17 perlu menyalin dua baris itu, lalu `nginx -t && systemctl reload nginx`.
+
 Catatan F-17 (HTTPS wajib dan header keamanan, SB9-NF-08):
 - Isi `.env` produksi:
 
