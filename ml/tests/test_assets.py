@@ -101,3 +101,76 @@ def test_main_mengunduh_model_dan_foto_uji(monkeypatch, capsys):
     assert download.main(["--test-data"]) == 0
     assert len(fetched) == 2 * len(MODELS) + len(TEST_DATA)
     assert "OK" in capsys.readouterr().out
+
+
+# --- F-20 (SB9-NF-16): cek tanpa unduh dan pasang dari salinan lokal saat pindah server ---------
+
+
+def _fake_models(tmp_path, monkeypatch):
+    """Dua model palsu kecil; urlopen dilarang agar terbukti tidak ada unduhan."""
+    from sb9_ml import download
+    from sb9_ml.assets import Asset
+
+    models = {}
+    for key, body in (("detector", b"model-a"), ("recognizer", b"model-b")):
+        sha = hashlib.sha256(body).hexdigest()
+        models[key] = Asset(f"{key}.onnx", "https://contoh.invalid/x", sha, "MIT", "uji")
+    monkeypatch.setattr(download, "MODELS", models)
+
+    def no_network(*_a, **_k):
+        raise AssertionError("tidak boleh mengunduh")
+
+    monkeypatch.setattr(download.urllib.request, "urlopen", no_network)
+    target = tmp_path / "models"
+    monkeypatch.setenv("SB9_ML_MODELS_DIR", str(target))
+    return models, target
+
+
+def test_verify_lulus_bila_semua_model_ada_dan_hash_cocok(tmp_path, monkeypatch, capsys):
+    from sb9_ml import download
+
+    _models, target = _fake_models(tmp_path, monkeypatch)
+    target.mkdir()
+    (target / "detector.onnx").write_bytes(b"model-a")
+    (target / "recognizer.onnx").write_bytes(b"model-b")
+    assert download.main(["--verify"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("OK") == 2
+
+
+def test_verify_gagal_bila_model_hilang_atau_berubah(tmp_path, monkeypatch, capsys):
+    from sb9_ml import download
+
+    _models, target = _fake_models(tmp_path, monkeypatch)
+    target.mkdir()
+    (target / "detector.onnx").write_bytes(b"model-a-diubah")
+    assert download.main(["--verify"]) == 1
+    out = capsys.readouterr().out
+    assert "SALAH" in out and "detector.onnx" in out
+    assert "HILANG" in out and "recognizer.onnx" in out
+
+
+def test_from_menyalin_model_dari_folder_lokal_tanpa_internet(tmp_path, monkeypatch):
+    from sb9_ml import download
+
+    _models, target = _fake_models(tmp_path, monkeypatch)
+    kit = tmp_path / "kit"
+    kit.mkdir()
+    (kit / "detector.onnx").write_bytes(b"model-a")
+    (kit / "recognizer.onnx").write_bytes(b"model-b")
+    assert download.main(["--from", str(kit)]) == 0
+    assert (target / "detector.onnx").read_bytes() == b"model-a"
+    assert (target / "recognizer.onnx").read_bytes() == b"model-b"
+
+
+def test_from_menolak_salinan_yang_rusak(tmp_path, monkeypatch, capsys):
+    from sb9_ml import download
+
+    _models, target = _fake_models(tmp_path, monkeypatch)
+    kit = tmp_path / "kit"
+    kit.mkdir()
+    (kit / "detector.onnx").write_bytes(b"rusak")
+    (kit / "recognizer.onnx").write_bytes(b"model-b")
+    assert download.main(["--from", str(kit)]) == 1
+    assert not (target / "detector.onnx").exists()
+    assert "SHA-256" in capsys.readouterr().out

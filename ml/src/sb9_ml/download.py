@@ -2,6 +2,8 @@
 
     python -m sb9_ml.download              # model ke ml/models (atau SB9_ML_MODELS_DIR)
     python -m sb9_ml.download --test-data  # juga foto uji ke ml/tests/data
+    python -m sb9_ml.download --verify     # F-20: hanya cek file dan SHA-256, tanpa unduh
+    python -m sb9_ml.download --from DIR   # F-20: salin dari folder lokal (kit pindah server)
 
 Hanya pustaka standar. Koneksi yang terputus dicoba ulang; file yang hash-nya salah dibuang.
 """
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
 import time
 import urllib.request
@@ -56,10 +59,56 @@ def fetch(asset: Asset, folder: Path, *, attempts: int = 8) -> Path:
     return target
 
 
+def verify_models(folder: Path) -> list[str]:
+    """SB9-NF-16 (F-20): cek ketiga model tanpa unduh. Hasil: daftar masalah (kosong = lulus)."""
+    problems = []
+    for asset in MODELS.values():
+        path = folder / asset.filename
+        if not path.exists():
+            problems.append(f"HILANG  {path}")
+        elif sha256_of(path) != asset.sha256:
+            problems.append(f"SALAH   {path} (SHA-256 berbeda)")
+        else:
+            print(f"OK  {path}")
+    return problems
+
+
+def copy_models(source: Path, folder: Path) -> None:
+    """SB9-NF-16 (F-20): pasang model dari salinan lokal (kit pindah server); hash dicek dulu."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for asset in MODELS.values():
+        origin = source / asset.filename
+        if not origin.exists():
+            raise ModelFileError(f"{origin} tidak ada di salinan")
+        actual = sha256_of(origin)
+        if actual != asset.sha256:
+            raise ModelFileError(f"SHA-256 {origin} berbeda: {actual} (seharusnya {asset.sha256})")
+        partial = folder / (asset.filename + ".part")
+        shutil.copyfile(origin, partial)
+        partial.replace(folder / asset.filename)
+        print(f"OK  {folder / asset.filename}  (dari {source})")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Unduh model ONNX SB9 dan cek SHA-256")
     parser.add_argument("--test-data", action="store_true", help="juga unduh foto uji")
+    parser.add_argument(
+        "--verify", action="store_true", help="hanya cek file dan SHA-256 (tanpa unduh)"
+    )
+    parser.add_argument("--from", dest="source", type=Path, help="salin model dari folder lokal")
     args = parser.parse_args(argv)
+    if args.verify:
+        problems = verify_models(_models_dir())
+        for line in problems:
+            print(line)
+        return 1 if problems else 0
+    if args.source:
+        try:
+            copy_models(args.source, _models_dir())
+        except ModelFileError as error:
+            print(f"GAGAL  {error}")
+            return 1
+        return 0
     jobs = [(asset, _models_dir()) for asset in MODELS.values()]
     if args.test_data:
         jobs += [(asset, _TEST_DATA_DIR) for asset in TEST_DATA.values()]

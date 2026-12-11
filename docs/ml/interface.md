@@ -120,6 +120,8 @@ Semua error wajah turunan `FaceError` dan punya `code` (untuk kode error API), `
 ## Alat pengembang
 
 - `python -m sb9_ml.download [--test-data]` — unduh model/foto uji dengan cek SHA-256.
+- `python -m sb9_ml.download --verify` — F-20: cek model di `SB9_ML_MODELS_DIR` (ada + SHA-256). Mencetak `OK  <path>` per model; masalah dicetak `HILANG  <path>` atau `SALAH   <path> (SHA-256 berbeda)` dan keluar 1. Fungsi: `verify_models(folder) -> list[str]` (daftar masalah, kosong = lulus).
+- `python -m sb9_ml.download --from DIR` — F-20: salin model dari folder lokal (kit pemulihan) tanpa internet. Hash dicek sebelum menyalin; salinan rusak → `GAGAL  <pesan>` dan keluar 1. Fungsi: `copy_models(source, folder)`, menimbulkan `ModelFileError`.
 - `python -m sb9_ml.parity --write` — tulis fixture kesamaan Python ↔ onnxruntime-web. F-11: juga `pipeline` (kotak, titik, liveness, embedding untuk foto uji).
 - `python -m sb9_ml.parity --write-rgb` — F-11: tulis piksel RGB foto uji (`ml/tests/data/*.rgb`) untuk tes pipeline browser.
 - `python scripts/evaluate.py` — cetak angka evaluasi untuk `evaluation.md`.

@@ -44,3 +44,9 @@
 - Tes `tests/test_threads.py` (7 kasus).
 - Laporan: [tasks/F-18-uji-kinerja-dan-kapasitas.md](tasks/F-18-uji-kinerja-dan-kapasitas.md)
 
+
+## 2026-12-11 — F-20 Deploy, cadangan, dan pindah server
+- `python -m sb9_ml.download --verify`: cek ketiga model ONNX ada dan SHA-256 cocok (`verify_models`), keluar 1 bila ada yang `HILANG`/`SALAH`. Dipakai `backend/deploy/verify.sh`.
+- `python -m sb9_ml.download --from DIR`: salin model dari folder lokal (kit pemulihan) dengan cek SHA-256 sebelum menyalin (`copy_models`), agar pindah server tidak perlu mengunduh dari internet.
+- Tes: 4 kasus baru di `tests/test_assets.py`. Model, versi, dan hash tidak berubah.
+- Laporan: [tasks/F-20-deploy-cadangan-pindah-server.md](tasks/F-20-deploy-cadangan-pindah-server.md)
