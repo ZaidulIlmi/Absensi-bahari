@@ -190,3 +190,8 @@
   - CSP `frame-ancestors 'self'`, sehingga pratinjau PDF kartu QR jalan di Safari.
 - `src/test/legacy-browsers.test.ts` menjaga target peramban lama. Protokol uji HP Android 9+/iOS 14+ sungguhan ada di laporan.
 - Laporan: [tasks/F-19-uji-browser-dan-aksesibilitas.md](tasks/F-19-uji-browser-dan-aksesibilitas.md)
+
+## 2026-12-11 — F-20 Deploy, cadangan, dan pindah server
+- Tidak ada perubahan kode frontend. `frontend/dist` (`npm ci && npm run build`) kini ikut paket rilis `backend/deploy/release.sh` dan disajikan Nginx dari `/opt/sb9/frontend/dist` (`docs/backend/deployment.md`).
+- Vitest 571 lulus setelah `npm ci` ulang.
+- Laporan: [../backend/tasks/F-20-deploy-cadangan-pindah-server.md](../backend/tasks/F-20-deploy-cadangan-pindah-server.md)
