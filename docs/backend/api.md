@@ -78,8 +78,9 @@ Semua respons 401 membawa header `WWW-Authenticate: Bearer`.
 | API-41 | GET | `/api/reports/teachers/export` | Admin, Kepsek | F-14 | SB9-F-05, SB9-NF-07 |
 | API-42 | GET | `/api/reports/students` | Admin, Kepsek, Guru (kelas wali) | F-14 | SB9-F-05, SB9-D-08 |
 | API-43 | GET | `/api/reports/students/export` | Admin, Kepsek, Guru (kelas wali) | F-14 | SB9-F-05, SB9-NF-07 |
+| API-44 | GET | `/api/dashboard/summary` | Admin, Kepsek | F-15 | SB9-F-05, SB9-NF-04 |
 
-API-44 (C300 Tabel 3.5) ditambahkan saat fiturnya dibangun; perannya sudah ditetapkan di matriks di bawah.
+Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun.
 
 ---
 
@@ -764,6 +765,49 @@ Rekap kehadiran guru per rentang tanggal dan siswa per bulan per kelas, dalam be
 - **Excel aman:** semua teks (nama, NIS) ditulis sebagai teks, sehingga nama seperti `=HYPERLINK(...)` tidak menjadi rumus (formula injection).
 - **Kode spesifikasi (API-39..43):** SB9-F-05, SB9-D-08, SB9-NF-07, SDBM-UI-05.
 - **Tes:** `backend/tests/test_reports.py` (23 tes; angka dibandingkan dengan perhitungan manual di docstring fixture `data`).
+
+---
+
+## API-44 — Ringkasan dashboard (F-15)
+
+Ringkasan kehadiran satu tanggal untuk layar S05 (C200 Fitur 5 "dashboard terpusat… grafik persentase kehadiran harian"). Satu aturan dipakai untuk kartu ringkasan dan setiap titik tren, sehingga titik tren tanggal itu sama dengan kartunya (`app/services/dashboard.py`). Keputusan: D-49 (melanjutkan D-48).
+
+- **Method / path:** `GET /api/dashboard/summary?date=YYYY-MM-DD`.
+- **Peran:** Admin TU, Kepala Sekolah (Tabel 3.7). Guru → 403.
+- **Bawaan:** `date` = hari ini (zona sekolah). Tanggal setelah hari ini ditolak.
+- **Aturan guru (per tanggal):**
+  - dihitung: guru aktif yang akunnya sudah dibuat pada tanggal itu, ditambah guru nonaktif yang punya absen pada tanggal itu;
+  - tanpa absen: `belum_absen` bila tanggal itu hari ini dan jam sekarang < `teacher_checkin_end` (`checkin_open: true`); selain itu `alpa`, **hanya pada hari sekolah** (tanggal yang punya absen guru atau sesi kelas);
+  - tanggal tanpa kegiatan (bukan hari sekolah, jam absen tidak buka): `school_day: false`, `has_data: false`, `message` "Data presensi tidak ditemukan", semua jumlah 0, `percent: null`.
+- **Aturan siswa (per tanggal, per kelas):** sesi tertutup = jumlah catatan per status; sesi terbuka = catatan + siswa aktif kelas itu yang belum dipindai (`belum`); kelas tanpa sesi: hari ini → semua siswa aktif `belum`, tanggal lewat → tidak dihitung (`total: 0`).
+- **%** = (hadir + terlambat) / jumlah yang dihitung × 100, satu desimal; `null` bila tidak ada yang dihitung.
+- **Response 200** (`Cache-Control: no-store`):
+  ```json
+  { "date": "2026-12-04", "timezone": "Asia/Jakarta", "is_today": false,
+    "checkin_open": false, "checkin_end": "09:00", "school_day": true,
+    "has_data": true, "message": null,
+    "teachers": { "total": 3, "hadir": 2, "terlambat": 0, "alpa": 1, "belum_absen": 0,
+                  "percent": 66.7,
+                  "missing": [{"teacher_id": 4, "full_name": "Dewi Lestari", "status": "alpa"}] },
+    "students": { "hadir": 1, "terlambat": 1, "sakit": 0, "izin": 0, "alpa": 0, "belum": 2,
+                  "total": 4, "percent": 50.0 },
+    "sessions": { "classes": 2, "open": 1, "closed": 0, "not_opened": 1 },
+    "classes": [ { "id": 1, "name": "4A", "grade": "4", "homeroom_teacher_name": "Budi Santoso",
+                   "active_students": 4, "session_id": 12, "session_status": "open",
+                   "counts": {"hadir": 1, "terlambat": 1, "sakit": 0, "izin": 0, "alpa": 0, "belum": 2},
+                   "total": 4, "percent": 50.0 } ],
+    "trend": { "month": "2026-12",
+               "days": [ {"date": "2026-12-01", "teachers_percent": 100.0, "students_percent": 60.0},
+                         {"date": "2026-12-02", "teachers_percent": 50.0, "students_percent": null} ] } }
+  ```
+  - `missing`: guru yang belum absen / alpa pada tanggal itu, urut nama.
+  - `classes`: semua kelas, urut tingkat lalu nama; `session_status` `open`/`closed`/`null` (belum dibuka).
+  - `trend.days`: hari sekolah bulan itu dari tanggal 1 sampai `date`; `students_percent: null` bila hari itu tidak ada sesi kelas.
+- **Kode error:** 422 `invalid_field` `date` ("Gagal: Tanggal harus berformat YYYY-MM-DD, mis. 2026-12-04" atau "Gagal: Tanggal tidak boleh melewati hari ini"); 401; 403 `forbidden` (Guru); 503 `settings_missing`.
+- **Log audit:** tidak ada (hanya baca, bukan unduhan).
+- **Kinerja:** data satu bulan sekolah (30 guru, 12 kelas × 28 siswa, 22 hari: 660 absen guru, 264 sesi, 7.392 status siswa) ±0,08 detik per permintaan.
+- **Kode spesifikasi:** SB9-F-05, SB9-D-08, SB9-NF-04.
+- **Tes:** `backend/tests/test_dashboard.py` (15 tes; angka dibandingkan dengan perhitungan manual di docstring fixture `data`).
 
 ---
 

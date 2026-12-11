@@ -7,6 +7,7 @@ from app.api import (
     audit_logs,
     auth,
     classes,
+    dashboard,
     faces,
     health,
     reports,
@@ -30,4 +31,5 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     teacher.router,
     sessions.router,
     reports.router,
+    dashboard.router,
 )

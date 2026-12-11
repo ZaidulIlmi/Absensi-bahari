@@ -162,11 +162,17 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Excel: teks dari pengguna selalu bertipe teks, sehingga tidak ada rumus dari data (mencegah formula/CSV injection). PDF: teks di-escape sebelum masuk ke Paragraph ReportLab.
 - Laporan tidak memuat kode kartu siswa, koordinat GPS, maupun data wajah. Isinya hanya nama, NIP/NIS, status, dan jam masuk.
 
-## 15. Jalur data (SB9-NF-08)
+## 15. Dashboard (F-15) — SB9-F-05
+
+- API-44 hanya untuk Admin TU dan Kepala Sekolah (dicek di server, Guru → 403).
+- Hanya baca dan tidak dicatat di log audit, karena tidak mengubah data dan tidak mengunduh berkas. Jawaban dikirim dengan `Cache-Control: no-store`.
+- Isinya hanya jumlah, persen, nama kelas/wali, dan nama guru yang belum absen. Tidak ada kode kartu siswa, koordinat GPS, jam absen per orang, maupun data wajah.
+
+## 16. Jalur data (SB9-NF-08)
 
 Wajib HTTPS/TLS 1.3 di produksi: diatur di Nginx + sertifikat (F-17, F-20). Token Bearer tanpa HTTPS bisa disadap, jadi server produksi tidak boleh dibuka lewat HTTP biasa.
 
-## 16. Rahasia
+## 17. Rahasia
 
 Semua rahasia di `backend/.env` (tidak di-commit): `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `FACE_EMBEDDING_KEY` (F-09). Contoh tanpa nilai asli di `backend/.env.example`.
 

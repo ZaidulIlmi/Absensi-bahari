@@ -122,3 +122,11 @@
 - Dependensi baru: `openpyxl` (MIT).
 - Laporan: [tasks/F-14-laporan-rekap.md](tasks/F-14-laporan-rekap.md)
 
+## 2026-12-11 — F-15 Dashboard Admin/Kepala Sekolah
+- API-44 `GET /api/dashboard/summary?date=` (Admin TU, Kepala Sekolah):
+  - guru hadir/terlambat/alpa/**belum absen** (selama jam absen hari ini masih buka) + daftar guru yang belum absen;
+  - siswa per status dan per kelas (sesi terbuka → "belum"), jumlah sesi buka/tutup/belum dibuka;
+  - tren % kehadiran harian guru dan siswa bulan itu (aturan sama dengan kartu ringkasan).
+- Tanggal tanpa kegiatan → "Data presensi tidak ditemukan", tanpa alpa (D-48/D-49). Tanggal setelah hari ini ditolak.
+- `app/services/dashboard.py`, `app/api/dashboard.py`.
+- Laporan: [tasks/F-15-dashboard.md](tasks/F-15-dashboard.md)

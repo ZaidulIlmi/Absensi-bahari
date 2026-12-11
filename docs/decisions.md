@@ -358,3 +358,11 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Guru (wali kelas) membuka rekap siswa kelas walinya** (C200 SB9-F-05 "Guru (Wali Kelas)", Tabel 3.7). C300 Tabel 3.5 hanya menulis Admin, Kepsek; D-27 sudah mencatat perbedaan ini.
 - **Format berkas:** xlsx dengan openpyxl (MIT) dan PDF dengan ReportLab (sudah dipakai F-13). Tema mengikuti token terang (`app/services/brand.py`, dipakai bersama kartu QR).
 
+## D-49 — Dashboard: satu aturan untuk kartu dan tren, "belum absen" selama jam absen buka (F-15)
+- **API-44 diperluas dengan tren harian.** C300 menulis API-44 sebagai "ringkasan kehadiran harian (?date=)", sedangkan C200 Fitur 5 meminta "grafik persentase kehadiran harian/bulanan". Jawaban API-44 ditambah `trend.days` (% guru dan % siswa per hari sekolah, tanggal 1 s.d. tanggal yang dilihat), supaya S05 cukup memanggil satu endpoint. Rekap bulanan lengkap tetap di S08 (API-40/42).
+- **Satu aturan per tanggal untuk kartu dan setiap titik tren**, mengikuti D-48: hari sekolah = tanggal yang punya absen guru atau sesi kelas; guru dihitung sejak akunnya dibuat; guru nonaktif dihitung hanya pada tanggal ia punya absen.
+  - Ini berbeda sedikit dengan rekap rentang F-14: di sana guru nonaktif yang punya absen di **rentang** itu dihitung alpa pada hari lain dalam rentang. Untuk satu tanggal (`date_from` = `date_to`) hasil keduanya sama.
+- **"Belum absen" bukan alpa selama jam absen hari ini masih buka** (`teacher_checkin_end` di `school_settings`). Setelah jam itu lewat, guru tanpa absen menjadi alpa. Kepala Sekolah bisa memantau sejak pagi tanpa melihat alpa palsu.
+- **Siswa:** sesi terbuka → siswa aktif yang belum dipindai = "belum" (sama dengan F-14). Kelas yang **hari ini** belum membuka sesi → semua siswa aktifnya "belum" (sesuai mockup S05 "57 belum discan"); pada tanggal lewat, kelas tanpa sesi tidak dihitung.
+- **Tidak dicatat di log audit**: hanya baca. Unduhan tetap dicatat di S08 (D-48).
+- **SB9-NF-04 (50 permintaan bersamaan):** di F-15 hanya diukur waktu satu permintaan dashboard (±0,08 detik untuk data satu bulan sekolah). Uji beban 50 pengguna bersamaan dengan server dan jumlah worker produksi dilakukan di F-18/F-20.
