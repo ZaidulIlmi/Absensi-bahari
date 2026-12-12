@@ -11,7 +11,7 @@ import { Logo } from '../components/Logo';
 import { INPUT_CLASS } from '../components/FormField';
 import { StatusMessage } from '../components/StatusMessage';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { SeaPauseButton, SeaWave, useSeaMotion } from '../components/Wave';
+import { SeaWave } from '../components/Wave';
 import { canAccess, homePathFor, type Role } from '../layout/navigation';
 
 
@@ -30,7 +30,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const sea = useSeaMotion();
   const [error, setError] = useState<string | null>(null);
 
   if (user && !busy) return <Navigate to={targetAfterLogin(user.role, from)} replace />;
@@ -51,24 +50,23 @@ export function LoginPage() {
 
   return (
     <div className="relative grid min-h-screen grid-rows-[auto_1fr] bg-background text-text lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-none">
-      <div className="absolute right-3 top-3 z-10 flex gap-2 text-on-brand lg:text-primary">
-        <SeaPauseButton motion={sea} />
+      <div className="absolute right-3 top-3 z-10 text-on-brand lg:text-primary">
         <ThemeToggle />
       </div>
 
       {/* D-55: panel sekolah. Di HP berupa pita atas, di layar lebar menjadi panel penuh di kiri. */}
       <section aria-label="SD Bahari Muhammadiyah 9" className="relative flex flex-col text-on-brand lg:bg-brand">
-        <div className="flex flex-1 items-center gap-4 bg-brand px-5 pb-3 pr-[7.5rem] pt-5 lg:flex-col lg:items-start lg:justify-center lg:gap-6 lg:px-12 lg:py-16 xl:px-16">
+        <div className="flex flex-1 items-center gap-4 bg-brand px-5 pb-3 pr-20 pt-5 lg:flex-col lg:items-start lg:justify-center lg:gap-6 lg:px-12 lg:py-16 xl:px-16">
           {/* D-13: logo resmi berbentuk oval tegak, tampil tanpa bingkai lingkaran. */}
-          <Logo className="h-14 w-14 lg:h-40 lg:w-40" />
+          <Logo className="h-16 w-16 lg:h-40 lg:w-40" />
           <div className="min-w-0">
-            <p className="text-base font-extrabold leading-tight min-[400px]:text-lg lg:text-4xl">SD Bahari Muhammadiyah 9</p>
+            <p className="text-lg font-extrabold leading-tight lg:text-4xl">SD Bahari Muhammadiyah 9</p>
             <p className="leading-tight lg:mt-2 lg:text-xl">Portal Kehadiran Guru &amp; Siswa</p>
           </div>
         </div>
-        <SeaWave className="h-10 text-brand lg:hidden" paused={sea.paused} />
+        <SeaWave className="h-10 text-brand lg:hidden" />
         <div className="absolute inset-y-0 left-full hidden w-20 text-brand lg:block xl:w-24">
-          <SeaWave vertical paused={sea.paused} />
+          <SeaWave vertical />
         </div>
       </section>
 

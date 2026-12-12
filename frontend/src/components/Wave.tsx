@@ -1,8 +1,6 @@
 // D-55: motif gelombang dari logo sekolah (lumba-lumba di atas ombak). Diulang di tepi header, panel
 // sekolah di halaman Masuk, dan tanda kecil di bawah judul halaman. Hiasan saja, jadi disembunyikan
 // dari pembaca layar. Warna mengikuti token (`currentColor` dan `fill-primary`).
-import { useState } from 'react';
-import { Icon } from './icons';
 
 /** Panjang satu periode ombak (satuan viewBox). Gambar berisi dua periode agar bisa mengalir tanpa putus. */
 const PERIOD = 1200;
@@ -79,56 +77,15 @@ export function seaPath(layer: SeaLayer, vertical: boolean): string {
     : `M0 0L0 ${round(first)}${parts.join('')}L${end} 0Z`;
 }
 
-const STORAGE_KEY = 'sb9-ombak';
-
-/** Pilihan "ombak diam" disimpan (localStorage dengan try/catch, sama seperti tema). */
-export function useSeaMotion() {
-  const [paused, setPaused] = useState(() => {
-    try {
-      return window.localStorage.getItem(STORAGE_KEY) === 'diam';
-    } catch {
-      return false;
-    }
-  });
-  const toggle = () =>
-    setPaused((was) => {
-      const next = !was;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next ? 'diam' : 'gerak');
-      } catch {
-        // localStorage diblokir: pilihan hanya berlaku sampai halaman ditutup.
-      }
-      return next;
-    });
-  return { paused, toggle };
-}
-
 /**
- * WCAG 2.2.2: gerak yang berjalan terus lebih dari 5 detik harus bisa dihentikan.
- * Disembunyikan bila perangkat sudah meminta gerak dikurangi (ombak memang diam).
+ * Ombak laut tiga lapis yang mengalir pelan dan maju-mundur seperti air pasang (gaya di index.css).
+ * Tanpa tombol jeda atas permintaan pengguna (D-55); diam bila perangkat meminta gerak dikurangi.
  */
-export function SeaPauseButton({ motion }: { motion: ReturnType<typeof useSeaMotion> }) {
-  return (
-    <button
-      type="button"
-      onClick={motion.toggle}
-      aria-label="Hentikan gerak ombak"
-      aria-pressed={motion.paused}
-      title={motion.paused ? 'Gerakkan ombak lagi' : 'Hentikan gerak ombak'}
-      className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg border-2 border-current transition-shadow hover:ring-2 hover:ring-current motion-reduce:hidden"
-    >
-      <Icon name={motion.paused ? 'play' : 'pause'} />
-    </button>
-  );
-}
-
-/** Ombak laut tiga lapis yang mengalir pelan dan maju-mundur seperti air pasang (gaya di index.css). */
-export function SeaWave({ vertical = false, paused = false, className = '' }: { vertical?: boolean; paused?: boolean; className?: string }) {
+export function SeaWave({ vertical = false, className = '' }: { vertical?: boolean; className?: string }) {
   return (
     <div
       data-sea=""
       data-axis={vertical ? 'y' : 'x'}
-      data-paused={String(paused)}
       aria-hidden="true"
       className={`sea relative overflow-hidden ${vertical ? 'h-full w-full' : 'w-full'} ${className}`}
     >

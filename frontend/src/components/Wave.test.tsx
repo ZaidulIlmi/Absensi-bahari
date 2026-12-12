@@ -1,19 +1,7 @@
-// D-55: ombak laut di halaman Masuk: tidak beraturan, bergerak pelan, bisa dihentikan (WCAG 2.2.2).
-import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { SEA_LAYERS, SeaPauseButton, seaPath, SeaWave, useSeaMotion } from './Wave';
-
-function Demo() {
-  const motion = useSeaMotion();
-  return (
-    <>
-      <SeaPauseButton motion={motion} />
-      <SeaWave vertical paused={motion.paused} />
-    </>
-  );
-}
-
-afterEach(() => window.localStorage.clear());
+// D-55: ombak laut di halaman Masuk: tidak beraturan dan bergerak pelan (tanpa tombol jeda, keputusan pengguna).
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { SEA_LAYERS, seaPath, SeaWave } from './Wave';
 
 describe('bentuk ombak', () => {
   it('tiga lapis dengan jarak dan tinggi ombak yang tidak sama (tidak beraturan)', () => {
@@ -38,27 +26,10 @@ describe('bentuk ombak', () => {
 });
 
 describe('gerak ombak', () => {
-  it('bergerak secara bawaan, tombol menghentikan dan menggerakkan lagi', () => {
-    const { container } = render(<Demo />);
-    const sea = container.querySelector('[data-sea]')!;
-    expect(sea).toHaveAttribute('data-paused', 'false');
-    const button = screen.getByRole('button', { name: 'Hentikan gerak ombak' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(button);
-    expect(sea).toHaveAttribute('data-paused', 'true');
-    expect(screen.getByRole('button', { name: 'Hentikan gerak ombak' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('pilihan berhenti diingat setelah halaman dibuka lagi', () => {
-    const first = render(<Demo />);
-    fireEvent.click(screen.getByRole('button', { name: 'Hentikan gerak ombak' }));
-    first.unmount();
-    const { container } = render(<Demo />);
-    expect(container.querySelector('[data-sea]')).toHaveAttribute('data-paused', 'true');
-  });
-
-  it('ombak hanya hiasan: disembunyikan dari pembaca layar', () => {
+  it('tanpa tombol jeda; ombak hanya hiasan dan disembunyikan dari pembaca layar', () => {
     const { container } = render(<SeaWave vertical />);
     expect(container.querySelector('[data-sea]')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelectorAll('.sea-flow')).toHaveLength(3);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
