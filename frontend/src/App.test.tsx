@@ -104,7 +104,7 @@ describe('App', () => {
   it('halaman pratinjau tema tetap bisa dibuka tanpa login', async () => {
     visit('/pratinjau');
     expect(
-      await screen.findByRole('heading', { name: /Sistem Informasi Kehadiran Terintegrasi/ }),
+      await screen.findByRole('heading', { name: /Portal Kehadiran Guru & Siswa/ }),
     ).toBeInTheDocument();
   });
 

@@ -60,7 +60,7 @@ export function LoginPage() {
             <Logo className="h-28 w-28" />
             <div>
               <p className="text-lg font-bold text-primary">SD Bahari Muhammadiyah 9</p>
-              <p className="text-text-muted">Sistem Informasi Kehadiran Terintegrasi</p>
+              <p className="text-text-muted">Portal Kehadiran Guru &amp; Siswa</p>
             </div>
             <h1 className="text-2xl font-bold">Masuk</h1>
           </div>

@@ -48,7 +48,7 @@ describe('ikon peramban dan aplikasi', () => {
       expect(icon.type).toBe('image/png');
       expect(existsSync(`public${icon.src}`), icon.src).toBe(true);
     }
-    expect(pwaManifest.name).toBe('Sistem Kehadiran SD Bahari Muhammadiyah 9');
+    expect(pwaManifest.name).toBe('Portal Kehadiran Guru & Siswa — SD Bahari Muhammadiyah 9');
     expect(pwaManifest.theme_color).toBe('#1B5FAA');
   });
 

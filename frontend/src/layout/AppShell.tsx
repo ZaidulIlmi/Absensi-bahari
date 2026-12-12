@@ -44,7 +44,7 @@ export function AppShell({ role, children, userName, onLogout }: AppShellProps) 
           <div className="min-w-0 flex-1">
             <p className="text-base font-bold leading-tight md:text-lg">SD Bahari Muhammadiyah 9</p>
             <p className="leading-tight">
-              <span className="hidden sm:inline">Sistem Kehadiran · </span>
+              <span className="hidden sm:inline">Portal Kehadiran Guru &amp; Siswa · </span>
               <span>{ROLE_LABELS[role]}</span>
             </p>
           </div>

@@ -41,7 +41,7 @@ describe('S01 Halaman Masuk', () => {
     expect(screen.getByRole('img', { name: 'Logo SD Bahari Muhammadiyah 9' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk' })).toBeInTheDocument();
     expect(screen.getByText('SD Bahari Muhammadiyah 9')).toBeInTheDocument();
-    expect(screen.getByText('Sistem Informasi Kehadiran Terintegrasi')).toBeInTheDocument();
+    expect(screen.getByText('Portal Kehadiran Guru & Siswa')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ganti ke mode/ })).toBeInTheDocument();
   });
 
