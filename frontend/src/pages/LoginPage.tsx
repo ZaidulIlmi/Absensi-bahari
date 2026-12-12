@@ -11,7 +11,7 @@ import { Logo } from '../components/Logo';
 import { INPUT_CLASS } from '../components/FormField';
 import { StatusMessage } from '../components/StatusMessage';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { Wave } from '../components/Wave';
+import { SeaWave } from '../components/Wave';
 import { canAccess, homePathFor, type Role } from '../layout/navigation';
 
 
@@ -63,17 +63,14 @@ export function LoginPage() {
             <p className="text-lg font-extrabold leading-tight lg:text-4xl">SD Bahari Muhammadiyah 9</p>
             <p className="leading-tight lg:mt-2 lg:text-xl">Portal Kehadiran Guru &amp; Siswa</p>
           </div>
-          <p className="hidden max-w-md text-lg leading-relaxed lg:block">
-            Guru absen masuk dari HP dengan lokasi sekolah dan wajah. Siswa diabsen guru dengan memindai kartu QR.
-          </p>
         </div>
-        <Wave className="h-4 text-brand lg:hidden" />
-        <div className="absolute inset-y-0 left-full hidden w-5 text-brand lg:block">
-          <Wave vertical />
+        <SeaWave className="h-8 text-brand lg:hidden" />
+        <div className="absolute inset-y-0 left-full hidden w-16 text-brand lg:block xl:w-20">
+          <SeaWave vertical />
         </div>
       </section>
 
-      <main id="isi" className="flex items-start justify-center bg-background px-5 pb-12 pt-2 lg:items-center lg:px-12 lg:py-16">
+      <main id="isi" className="flex items-start justify-center bg-background px-5 pb-12 pt-2 lg:items-center lg:py-16 lg:pl-28 lg:pr-12">
         <div className="w-full max-w-md">
           <h1 className="page-title mb-6">Masuk</h1>
           <div className="flex flex-col gap-4">
