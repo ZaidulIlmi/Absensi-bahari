@@ -17,7 +17,9 @@ export type IconName =
   | 'users'
   | 'student'
   | 'calendar'
-  | 'chevron-right';
+  | 'chevron-right'
+  | 'pause'
+  | 'play';
 
 const PATHS: Record<IconName, string[]> = {
   success: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8 12.5 2.5 2.5L16 9.5'],
@@ -54,6 +56,9 @@ const PATHS: Record<IconName, string[]> = {
   student: ['M2 9l10-5 10 5-10 5-10-5Z', 'M6 11v5c3 2.5 9 2.5 12 0v-5', 'M22 9v6'],
   calendar: ['M4 6h16v14H4Z', 'M4 10h16', 'M8 3v4', 'M16 3v4'],
   'chevron-right': ['m9 6 6 6-6 6'],
+  // D-55: tombol hentikan/gerakkan ombak di halaman Masuk.
+  pause: ['M9 5v14', 'M15 5v14'],
+  play: ['M7 4.5v15l12.5-7.5L7 4.5Z'],
 };
 
 interface IconProps extends SVGProps<SVGSVGElement> {

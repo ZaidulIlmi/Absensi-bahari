@@ -187,6 +187,97 @@
   }
 }
 
+/*
+ * D-55: ombak laut di halaman Masuk. Tiap lapis mengalir di sepanjang tepi (dua periode, geser 50% =
+ * satu periode, jadi tanpa patahan) dan maju-mundur pelan seperti air pasang. Kecepatan tiap lapis
+ * berbeda agar terlihat berlapis. Diam bila dihentikan pengguna atau perangkat meminta gerak dikurangi.
+ */
+@keyframes sea-flow-y {
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes sea-flow-x {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes sea-tide-y {
+  to {
+    transform: scaleX(0.82);
+  }
+}
+
+@keyframes sea-tide-x {
+  to {
+    transform: scaleY(0.78);
+  }
+}
+
+.sea .sea-flow {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.sea .sea-breathe {
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.sea[data-axis='y'] .sea-flow {
+  animation-name: sea-flow-y;
+}
+
+.sea[data-axis='x'] .sea-flow {
+  animation-name: sea-flow-x;
+}
+
+.sea[data-axis='y'] .sea-breathe {
+  transform-origin: left center;
+  animation-name: sea-tide-y;
+}
+
+.sea[data-axis='x'] .sea-breathe {
+  transform-origin: center top;
+  animation-name: sea-tide-x;
+}
+
+.sea-far {
+  animation-duration: 9s;
+  animation-delay: -4s;
+}
+
+.sea-far .sea-flow {
+  animation-duration: 46s;
+  animation-direction: reverse;
+}
+
+.sea-mid {
+  animation-duration: 7s;
+  animation-delay: -2s;
+}
+
+.sea-mid .sea-flow {
+  animation-duration: 31s;
+}
+
+.sea-front {
+  animation-duration: 5.5s;
+}
+
+.sea-front .sea-flow {
+  animation-duration: 22s;
+}
+
+.sea[data-paused='true'] .sea-breathe,
+.sea[data-paused='true'] .sea-flow {
+  animation-play-state: paused;
+}
+
 @layer utilities {
   /* Angka jam, tanggal, dan jumlah sejajar per kolom (tabel, rekap). */
   .tabular {
