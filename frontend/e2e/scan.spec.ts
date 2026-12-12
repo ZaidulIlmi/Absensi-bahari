@@ -62,7 +62,7 @@ test('tanpa internet: pindaian tersimpan di HP (kuning) lalu terkirim otomatis s
   const mock = await mockScanApi(page);
   await page.goto('/guru/pindai');
   await page.getByRole('button', { name: 'Mulai Pindai 4A' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Pindai Kartu Siswa — 4A/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Pindai Kartu Siswa: Kelas 4A/ })).toBeVisible();
   await context.setOffline(true); // video diawali 2 detik kosong
   await expect(page.getByText(/Tidak ada internet\. Pindaian disimpan di HP/)).toBeVisible();
 

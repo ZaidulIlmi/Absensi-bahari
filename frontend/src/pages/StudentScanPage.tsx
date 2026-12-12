@@ -20,7 +20,7 @@ import { ScanSession } from './ScanSession';
 function ClassCard({ item, busy, onStart, onView }: { item: TeacherClass; busy: boolean; onStart: () => void; onView: () => void }) {
   const closed = item.session?.status === 'closed';
   return (
-    <article className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+    <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-bold">{item.name}</h2>
         {item.is_homeroom && <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">Kelas wali</span>}
@@ -103,7 +103,7 @@ function ClassPicker() {
               : 'Tidak ada internet dan belum ada sesi hari ini yang tersimpan di HP. Buka sesi saat ada internet.'}
           </StatusMessage>
           {saved.map((b) => (
-            <article key={b.sessionId} className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+            <article key={b.sessionId} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <h2 className="text-xl font-bold">{b.session.classroom.name}</h2>
               <Button onClick={() => { unlockAudio(); go(b.sessionId); }} aria-label={`Lanjutkan pindai ${b.session.classroom.name}`}>
                 Lanjutkan pindai

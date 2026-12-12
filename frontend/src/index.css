@@ -21,6 +21,10 @@
     --color-success: #1E7A3A;
     --color-warning: #8A5200;
     --color-danger: #C62828;
+    --color-brand: #1B5FAA;
+    --color-on-brand: #FFFFFF;
+    --color-sand: #F6EEE1;
+    --color-line: #D3E0EE;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -38,6 +42,10 @@
       --color-success: #57C27A;
       --color-warning: #F2B84B;
       --color-danger: #EF6B6B;
+      --color-brand: #0E3460;
+      --color-on-brand: #FFFFFF;
+      --color-sand: #29261F;
+      --color-line: #24405F;
     }
   }
 
@@ -55,6 +63,10 @@
     --color-success: #57C27A;
     --color-warning: #F2B84B;
     --color-danger: #EF6B6B;
+    --color-brand: #0E3460;
+    --color-on-brand: #FFFFFF;
+    --color-sand: #29261F;
+    --color-line: #24405F;
   }
 
   /*
@@ -75,6 +87,10 @@
     --color-success: #1E7A3A;
     --color-warning: #8A5200;
     --color-danger: #C62828;
+    --color-brand: #1B5FAA;
+    --color-on-brand: #FFFFFF;
+    --color-sand: #F6EEE1;
+    --color-line: #D3E0EE;
   }
 
   /* SDBM-UI-01: huruf dasar 16 px. */
@@ -82,15 +98,99 @@
     font-size: 16px;
   }
 
+  /*
+   * D-55: Plus Jakarta Sans, huruf yang dirancang di Indonesia (identitas kota Jakarta). Bentuknya
+   * terbuka dan angkanya jelas untuk jam dan tanggal absen. Berkas font disimpan di aplikasi.
+   */
   body {
     @apply bg-background text-base text-text antialiased;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  /* Judul sedikit dirapatkan agar tegas; huruf biasa tetap lega untuk dibaca cepat di HP. */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-weight: 800;
+  }
+
+  /* R-39: setiap kontrol aktif menunjukkan tangan; yang nonaktif menunjukkan tanda dilarang. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  [role='tab'],
+  [role='button'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='file'],
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
   }
 
   /* Penanda fokus keyboard yang jelas di kedua mode. */
   :focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* R-39: transisi kecil dimatikan bila perangkat meminta gerak dikurangi. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * D-55: judul halaman. Tanda gelombang pink kecil di bawahnya adalah motif logo (ombak), satu-satunya
+   * hiasan berulang di setiap halaman. Bentuknya dari mask SVG, warnanya dari token accent.
+   */
+  .page-title {
+    @apply text-2xl font-extrabold md:text-3xl;
+  }
+
+  .page-title::after {
+    content: '';
+    display: block;
+    width: 3rem;
+    height: 0.5rem;
+    margin-top: 0.4rem;
+    background-color: var(--color-accent);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 8'%3E%3Cpath d='M1.5 5c3.5-3.5 7-3.5 10.5 0s7 3.5 10.5 0 7-3.5 10.5 0 7 3.5 10.5 0' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 8'%3E%3Cpath d='M1.5 5c3.5-3.5 7-3.5 10.5 0s7 3.5 10.5 0 7-3.5 10.5 0 7 3.5 10.5 0' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / contain;
+  }
+}
+
+@layer utilities {
+  /* Angka jam, tanggal, dan jumlah sejajar per kolom (tabel, rekap). */
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 

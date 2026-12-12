@@ -21,6 +21,11 @@ const EXPECTED_LIGHT = {
   success: '#1E7A3A',
   warning: '#8A5200',
   danger: '#C62828',
+  // D-55: pendukung tema bahari (pita header laut dalam, pasir pantai untuk catatan, garis tipis).
+  brand: '#1B5FAA',
+  'on-brand': '#FFFFFF',
+  sand: '#F6EEE1',
+  line: '#D3E0EE',
 };
 const EXPECTED_DARK = {
   primary: '#5AA9F0',
@@ -35,6 +40,10 @@ const EXPECTED_DARK = {
   success: '#57C27A',
   warning: '#F2B84B',
   danger: '#EF6B6B',
+  brand: '#0E3460',
+  'on-brand': '#FFFFFF',
+  sand: '#29261F',
+  line: '#24405F',
 };
 
 /** Ambil variabel --color-* dari blok CSS dengan selector tertentu. */
@@ -50,7 +59,7 @@ function cssVars(selector: string): Record<string, string> {
 }
 
 describe('token warna', () => {
-  it('ada 12 token dengan nama sesuai AGENTS.md', () => {
+  it('ada 16 token dengan nama sesuai AGENTS.md', () => {
     expect([...TOKEN_NAMES].sort()).toEqual(Object.keys(EXPECTED_LIGHT).sort());
   });
 

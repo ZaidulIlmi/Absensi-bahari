@@ -55,12 +55,12 @@ export function ReportsPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">Laporan Rekap Kehadiran</h1>
+          <h1 className="page-title">Laporan Rekap Kehadiran</h1>
         </div>
         <p className="text-text-muted">Rekap absen guru dan siswa, unduh sebagai Excel atau PDF.</p>
       </header>
 
-      <div role="tablist" aria-label="Jenis laporan" className="flex flex-wrap gap-2 border-b-2 border-primary-soft" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label="Jenis laporan" className="flex flex-wrap gap-2 border-b-2 border-line" onKeyDown={onKeyDown}>
         {TABS.map((tab) => {
           const selected = tab.id === active;
           return (
@@ -77,7 +77,7 @@ export function ReportsPage() {
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               className={`-mb-0.5 min-h-touch min-w-touch border-b-4 px-5 text-base font-semibold ${
-                selected ? 'border-primary text-primary' : 'border-transparent text-text-muted'
+                selected ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:border-line hover:text-text'
               }`}
             >
               {tab.label}

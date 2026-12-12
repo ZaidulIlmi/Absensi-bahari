@@ -162,7 +162,7 @@ export function AuditLogPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Log Audit</h1>
+        <h1 className="page-title">Log Audit</h1>
         <p className="text-text-muted">
           Catatan aktivitas sistem (masuk, percobaan gagal, perubahan data). Dibuat otomatis dan tidak bisa diubah
           atau dihapus. Waktu dalam {timeZoneLabel(timeZone)}.
@@ -170,7 +170,7 @@ export function AuditLogPage() {
       </header>
 
       <form
-        className="grid grid-cols-1 gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={apply}
         aria-label="Filter log audit"
       >

@@ -77,7 +77,7 @@ export function EarlyArrivalsPanel({ classes }: { classes: ReportClass[] | null 
       <form
         aria-label="Filter peringkat paling awal"
         onSubmit={(e) => e.preventDefault()}
-        className="grid grid-cols-1 items-end gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 items-end gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <SelectField
           id="awal-jenis"
@@ -145,7 +145,7 @@ export function EarlyArrivalsPanel({ classes }: { classes: ReportClass[] | null 
           )}
           <ReportDownloads disabled={!data.has_data} onDownload={download} busy={downloads.busy} result={downloads.result} />
           {data.has_data && (
-            <section aria-labelledby="judul-grafik-awal" className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+            <section aria-labelledby="judul-grafik-awal" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <h2 id="judul-grafik-awal" className="text-lg font-bold">
                 {`${Math.min(CHART_TOP, data.items.length)} ${kind} teratas: hari datang awal`}
               </h2>

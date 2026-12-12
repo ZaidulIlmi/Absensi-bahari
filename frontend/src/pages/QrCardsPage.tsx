@@ -128,7 +128,7 @@ export function QrCardsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Kartu QR Siswa</h1>
+        <h1 className="page-title">Kartu QR Siswa</h1>
         <p className="text-text-muted">
           Cetak kartu presensi siswa dalam PDF A4, 8 kartu per lembar. Guru memindai QR di kartu lewat layar Pindai
           Kartu. Kode QR hanya ada di PDF, jadi simpan berkasnya dengan hati-hati.
@@ -137,7 +137,7 @@ export function QrCardsPage() {
 
       {classes.error && <StatusMessage variant="danger">{classes.error}</StatusMessage>}
 
-      <div className="max-w-md rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <div className="max-w-md rounded-xl border border-line bg-surface p-4">
         <SelectField
           id="kelas"
           label="Kelas"
@@ -219,10 +219,10 @@ export function QrCardsPage() {
               </label>
               <ul
                 aria-label={`Siswa aktif kelas ${classroom.name}`}
-                className="flex max-h-[28rem] flex-col overflow-y-auto rounded-xl border-2 border-primary-soft"
+                className="flex max-h-[28rem] flex-col overflow-y-auto rounded-xl border border-line"
               >
                 {list.map((s) => (
-                  <li key={s.id} className="border-b border-primary-soft last:border-b-0">
+                  <li key={s.id} className="border-b border-line last:border-b-0">
                     <label
                       className={`flex min-h-touch items-center gap-3 px-3 py-2 ${picked.has(s.id) ? 'bg-primary-soft' : ''}`}
                     >
@@ -269,7 +269,7 @@ export function QrCardsPage() {
           <iframe
             title="Pratinjau PDF kartu QR"
             src={pdf.url}
-            className="h-[75vh] w-full rounded-xl border-2 border-primary-soft bg-background"
+            className="h-[75vh] w-full rounded-xl border border-line bg-background"
           />
           <p className="text-text-muted">
             Bila pratinjau tidak tampil (sebagian HP), buka berkas yang sudah diunduh. Cetak di kertas A4 dengan skala

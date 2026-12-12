@@ -22,12 +22,21 @@ test.describe('warna tema', () => {
     expect(await bodyColors(page)).toEqual({ bg: 'rgb(11, 26, 46)', fg: 'rgb(234, 242, 251)' });
   });
 
-  test('header memakai warna primary', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/pratinjau');
-    const bg = await page.getByRole('banner').evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(bg).toBe('rgb(27, 95, 170)');
-  });
+  // D-55: pita header memakai token brand (biru logo di mode terang, biru laut dalam di mode gelap),
+  // dengan tepi bawah bergelombang.
+  for (const [scheme, rgb] of [
+    ['light', 'rgb(27, 95, 170)'],
+    ['dark', 'rgb(14, 52, 96)'],
+  ] as const) {
+    test(`header memakai warna brand (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/pratinjau');
+      const band = page.getByRole('banner').locator(':scope > div').first();
+      expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb);
+      const wave = page.getByRole('banner').locator(':scope > svg');
+      expect(await wave.evaluate((el) => getComputedStyle(el).color)).toBe(rgb);
+    });
+  }
 
   test('tombol ganti tema bekerja dan tetap tersimpan setelah dimuat ulang', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });

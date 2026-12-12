@@ -314,7 +314,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
     <form aria-label="Pengaturan sekolah" noValidate onSubmit={submit} className="flex flex-col gap-6">
       {formError && <StatusMessage variant="danger">{formError}</StatusMessage>}
 
-      <section aria-labelledby="atur-bagian-lokasi" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <section aria-labelledby="atur-bagian-lokasi" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 id="atur-bagian-lokasi" className="text-xl font-bold">Lokasi sekolah</h2>
         <FormField id="atur-nama" label="Nama sekolah" value={values.school_name} onChange={set('school_name')} error={errors.school_name} />
         <div className="grid gap-4 md:grid-cols-2">
@@ -363,7 +363,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
         </div>
       </section>
 
-      <section aria-labelledby="atur-bagian-jam" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <section aria-labelledby="atur-bagian-jam" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 id="atur-bagian-jam" className="text-xl font-bold">Jam absen</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {timeField('teacher_checkin_start', 'atur-buka', 'Jam buka absen guru')}
@@ -384,7 +384,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
         </p>
       </section>
 
-      <section aria-labelledby="atur-bagian-tutup" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <section aria-labelledby="atur-bagian-tutup" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 id="atur-bagian-tutup" className="text-xl font-bold">Tutup otomatis sesi absensi siswa</h2>
         <p className="text-text-muted">
           Bila guru lupa menutup sesi, sistem menutupnya pada jam ini. Siswa yang belum dipindai dicatat{' '}
@@ -414,7 +414,7 @@ function SettingsForm({ settings, onSaved }: FormProps) {
         </div>
       </section>
 
-      <section aria-labelledby="atur-bagian-wajah" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <section aria-labelledby="atur-bagian-wajah" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
         <h2 id="atur-bagian-wajah" className="text-xl font-bold">Pengenalan wajah dan absen tanpa internet</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {numberField('face_threshold', 'atur-wajah', 'Ambang kemiripan wajah', ' Makin tinggi makin ketat.')}
@@ -453,7 +453,7 @@ function SettingsSummary({ settings: s }: { settings: SchoolSettings }) {
     ['Tutup otomatis sesi siswa', s.session_auto_close_enabled ? `Aktif, jam ${s.session_auto_close_time} ${zone}` : 'Mati'],
   ];
   return (
-    <dl className="grid gap-x-6 gap-y-3 rounded-xl border-2 border-primary-soft bg-surface p-4 md:grid-cols-[max-content_1fr]">
+    <dl className="grid gap-x-6 gap-y-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-[max-content_1fr]">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="font-semibold">{label}</dt>
@@ -475,7 +475,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Pengaturan</h1>
+        <h1 className="page-title">Pengaturan</h1>
         <p className="text-text-muted">
           Titik sekolah, radius, jam absen, dan ambang pengenalan wajah yang dipakai saat guru dan siswa absen.
         </p>

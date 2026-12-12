@@ -36,7 +36,7 @@ export function FaceEnrollPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Rekam Wajah</h1>
+        <h1 className="page-title">Rekam Wajah</h1>
         <p className="text-text-muted">
           Wajah dipakai untuk absen masuk. Yang disimpan hanya kode wajah terenkripsi, bukan foto.
         </p>

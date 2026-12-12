@@ -115,7 +115,7 @@ export function StudentReportPanel({ classes, canCorrect }: StudentReportPanelPr
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 items-end gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-end gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
         <SelectField
           id="laporan-kelas"
           label="Kelas"

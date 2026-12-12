@@ -15,6 +15,11 @@ export const TOKEN_NAMES = [
   'success',
   'warning',
   'danger',
+  // D-55: pendukung tema bahari, warna inti biru dan pink tidak berubah.
+  'brand',
+  'on-brand',
+  'sand',
+  'line',
 ] as const;
 
 export type TokenName = (typeof TOKEN_NAMES)[number];
@@ -33,6 +38,10 @@ export const lightTokens: TokenSet = {
   success: '#1E7A3A',
   warning: '#8A5200',
   danger: '#C62828',
+  brand: '#1B5FAA',
+  'on-brand': '#FFFFFF',
+  sand: '#F6EEE1',
+  line: '#D3E0EE',
 };
 
 export const darkTokens: TokenSet = {
@@ -48,6 +57,10 @@ export const darkTokens: TokenSet = {
   success: '#57C27A',
   warning: '#F2B84B',
   danger: '#EF6B6B',
+  brand: '#0E3460',
+  'on-brand': '#FFFFFF',
+  sand: '#29261F',
+  line: '#24405F',
 };
 
 /**
@@ -75,4 +88,10 @@ export const CONTRAST_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = [
   ['warning', 'surface'],
   ['danger', 'background'],
   ['danger', 'surface'],
+  ['on-primary', 'danger'],
+  ['on-brand', 'brand'],
+  ['text', 'sand'],
+  ['text-muted', 'sand'],
+  ['primary', 'sand'],
+  ['warning', 'sand'],
 ];

@@ -100,7 +100,8 @@ export default defineConfig(({ mode }) => {
         injectRegister: 'script',
         manifest: pwaManifest,
         workbox: {
-          globPatterns: ['**/*.{js,mjs,css,html,png,svg,ico,wasm}'],
+          // D-55: font Plus Jakarta Sans ikut di-cache, hanya huruf Latin (subset lain tidak dipakai).
+          globPatterns: ['**/*.{js,mjs,css,html,png,svg,ico,wasm}', 'assets/plus-jakarta-sans-latin*-wght-normal-*.woff2'],
           maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/models\//, /^\/ort\//],
@@ -111,6 +112,8 @@ export default defineConfig(({ mode }) => {
     build: {
       target: BROWSER_TARGETS,
       cssTarget: BROWSER_TARGETS,
+      // D-55: berkas font tidak pernah disisipkan sebagai data: (CSP font-src 'self' menolaknya).
+      assetsInlineLimit: (filePath: string) => (filePath.endsWith('.woff2') ? false : undefined),
     },
     server: {
       port: 5173,

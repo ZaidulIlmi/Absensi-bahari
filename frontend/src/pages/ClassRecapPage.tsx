@@ -11,7 +11,7 @@ export function ClassRecapPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Rekap Kelas</h1>
+        <h1 className="page-title">Rekap Kelas</h1>
         <p className="text-text-muted">Rekap kehadiran siswa kelas wali per bulan, unduh sebagai Excel atau PDF.</p>
       </header>
       {classes.error && <StatusMessage variant="danger">{classes.error}</StatusMessage>}

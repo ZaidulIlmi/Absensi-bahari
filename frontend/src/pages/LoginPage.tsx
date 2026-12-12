@@ -8,12 +8,12 @@ import { useOffline } from '../offline/OfflineProvider';
 import { Button, ButtonLink } from '../components/Button';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
+import { INPUT_CLASS } from '../components/FormField';
 import { StatusMessage } from '../components/StatusMessage';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { Wave } from '../components/Wave';
 import { canAccess, homePathFor, type Role } from '../layout/navigation';
 
-const INPUT_CLASS =
-  'min-h-touch w-full rounded-lg border-2 border-text-muted bg-background px-4 text-base text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary';
 
 function targetAfterLogin(role: Role, from: unknown): string {
   return typeof from === 'string' && canAccess(role, from) ? from : homePathFor(role);
@@ -49,22 +49,33 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-text">
-      <div className="flex justify-end p-3 text-primary">
+    <div className="relative grid min-h-screen grid-rows-[auto_1fr] bg-background text-text lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-none">
+      <div className="absolute right-3 top-3 z-10 text-on-brand lg:text-primary">
         <ThemeToggle />
       </div>
-      <main id="isi" className="flex flex-1 items-start justify-center px-4 pb-10 sm:items-center">
-        <div className="w-full max-w-md rounded-2xl border-2 border-primary-soft bg-surface p-6 shadow-sm sm:p-8">
-          <div className="mb-6 flex flex-col items-center gap-3 text-center">
-            {/* D-13: logo resmi berbentuk oval tegak, tampil tanpa bingkai lingkaran. */}
-            <Logo className="h-28 w-28" />
-            <div>
-              <p className="text-lg font-bold text-primary">SD Bahari Muhammadiyah 9</p>
-              <p className="text-text-muted">Portal Kehadiran Guru &amp; Siswa</p>
-            </div>
-            <h1 className="text-2xl font-bold">Masuk</h1>
-          </div>
 
+      {/* D-55: panel sekolah. Di HP berupa pita atas, di layar lebar menjadi panel penuh di kiri. */}
+      <section aria-label="SD Bahari Muhammadiyah 9" className="relative flex flex-col text-on-brand lg:bg-brand">
+        <div className="flex flex-1 items-center gap-4 bg-brand px-5 pb-3 pr-20 pt-5 lg:flex-col lg:items-start lg:justify-center lg:gap-6 lg:px-12 lg:py-16 xl:px-16">
+          {/* D-13: logo resmi berbentuk oval tegak, tampil tanpa bingkai lingkaran. */}
+          <Logo className="h-16 w-16 lg:h-40 lg:w-40" />
+          <div className="min-w-0">
+            <p className="text-lg font-extrabold leading-tight lg:text-4xl">SD Bahari Muhammadiyah 9</p>
+            <p className="leading-tight lg:mt-2 lg:text-xl">Portal Kehadiran Guru &amp; Siswa</p>
+          </div>
+          <p className="hidden max-w-md text-lg leading-relaxed lg:block">
+            Guru absen masuk dari HP dengan lokasi sekolah dan wajah. Siswa diabsen guru dengan memindai kartu QR.
+          </p>
+        </div>
+        <Wave className="h-4 text-brand lg:hidden" />
+        <div className="absolute inset-y-0 left-full hidden w-5 text-brand lg:block">
+          <Wave vertical />
+        </div>
+      </section>
+
+      <main id="isi" className="flex items-start justify-center bg-background px-5 pb-12 pt-2 lg:items-center lg:px-12 lg:py-16">
+        <div className="w-full max-w-md">
+          <h1 className="page-title mb-6">Masuk</h1>
           <div className="flex flex-col gap-4">
             {notice && !error && <StatusMessage variant="warning">{notice}</StatusMessage>}
             {error && <StatusMessage variant="danger">{error}</StatusMessage>}
@@ -107,7 +118,7 @@ export function LoginPage() {
                   />
                   <button
                     type="button"
-                    className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg border-2 border-primary text-primary"
+                    className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg border-2 border-primary text-primary transition-colors hover:bg-primary-soft"
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword((v) => !v)}
@@ -122,10 +133,10 @@ export function LoginPage() {
               </Button>
             </form>
 
-            <p className="text-center text-text-muted">Lupa kata sandi? Hubungi Admin Tata Usaha.</p>
+            <p className="text-text-muted">Lupa kata sandi? Hubungi Admin Tata Usaha.</p>
             {pack && (
-              <div className="flex flex-col items-center gap-2 border-t-2 border-primary-soft pt-4 text-center">
-                <p className="text-text-muted">Tidak ada internet? Guru yang pernah masuk di HP ini tetap bisa absen.</p>
+              <div className="flex flex-col items-start gap-3 rounded-lg bg-sand p-4">
+                <p>Tidak ada internet? Guru yang pernah masuk di HP ini tetap bisa absen.</p>
                 <ButtonLink to="/absen-offline" variant="secondary">
                   Absen tanpa internet
                 </ButtonLink>

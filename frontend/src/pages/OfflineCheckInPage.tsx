@@ -17,7 +17,7 @@ export function OfflineCheckInPage() {
         </div>
       </header>
       <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4">
-        <h1 className="text-2xl font-bold">Absen Masuk Tanpa Internet</h1>
+        <h1 className="page-title">Absen Masuk Tanpa Internet</h1>
         <OfflineCheckIn />
         <Link to="/masuk" className="inline-flex min-h-touch items-center font-semibold text-primary underline">
           Kembali ke halaman masuk

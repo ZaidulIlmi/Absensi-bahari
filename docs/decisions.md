@@ -506,3 +506,14 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - Yang sudah diukur: cadangan → pulih 137.000 data di MariaDB lokal Windows, **16 detik**, jumlah data sama.
   - Yang belum: `install.sh` di Ubuntu, sertifikat, pindah server ≤ 4 jam, uptime. Protokol gladinya ada di laporan F-20.
   - SB9-NF-08/09/10/16 tetap **Sebagian** sampai gladi itu dijalankan.
+
+## D-55 — Tampilan baru: font Plus Jakarta Sans, warna pendukung bahari, motif gelombang
+
+- Tanggal: 2026-12-12. Pilihan pengguna: aturan Anti-Slop diterapkan selama perombakan, font Plus Jakarta Sans, nuansa "seimbang, bernuansa bahari", warna pendukung pasir hangat.
+- **Font:** Plus Jakarta Sans (OFL-1.1, paket `@fontsource-variable/plus-jakarta-sans`). Dipilih karena dirancang di Indonesia dan angkanya jelas untuk jam/tanggal absen. Berkas font disimpan di aplikasi (CSP `font-src 'self'`), tidak pernah disisipkan sebagai `data:` (`assetsInlineLimit`), dan huruf Latin ikut di-cache PWA.
+- **Warna:** biru `primary` dan pink `accent` tidak berubah. Token baru: `brand`/`on-brand` (pita header; di mode gelap biru laut dalam agar tidak silau), `sand` (catatan keterangan, supaya tidak tertukar dengan warna status), `line` (garis tipis). Semua pasangan teks–latar baru masuk `CONTRAST_PAIRS` (≥ 4,5:1).
+- **Motif:** gelombang dari logo (ombak di bawah lumba-lumba) di tepi header, tepi panel sekolah di halaman Masuk, dan tanda kecil pink di bawah judul halaman (`.page-title`). Pink juga menandai menu yang sedang dibuka.
+- **Komposisi:** ringkasan Dashboard menjadi satu pita angka (bukan empat kartu berikon seragam); panel "Absen masuk hari ini" di Beranda guru menjadi satu-satunya panel berbingkai biru tebal; garis panel dari 2 px menjadi 1 px.
+- **Dial Anti-Slop:** ENERGY 2 / RHYTHM 2 / MOTION 1 (hanya transisi hover/tekan, mati bila `prefers-reduced-motion`).
+- Teks berisi tanda pisah panjang (—) di layar diganti (judul tab, nama PWA, judul layar pindai, petunjuk rekam wajah).
+

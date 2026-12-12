@@ -6,7 +6,7 @@ export function PlaceholderPage({ item }: { item: NavItem }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{item.label}</h1>
+        <h1 className="page-title">{item.label}</h1>
       </div>
       <p className="text-text-muted">Layar ini dibangun di {item.feature}.</p>
     </section>
@@ -16,7 +16,7 @@ export function PlaceholderPage({ item }: { item: NavItem }) {
 export function NotFoundPage() {
   return (
     <section className="flex flex-col gap-3">
-      <h1 className="text-2xl font-bold">Halaman tidak ditemukan</h1>
+      <h1 className="page-title">Halaman tidak ditemukan</h1>
       <p className="text-text-muted">Periksa alamat atau pilih menu di samping.</p>
     </section>
   );
@@ -26,7 +26,7 @@ export function NotFoundPage() {
 export function ForbiddenPage() {
   return (
     <section className="flex flex-col gap-3">
-      <h1 className="text-2xl font-bold">Akses ditolak</h1>
+      <h1 className="page-title">Akses ditolak</h1>
       <StatusMessage variant="danger">Gagal: Anda tidak memiliki akses ke halaman ini</StatusMessage>
       <p className="text-text-muted">Pilih menu di samping sesuai peran Anda.</p>
     </section>

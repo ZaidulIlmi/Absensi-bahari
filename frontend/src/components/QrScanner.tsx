@@ -128,7 +128,7 @@ export function QrScanner({ onCode, paused = false, decoder }: QrScannerProps) {
       <div
         role="region"
         aria-label="Kotak kamera pemindai"
-        className="relative h-[62vh] min-h-80 w-full overflow-hidden rounded-xl border-2 border-primary-soft bg-surface"
+        className="relative h-[62vh] min-h-80 w-full overflow-hidden rounded-xl border border-line bg-surface"
       >
         <video
           ref={video}

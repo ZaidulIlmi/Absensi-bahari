@@ -51,7 +51,7 @@ function SampleQr() {
 export function StudentCardPreview({ fullName, nis, classroom }: StudentCardPreviewProps) {
   return (
     <figure aria-label="Contoh kartu" className="flex w-full max-w-md flex-col gap-2">
-      <div className="print-light flex aspect-[856/540] w-full flex-col overflow-hidden rounded-xl border-2 border-primary-soft bg-background text-text shadow-md">
+      <div className="print-light flex aspect-[856/540] w-full flex-col overflow-hidden rounded-xl border border-line bg-background text-text shadow-md">
         <div className="flex items-center gap-3 bg-primary px-4 py-2 text-on-primary">
           <Logo className="h-11 w-11" />
           <div className="min-w-0 leading-tight">

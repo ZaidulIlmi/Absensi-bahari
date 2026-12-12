@@ -99,7 +99,7 @@ export function TeacherReportPanel() {
       <form
         aria-label="Filter rekap guru"
         onSubmit={apply}
-        className="grid grid-cols-1 items-end gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 items-end gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <FormField
           id="laporan-dari"

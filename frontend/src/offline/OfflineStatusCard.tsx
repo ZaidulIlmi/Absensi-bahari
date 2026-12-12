@@ -9,7 +9,7 @@ export function OfflineStatusCard() {
   const { pack, status, message, pending, notices } = useOffline();
   const until = pack ? formatLongDate(schoolClock(new Date(pack.expiresAt), pack.settings.timezone).date) : '';
   return (
-    <section aria-labelledby="absen-offline" className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+    <section aria-labelledby="absen-offline" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <h2 id="absen-offline" className="text-xl font-bold">
         Absen tanpa internet
       </h2>

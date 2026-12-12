@@ -9,7 +9,8 @@ import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
 import { EarlyRankList } from '../components/EarlyRank';
 import { FormField } from '../components/FormField';
-import { Icon, type IconName } from '../components/icons';
+import { Icon } from '../components/icons';
+import { Note } from '../components/Note';
 import { StatusMessage } from '../components/StatusMessage';
 import { countsText, summaryPath, type ClassSummary, type DashboardSummary, type TrendDay } from '../lib/dashboard';
 import { earlyPath, NO_EARLY, SCAN_NOTE, type EarlyReport, type EarlyType } from '../lib/earlyArrivals';
@@ -52,7 +53,7 @@ const QUICK_LINKS: Record<'admin' | 'kepsek', { to: string; label: string; hint:
 
 function Panel({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="text-lg font-bold">
           {title}
@@ -64,19 +65,15 @@ function Panel({ id, title, aside, children }: { id: string; title: string; asid
   );
 }
 
-function StatCard({ id, label, value, sub, icon }: { id: string; label: string; value: string; sub: string; icon: IconName }) {
+/** Satu angka ringkasan hari ini. Tanpa ikon hiasan: label dan angkanya sudah cukup jelas. */
+function StatCard({ id, label, value, sub }: { id: string; label: string; value: string; sub: string }) {
   return (
-    <section aria-labelledby={id} className="flex items-start justify-between gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={id} className="font-semibold text-text-muted">
-          {label}
-        </h2>
-        <p className="text-3xl font-bold">{value}</p>
-        <p className="text-text-muted">{sub}</p>
-      </div>
-      <span className="rounded-lg bg-accent-soft p-2 text-accent">
-        <Icon name={icon} />
-      </span>
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1 px-4 py-4 sm:px-5">
+      <h2 id={id} className="font-semibold text-text-muted">
+        {label}
+      </h2>
+      <p className="tabular text-3xl font-extrabold tracking-tight">{value}</p>
+      <p className="text-text-muted">{sub}</p>
     </section>
   );
 }
@@ -114,7 +111,7 @@ function ClassRow({ item, isToday }: { item: ClassSummary; isToday: boolean }) {
   const statusClass = item.session_status === 'closed' ? 'text-success' : item.session_status === 'open' ? 'text-warning' : 'text-text-muted';
   const present = item.total ? Math.round(((item.counts.hadir + item.counts.terlambat) / item.total) * 100) : 0;
   return (
-    <li aria-label={`Kelas ${item.name}`} className="flex flex-col gap-2 rounded-lg border-2 border-primary-soft bg-background p-3">
+    <li aria-label={`Kelas ${item.name}`} className="flex flex-col gap-2 rounded-lg border border-line bg-background p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-bold">{`Kelas ${item.name}`}</span>
         <span className="font-semibold">{percentText(item.percent)}</span>
@@ -168,7 +165,7 @@ export function DashboardPage() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold">Dashboard</h1>
+            <h1 className="page-title">Dashboard</h1>
           </div>
           {data && <p className="text-lg font-semibold">{formatLongDate(data.date)}</p>}
           {data && loadedAt && (
@@ -205,10 +202,9 @@ export function DashboardPage() {
       {data && t && s && (
         <>
           {data.checkin_open && (
-            <p className="flex items-start gap-2 text-text-muted">
-              <Icon name="calendar" className="mt-0.5 h-5 w-5 shrink-0" />
-              <span>{`Jam absen guru dibuka sampai ${hhmm(data.checkin_end)}. Guru yang belum absen belum dihitung Alpa.`}</span>
-            </p>
+            <Note icon="calendar">
+              {`Jam absen guru dibuka sampai ${hhmm(data.checkin_end)}. Guru yang belum absen belum dihitung Alpa.`}
+            </Note>
           )}
           {!data.has_data && (
             <StatusMessage variant="warning">
@@ -216,32 +212,30 @@ export function DashboardPage() {
             </StatusMessage>
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Satu pita ringkasan (bukan empat kartu seragam): angka dibaca berurutan dari kiri. */}
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4 [&>*]:bg-surface">
             <StatCard
               id="kartu-guru-hadir"
               label="Guru hadir"
               value={`${t.hadir + t.terlambat}/${t.total}`}
               sub={t.percent === null ? `${t.terlambat} terlambat` : `${t.terlambat} terlambat · ${percentText(t.percent)}`}
-              icon="users"
             />
             {data.checkin_open ? (
-              <StatCard id="kartu-guru-belum" label="Guru belum absen hari ini" value={String(t.belum_absen)} sub={`dari ${t.total} guru`} icon="users" />
+              <StatCard id="kartu-guru-belum" label="Guru belum absen hari ini" value={String(t.belum_absen)} sub={`dari ${t.total} guru`} />
             ) : (
-              <StatCard id="kartu-guru-alpa" label="Guru alpa" value={String(t.alpa)} sub={`dari ${t.total} guru`} icon="users" />
+              <StatCard id="kartu-guru-alpa" label="Guru alpa" value={String(t.alpa)} sub={`dari ${t.total} guru`} />
             )}
             <StatCard
               id="kartu-siswa-hadir"
               label="Siswa hadir"
               value={`${s.hadir + s.terlambat}/${s.total}`}
               sub={s.percent === null ? `${s.belum} belum dipindai` : `${s.belum} belum dipindai · ${percentText(s.percent)}`}
-              icon="student"
             />
             <StatCard
               id="kartu-sesi"
               label="Sesi kelas ditutup"
               value={`${data.sessions.closed}/${data.sessions.classes}`}
               sub={`${data.sessions.open} masih dibuka · ${data.sessions.not_opened} belum dibuka`}
-              icon="calendar"
             />
           </div>
 
@@ -308,7 +302,7 @@ export function DashboardPage() {
                     <Suspense fallback={<p className="text-text-muted">Memuat grafik…</p>}>
                       <TrendChart days={data.trend.days} />
                     </Suspense>
-                    <details className="rounded-lg border-2 border-primary-soft bg-background p-3">
+                    <details className="rounded-lg border border-line bg-background p-3">
                       <summary className="min-h-touch cursor-pointer content-center font-semibold text-primary">Lihat angka per hari</summary>
                       <div className="mt-3">
                         <DataTable caption="Tren kehadiran harian" columns={TREND_COLUMNS} rows={data.trend.days} rowKey={(d) => d.date} />
@@ -318,14 +312,14 @@ export function DashboardPage() {
                 )}
               </Panel>
             </div>
-            <nav aria-label="Aksi cepat" className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
+            <nav aria-label="Aksi cepat" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <h2 className="text-lg font-bold">Aksi cepat</h2>
               <ul className="flex flex-col gap-2">
                 {links.map((link) => (
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="flex min-h-touch items-center justify-between gap-2 rounded-lg border-2 border-primary-soft bg-background px-3 py-2 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="flex min-h-touch items-center justify-between gap-2 rounded-lg border border-line bg-background px-3 py-2 hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       <span className="flex flex-col">
                         <span className="font-semibold text-primary">{link.label}</span>

@@ -61,7 +61,7 @@ export function TeacherHistoryPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Riwayat Saya</h1>
+        <h1 className="page-title">Riwayat Saya</h1>
         <p className="text-text-muted">Absen masuk Anda. Bawaan 30 hari terakhir.</p>
       </header>
 

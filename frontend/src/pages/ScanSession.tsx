@@ -282,7 +282,7 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <ScanHeader title={`Pindai Kartu Siswa — ${className}`} />
+        <ScanHeader title={`Pindai Kartu Siswa: Kelas ${className}`} />
         <p className="text-text-muted">
           {formatLongDate(bundle.session.date)} · dibuka oleh {bundle.session.opened_by}
         </p>
@@ -295,11 +295,11 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
 
       <ul aria-label="Ringkasan kehadiran" className="flex flex-wrap gap-2">
         {STUDENT_STATUSES.map((s) => (
-          <li key={s} className={`rounded-full border-2 border-primary-soft bg-surface px-3 py-1 font-semibold ${STATUS_TEXT[s]}`}>
+          <li key={s} className={`rounded-full border border-line bg-surface px-3 py-1 font-semibold ${STATUS_TEXT[s]}`}>
             {`${STUDENT_STATUS_LABELS[s]}: ${counts[s]}`}
           </li>
         ))}
-        <li className="rounded-full border-2 border-primary-soft bg-surface px-3 py-1 font-semibold text-text-muted">{`Belum: ${counts.belum}`}</li>
+        <li className="rounded-full border border-line bg-surface px-3 py-1 font-semibold text-text-muted">{`Belum: ${counts.belum}`}</li>
       </ul>
 
       <div data-testid="umpan-balik" aria-live="polite">
@@ -332,7 +332,7 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
             {scanned.map((s) => {
               const status = statuses[s.student_id] as StudentStatus;
               return (
-                <li key={s.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 border-primary-soft bg-surface p-3">
+                <li key={s.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface p-3">
                   <Icon name="success" className="h-5 w-5 text-success" />
                   <span className="font-semibold">{s.full_name}</span>
                   <span className={STATUS_TEXT[status]}>{STUDENT_STATUS_LABELS[status]}</span>
@@ -356,7 +356,7 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
           {students.map((s) => {
             const status = statuses[s.student_id] ?? null;
             return (
-              <li key={s.student_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-primary-soft bg-surface p-3">
+              <li key={s.student_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
                 <div className="flex flex-col">
                   <span className="font-semibold">{s.full_name}</span>
                   <span className="text-text-muted">NIS {s.nis}</span>
@@ -366,7 +366,7 @@ export function ScanSession({ sessionId }: { sessionId: number }) {
                   value={status ?? ''}
                   disabled={!online || saving === s.student_id || pending.has(s.student_id)}
                   onChange={(e) => void changeStatus(s.student_id, e.target.value as StudentStatus)}
-                  className={`min-h-touch rounded-lg border-2 border-primary-soft bg-background px-3 font-semibold ${status ? STATUS_TEXT[status] : 'text-text-muted'}`}
+                  className={`min-h-touch rounded-lg border border-line bg-background px-3 font-semibold ${status ? STATUS_TEXT[status] : 'text-text-muted'}`}
                 >
                   {status === null && (
                     <option value="" disabled>

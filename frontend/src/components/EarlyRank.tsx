@@ -22,7 +22,7 @@ export function EarlyRankList({ label, items, showClass = false }: { label: stri
   return (
     <ol aria-label={label} className="flex flex-col gap-2">
       {items.map((item) => (
-        <li key={item.id} className="flex items-center gap-3 rounded-lg border-2 border-primary-soft bg-background p-2">
+        <li key={item.id} className="flex items-center gap-3 rounded-lg border border-line bg-background p-2">
           <RankBadge rank={item.rank} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-semibold">{item.full_name}</span>

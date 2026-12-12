@@ -5,7 +5,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 import { Icon } from './icons';
 
 export const INPUT_CLASS =
-  'min-h-touch w-full rounded-lg border-2 border-text-muted bg-background px-3 text-base text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary';
+  'min-h-touch w-full rounded-lg border-2 border-text-muted bg-background px-3 text-base text-text transition-colors hover:border-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary disabled:border-line disabled:bg-surface disabled:text-text-muted';
 
 const INVALID_CLASS = 'border-danger';
 

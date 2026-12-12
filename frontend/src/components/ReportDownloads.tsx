@@ -33,7 +33,7 @@ export function SummaryChips({ label, items }: { label: string; items: { text: s
       {items.map((item) => (
         <li
           key={item.text}
-          className={`rounded-full border-2 border-primary-soft bg-surface px-3 py-1 font-semibold ${item.className}`}
+          className={`rounded-full border border-line bg-surface px-3 py-1 font-semibold ${item.className}`}
         >
           {item.text}
         </li>

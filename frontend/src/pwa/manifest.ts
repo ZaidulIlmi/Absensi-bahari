@@ -9,7 +9,7 @@ export const PWA_ICONS = [
 ];
 
 export const pwaManifest: Partial<ManifestOptions> = {
-  name: 'Portal Kehadiran Guru & Siswa — SD Bahari Muhammadiyah 9',
+  name: 'Portal Kehadiran Guru & Siswa · SD Bahari Muhammadiyah 9',
   short_name: 'Kehadiran SB9',
   lang: 'id',
   start_url: '/',

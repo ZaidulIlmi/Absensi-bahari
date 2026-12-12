@@ -139,6 +139,16 @@ describe('AppShell', () => {
     expect(within(screen.getByRole('banner')).getByText('Kepala Sekolah')).toBeInTheDocument();
   });
 
+  it('menu HP: Escape menutup menu dan fokus kembali ke tombol Menu', () => {
+    renderShell('admin');
+    const button = screen.getByRole('button', { name: 'Buka menu' });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
   it('tombol menu (layar HP) membuka dan menutup navigasi', () => {
     renderShell('admin');
     const button = screen.getByRole('button', { name: 'Buka menu' });

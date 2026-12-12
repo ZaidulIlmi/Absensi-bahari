@@ -139,7 +139,7 @@ describe('S04 pindai kartu', () => {
   it('kartu terdaftar → centang hijau, nama + kelas, bunyi, dikirim (API-36), masuk daftar', async () => {
     const { calls } = await openSession();
     renderAt(`/guru/pindai?sesi=${SESSION_ID}`);
-    expect(await screen.findByRole('heading', { level: 1, name: /Pindai Kartu Siswa — 4A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Pindai Kartu Siswa: Kelas 4A/ })).toBeInTheDocument();
     await scan(STUDENTS[0].token);
     const status = await feedbackMessage('status');
     expect(status).toHaveTextContent('Berhasil: Ahmad Fauzi (4A) tercatat Hadir pukul 06.50 WIB');
@@ -161,7 +161,7 @@ describe('S04 pindai kartu', () => {
     vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto), subtle: crypto.subtle });
     const { calls } = await openSession();
     renderAt(`/guru/pindai?sesi=${SESSION_ID}`);
-    await screen.findByRole('heading', { level: 1, name: /Pindai Kartu Siswa — 4A/ });
+    await screen.findByRole('heading', { level: 1, name: /Pindai Kartu Siswa: Kelas 4A/ });
     await scan(STUDENTS[0].token);
     expect(await feedbackMessage('status')).toHaveTextContent('Berhasil: Ahmad Fauzi (4A) tercatat Hadir');
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/sync'))).toBe(true));

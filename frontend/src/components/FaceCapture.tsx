@@ -119,7 +119,7 @@ export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false
       <div
         role="region"
         aria-label="Kotak kamera"
-        className="relative h-[62vh] min-h-80 w-full overflow-hidden rounded-xl border-2 border-primary-soft bg-surface"
+        className="relative h-[62vh] min-h-80 w-full overflow-hidden rounded-xl border border-line bg-surface"
       >
         <video
           ref={video}
@@ -144,7 +144,7 @@ export function FaceCapture({ onSubmit, count = CAPTURE_COUNT, autoStart = false
           <p className="absolute inset-x-0 bottom-0 bg-background p-3 text-center font-semibold" aria-live="polite">
             {phase === 'capturing'
               ? count > 1
-                ? `Foto ${Math.min(taken + 1, count)} dari ${count} — tahan posisi`
+                ? `Foto ${Math.min(taken + 1, count)} dari ${count}, tahan posisi`
                 : 'Tahan posisi…'
               : 'Memeriksa wajah…'}
           </p>

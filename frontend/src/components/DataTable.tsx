@@ -55,15 +55,15 @@ export function DataTable<T>({
   return (
     <div className="flex flex-col gap-3">
       {/* F-19 (WCAG 2.1.1): di HP tabel bisa digeser ke samping; wadahnya bisa difokus agar bisa digeser dengan papan ketik. */}
-      <div role="region" aria-labelledby={captionId} tabIndex={0} className="overflow-x-auto rounded-lg border-2 border-primary-soft">
-        <table className="w-full border-collapse text-left text-base">
-          <caption id={captionId} className="p-3 text-left font-semibold">
+      <div role="region" aria-labelledby={captionId} tabIndex={0} className="overflow-x-auto rounded-xl border border-line bg-background">
+        <table className="tabular w-full border-collapse text-left text-base">
+          <caption id={captionId} className="px-4 py-3 text-left text-lg font-bold">
             {caption}
           </caption>
-          <thead className="bg-primary-soft">
+          <thead className="border-t border-line bg-surface">
             <tr>
               {columns.map((column) => (
-                <th key={column.key} scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+                <th key={column.key} scope="col" className="whitespace-nowrap px-4 py-3 font-bold text-text-muted">
                   {column.header}
                 </th>
               ))}
@@ -78,7 +78,7 @@ export function DataTable<T>({
               </tr>
             ) : (
               visible.map((row) => (
-                <tr key={rowKey(row)} className="border-t border-primary-soft even:bg-surface">
+                <tr key={rowKey(row)} className="border-t border-line hover:bg-primary-soft">
                   {columns.map((column) => (
                     <td key={column.key} className="px-4 py-3">
                       {column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? '')}

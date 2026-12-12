@@ -117,7 +117,7 @@ export function TeacherCheckInPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">Absen Masuk</h1>
+          <h1 className="page-title">Absen Masuk</h1>
         </div>
         <p className="text-text-muted">Lokasi dicek dulu, lalu foto wajah. Foto tidak disimpan.</p>
       </header>

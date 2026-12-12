@@ -19,6 +19,10 @@ const SWATCH_CLASS: Record<TokenName, string> = {
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',
+  brand: 'bg-brand',
+  'on-brand': 'bg-on-brand',
+  sand: 'bg-sand',
+  line: 'bg-line',
 };
 
 interface DemoRow {
@@ -48,7 +52,7 @@ export function PreviewPage({ role, onRoleChange }: PreviewPageProps) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Portal Kehadiran Guru &amp; Siswa</h1>
+        <h1 className="page-title">Portal Kehadiran Guru &amp; Siswa</h1>
         <p className="text-text-muted">
           Pratinjau tema dan komponen untuk pengembang (data contoh, bukan data sekolah).
         </p>

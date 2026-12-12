@@ -91,7 +91,7 @@ export function TeacherHomePage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">Beranda</h1>
+          <h1 className="page-title">Beranda</h1>
         </div>
         {data && (
           <p className="text-text-muted">
@@ -104,8 +104,8 @@ export function TeacherHomePage() {
       {me.error && !offlineMode && <StatusMessage variant="danger">{me.error}</StatusMessage>}
       {offlineMode && (
         <>
-          <section aria-labelledby="absen-hari-ini" className="flex flex-col items-start gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
-            <h2 id="absen-hari-ini" className="text-xl font-bold">
+          <section aria-labelledby="absen-hari-ini" className="flex flex-col items-start gap-3 rounded-xl border-2 border-primary bg-primary-soft p-4 sm:p-5">
+            <h2 id="absen-hari-ini" className="text-2xl font-extrabold">
               Absen masuk hari ini
             </h2>
             <StatusMessage variant="warning">Tidak ada internet. Anda tetap bisa absen tanpa internet.</StatusMessage>
@@ -120,8 +120,9 @@ export function TeacherHomePage() {
 
       {data && (
         <>
-          <section aria-labelledby="absen-hari-ini" className="flex flex-col gap-3 rounded-xl border-2 border-primary-soft bg-surface p-4">
-            <h2 id="absen-hari-ini" className="text-xl font-bold">
+          {/* Tugas utama guru setiap pagi, jadi satu-satunya panel berbingkai biru tebal di Beranda. */}
+          <section aria-labelledby="absen-hari-ini" className="flex flex-col gap-3 rounded-xl border-2 border-primary bg-primary-soft p-4 sm:p-5">
+            <h2 id="absen-hari-ini" className="text-2xl font-extrabold">
               Absen masuk hari ini
             </h2>
             <TodayCard today={data.today} />
@@ -129,7 +130,7 @@ export function TeacherHomePage() {
 
           {data.teacher.face_enrolled && <OfflineStatusCard />}
 
-          <section aria-labelledby="kelas-wali" className="flex flex-col gap-2 rounded-xl border-2 border-primary-soft bg-surface p-4">
+          <section aria-labelledby="kelas-wali" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
             <h2 id="kelas-wali" className="text-xl font-bold">
               Kelas wali
             </h2>
@@ -146,7 +147,7 @@ export function TeacherHomePage() {
             )}
           </section>
 
-          <section aria-labelledby="paling-awal" className="flex flex-col gap-4 rounded-xl border-2 border-primary-soft bg-surface p-4">
+          <section aria-labelledby="paling-awal" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
             <h2 id="paling-awal" className="text-xl font-bold">
               Datang paling awal bulan ini
             </h2>

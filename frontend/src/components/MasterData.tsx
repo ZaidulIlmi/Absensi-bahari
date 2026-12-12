@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon } from './icons';
+import { Note } from './Note';
 
 /** Chip status: "Aktif" biru muda / "Nonaktif" bergaris abu. */
 export function ActiveBadge({ active }: { active: boolean }) {
@@ -31,7 +32,7 @@ export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit:
 
 /** Keterangan untuk Kepala Sekolah (Tabel 3.7 C300: baca saja). */
 export function ReadOnlyNote({ what }: { what: string }) {
-  return <p className="text-text-muted">Mode baca saja: hanya Admin TU yang bisa mengubah data {what}.</p>;
+  return <Note icon="eye">Mode baca saja: hanya Admin TU yang bisa mengubah data {what}.</Note>;
 }
 
 export function CheckboxField({

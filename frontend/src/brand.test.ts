@@ -48,11 +48,34 @@ describe('ikon peramban dan aplikasi', () => {
       expect(icon.type).toBe('image/png');
       expect(existsSync(`public${icon.src}`), icon.src).toBe(true);
     }
-    expect(pwaManifest.name).toBe('Portal Kehadiran Guru & Siswa — SD Bahari Muhammadiyah 9');
+    expect(pwaManifest.name).toBe('Portal Kehadiran Guru & Siswa · SD Bahari Muhammadiyah 9');
     expect(pwaManifest.theme_color).toBe('#1B5FAA');
   });
 
   it('ikon iPhone tidak transparan (iOS mengisi bagian transparan dengan hitam)', () => {
     expect(png('public/apple-touch-icon.png').colorType).not.toBe(RGBA);
+  });
+});
+
+// D-55: font Plus Jakarta Sans (dirancang di Indonesia), disimpan di dalam aplikasi, bukan dari
+// layanan luar (CSP font-src 'self'), dan ikut di-cache PWA agar tetap tampil tanpa internet.
+describe('font aplikasi', () => {
+  it('Plus Jakarta Sans dimuat dari paket lokal dan menjadi font dasar', () => {
+    const main = readFileSync('src/main.tsx', 'utf8');
+    const css = readFileSync('src/index.css', 'utf8');
+    expect(main).toContain("import '@fontsource-variable/plus-jakarta-sans/wght.css';");
+    expect(css).toMatch(/font-family:\s*'Plus Jakarta Sans Variable'/);
+  });
+
+  it('berkas font huruf Latin ikut di-cache untuk mode tanpa internet', () => {
+    const config = readFileSync('vite.config.ts', 'utf8');
+    expect(config).toContain('plus-jakarta-sans-latin');
+  });
+});
+
+describe('font dan CSP', () => {
+  it('berkas font tidak disisipkan sebagai data: (CSP font-src self)', () => {
+    const config = readFileSync('vite.config.ts', 'utf8');
+    expect(config).toMatch(/assetsInlineLimit:[^\n]*\.woff2[^\n]*false/);
   });
 });

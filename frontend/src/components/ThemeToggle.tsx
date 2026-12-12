@@ -12,7 +12,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg border-2 border-current"
+      className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg border-2 border-current transition-shadow hover:ring-2 hover:ring-current"
     >
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
     </button>

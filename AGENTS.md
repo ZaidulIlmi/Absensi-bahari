@@ -136,6 +136,10 @@ Semua warna ditulis sebagai token (CSS variable / Tailwind theme), tidak boleh a
 | `success` | `#1E7A3A` | `#57C27A` | Pesan berhasil (hijau) |
 | `warning` | `#8A5200` | `#F2B84B` | Tersimpan sementara / peringatan (kuning) |
 | `danger` | `#C62828` | `#EF6B6B` | Pesan gagal (merah) |
+| `brand` | `#1B5FAA` | `#0E3460` | Pita header dan panel sekolah di halaman Masuk (D-55) |
+| `on-brand` | `#FFFFFF` | `#FFFFFF` | Teks di atas pita `brand` |
+| `sand` | `#F6EEE1` pasir | `#29261F` | Latar catatan keterangan (bukan pesan status), kartu nama di menu (D-55) |
+| `line` | `#D3E0EE` | `#24405F` | Garis tipis panel, tabel, dan pemisah (bukan teks) |
 
 Aturan tema:
 - Pink hanya untuk aksen dan penanda, **tidak dipakai untuk pesan gagal** agar tidak tertukar dengan merah.

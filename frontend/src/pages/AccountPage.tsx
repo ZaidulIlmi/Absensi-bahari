@@ -61,9 +61,9 @@ export function AccountPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">Akun Saya</h1>
+      <h1 className="page-title">Akun Saya</h1>
 
-      <section aria-labelledby="judul-profil" className="rounded-xl border-2 border-primary-soft bg-surface p-4">
+      <section aria-labelledby="judul-profil" className="rounded-xl border border-line bg-surface p-4">
         <h2 id="judul-profil" className="mb-2 text-xl font-bold">
           Profil
         </h2>
