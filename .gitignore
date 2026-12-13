@@ -37,6 +37,8 @@ frontend/playwright/.cache/
 # Editor / OS
 .vscode/
 .idea/
+# Perkakas agent lokal (skill pihak ketiga), tidak masuk repo
+.claude/
 .DS_Store
 Thumbs.db
 
