@@ -50,7 +50,7 @@ class UserOut(BaseModel):
     full_name: str
     role: str
     nip: str | None
-    # F-09: status rekam wajah (hanya guru; null untuk peran lain).
+    # F-09: status rekam wajah pemilik profil guru (guru dan Kepala Sekolah; null untuk Admin TU).
     face_enrolled: bool | None = None
     face_enrolled_at: UtcDateTime | None = None
 
@@ -79,8 +79,10 @@ def _dummy_hash() -> str:
 
 
 def _profile_of(db: Session, user: User) -> TeacherProfile | None:
-    if user.role != "guru":
-        return None
+    """Profil guru pemilik akun; Kepala Sekolah dianggap guru (punya NIP dan bisa absen).
+
+    Admin TU tidak punya profil, jadi NIP dan status wajahnya null.
+    """
     return db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == user.id))
 
 

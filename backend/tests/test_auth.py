@@ -38,8 +38,8 @@ def add_user(conn, **overrides) -> int:
     return make_user(conn, **values)
 
 
-def add_teacher(conn, nip: str, **overrides) -> int:
-    user_id = add_user(conn, role="guru", **overrides)
+def add_teacher(conn, nip: str, role: str = "guru", **overrides) -> int:
+    user_id = add_user(conn, role=role, **overrides)
     insert(conn, "teacher_profiles", user_id=user_id, nip=nip)
     return user_id
 
@@ -226,6 +226,40 @@ def test_me_menampilkan_status_wajah_setelah_rekam(client, conn):
     body = client.get("/api/auth/me", headers=bearer(token)).json()
     assert body["face_enrolled"] is True
     assert body["face_enrolled_at"] == "2026-12-10T01:00:00Z"
+
+
+def test_me_kepsek_menampilkan_nip_dan_status_wajah(client, conn):
+    """F-03/F-09: Kepala Sekolah adalah akun guru — API-02 mengirim NIP dan status wajahnya."""
+    user_id = add_teacher(
+        conn,
+        nip="NIP-KEPSEK-1",
+        role="kepsek",
+        username="kepsek.wajah",
+        full_name="Bu Kepala Sekolah",
+    )
+    conn.exec_driver_sql(
+        "UPDATE teacher_profiles SET face_enrolled = 1, face_enrolled_at = '2026-12-10 01:00:00' "
+        f"WHERE user_id = {user_id}"
+    )
+    token = create_access_token(user_id=user_id, role="kepsek")
+    body = client.get("/api/auth/me", headers=bearer(token)).json()
+    assert body["role"] == "kepsek"
+    assert body["full_name"] == "Bu Kepala Sekolah"
+    assert body["nip"] == "NIP-KEPSEK-1"
+    assert body["face_enrolled"] is True
+    assert body["face_enrolled_at"] == "2026-12-10T01:00:00Z"
+
+
+def test_login_kepsek_mengirim_profil_guru(client, conn):
+    """F-03/F-09: login Kepala Sekolah membawa NIP dan status rekam wajah dari profil."""
+    add_teacher(conn, nip="NIP-KEPSEK-2", role="kepsek", username="kepsek.login")
+    response = login(client, "kepsek.login")
+    assert response.status_code == 200
+    user = response.json()["user"]
+    assert user["role"] == "kepsek"
+    assert user["nip"] == "NIP-KEPSEK-2"
+    assert user["face_enrolled"] is False
+    assert user["face_enrolled_at"] is None
 
 
 def test_token_kedaluwarsa_401(client, conn):
