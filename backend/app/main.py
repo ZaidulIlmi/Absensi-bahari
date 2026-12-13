@@ -112,6 +112,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_limiter = LoginAttemptLimiter(
         settings.login_max_attempts, settings.login_lockout_minutes * 60
     )
+    # D-57: pembatas kedua per alamat IP saja (semua username), menahan banjir percobaan gagal.
+    app.state.login_ip_limiter = LoginAttemptLimiter(
+        settings.login_ip_max_attempts, settings.login_ip_lockout_minutes * 60
+    )
     for router in API_ROUTERS:
         app.include_router(router, prefix="/api")
     return app

@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_login_limiter, require_api
+from app.api.deps import get_db, get_login_ip_limiter, get_login_limiter, require_api
 from app.api.schemas import UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
@@ -121,6 +121,20 @@ def _too_many(retry_after: int):
     )
 
 
+# D-57: `login_blocked` tidak ditulis untuk setiap permintaan yang ditolak (bisa jutaan baris
+# audit). Ditulis pada penolakan pertama, lalu pada penolakan ke-10, 100, 1.000, ... sehingga
+# besarnya banjir tetap terlihat di log audit tanpa membuat tabelnya membengkak.
+_BLOCK_LOG_STEPS = (1, 10, 100, 1_000, 10_000, 100_000, 1_000_000)
+
+
+def _log_block_once(limiter: LoginAttemptLimiter, key: str) -> int:
+    """Catat penolakan; kembalikan urutannya bila baris audit perlu ditulis, 0 bila tidak."""
+    count = limiter.register_block(key)
+    if count in _BLOCK_LOG_STEPS:
+        return count
+    return 0
+
+
 @router.post(
     "/login",
     response_model=LoginResponse,
@@ -132,19 +146,32 @@ def login(
     request: Request,
     db: Session = Depends(get_db),
     limiter: LoginAttemptLimiter = Depends(get_login_limiter),
+    ip_limiter: LoginAttemptLimiter = Depends(get_login_ip_limiter),
     settings: Settings = Depends(get_settings),
 ) -> LoginResponse:
     """API-01 (SB9-F-08): login dengan username/NIP + kata sandi, terima JWT."""
     info = request_info(request)
     logged_name = body.username[:MAX_LOGGED_USERNAME]
     key = f"{info['ip']}|{body.username.casefold()}"
+    ip_key = f"ip|{info['ip']}"
 
-    retry_after = limiter.retry_after(key)
-    if retry_after is not None:
-        record_audit(
-            db, "login_blocked", actor_user_id=None, detail={"username": logged_name, **info}
-        )
-        db.commit()
+    # D-57: kunci per akun dan kunci per IP diperiksa lebih dulu, keduanya tanpa verifikasi sandi.
+    for locked_limiter, locked_key, scope in (
+        (limiter, key, "account"),
+        (ip_limiter, ip_key, "ip"),
+    ):
+        retry_after = locked_limiter.retry_after(locked_key)
+        if retry_after is None:
+            continue
+        blocked = _log_block_once(locked_limiter, locked_key)
+        if blocked:
+            record_audit(
+                db,
+                "login_blocked",
+                actor_user_id=None,
+                detail={"username": logged_name, "scope": scope, "attempts": blocked, **info},
+            )
+            db.commit()
         raise _too_many(retry_after)
 
     user = _find_user(db, body.username)
@@ -152,6 +179,7 @@ def login(
         if user is None:
             verify_password(body.password, _dummy_hash())
         limiter.register_failure(key)
+        ip_limiter.register_failure(ip_key)
         record_audit(
             db,
             "login_failed",
@@ -177,6 +205,9 @@ def login(
         raise api_error(403, "account_inactive", MSG_INACTIVE)
 
     limiter.reset(key)
+    # D-57: login yang berhasil mengosongkan hitungan per IP juga, supaya guru yang salah sandi
+    # beberapa kali tidak menahan seluruh sekolah (satu IP). Penyalahgunaan tetap butuh sandi benar.
+    ip_limiter.reset(ip_key)
     if needs_rehash(user.password_hash):  # pragma: no cover - hanya saat parameter argon2 naik
         user.password_hash = hash_password(body.password)
     record_audit(db, "login_success", actor_user_id=user.id, detail=info)

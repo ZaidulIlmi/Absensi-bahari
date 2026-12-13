@@ -72,3 +72,26 @@ def test_memori_dibatasi():
         limiter.register_failure(f"k{i}")
         clock.now += 0.01
     assert len(limiter) <= 10
+
+
+def test_register_block_menghitung_penolakan_selama_kunci():
+    """D-57: hitungan penolakan dipakai agar `login_blocked` tidak ditulis tiap permintaan."""
+    limiter, clock = make()
+    assert limiter.register_block("k") == 0  # belum terkunci
+    for _ in range(3):
+        limiter.register_failure("k")
+    assert limiter.register_block("k") == 1
+    assert limiter.register_block("k") == 2
+    assert limiter.register_block("k") == 3
+
+
+def test_register_block_mulai_dari_nol_pada_kunci_baru():
+    limiter, clock = make()
+    for _ in range(3):
+        limiter.register_failure("k")
+    assert limiter.register_block("k") == 1
+    clock.now += 61  # kunci habis
+    assert limiter.register_block("k") == 0
+    for _ in range(3):
+        limiter.register_failure("k")
+    assert limiter.register_block("k") == 1  # kunci baru, bukan melanjutkan hitungan lama

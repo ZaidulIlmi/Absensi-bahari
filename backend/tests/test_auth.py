@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.core.config import Settings
 from app.core.jwt import create_access_token
 from app.core.security import hash_password, verify_password
 from app.db.models import AuditLog, User
@@ -28,6 +29,21 @@ MSG_INACTIVE = "Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha"
 @pytest.fixture
 def client(session: Session) -> TestClient:
     app = create_app()
+    app.dependency_overrides[get_db] = lambda: session
+    return TestClient(app)
+
+
+@pytest.fixture
+def client_ip_limit(session: Session) -> TestClient:
+    """D-57: aplikasi dengan batas per-IP kecil, agar tes tidak perlu 100 percobaan gagal."""
+    app = create_app(
+        Settings(
+            _env_file=None,
+            login_ip_max_attempts=5,
+            login_ip_lockout_minutes=5,
+            jwt_secret="rahasia-uji-yang-cukup-panjang-32",
+        )
+    )
     app.dependency_overrides[get_db] = lambda: session
     return TestClient(app)
 
@@ -160,6 +176,48 @@ def test_login_dikunci_setelah_5_kali_gagal(client, session, conn):
     # akun lain dari perangkat yang sama tidak ikut terkunci
     add_user(conn, username="guru.lain")
     assert login(client, "guru.lain").status_code == 200
+
+
+def test_login_blocked_tidak_ditulis_untuk_setiap_permintaan(client, session, conn):
+    """D-57: percobaan saat terkunci hanya dicatat pada penolakan ke-1, 10, 100, ... ."""
+    add_user(conn, username="guru.banjir")
+    for _ in range(5):
+        assert login(client, "guru.banjir", "salah").status_code == 401
+    for _ in range(20):
+        assert login(client, "guru.banjir", "salah").status_code == 429
+    # 1 penolakan (yang ke-1) + 1 penolakan ke-10; penolakan ke-2..9 dan 11..20 tidak dicatat.
+    blocked = audit(session, "login_blocked")
+    assert [json.loads(row.detail)["attempts"] for row in blocked] == [1, 10]
+    assert all(json.loads(row.detail)["scope"] == "account" for row in blocked)
+
+
+def test_login_dibatasi_per_ip_walau_username_diganti_ganti(client_ip_limit, session, conn):
+    """D-57: mengganti username tidak boleh membuat percobaan gagal tercatat tanpa batas."""
+    client = client_ip_limit
+    for i in range(4):
+        assert login(client, f"asing.{i}", "salah").status_code == 401
+    assert login(client, "asing.baru", "salah").status_code == 401
+    response = login(client, "asing.lagi", "salah")
+    assert response.status_code == 429
+    assert response.json()["detail"]["code"] == "too_many_attempts"
+    assert 0 < int(response.headers["Retry-After"]) <= 5 * 60
+    blocked = audit(session, "login_blocked")
+    assert [json.loads(row.detail)["scope"] for row in blocked] == ["ip"]
+    # akun yang benar-benar ada pun tertahan selama kunci IP berlaku (jaringan sedang dibanjiri)
+    add_user(conn, username="guru.benar")
+    assert login(client, "guru.benar").status_code == 429
+
+
+def test_login_berhasil_mereset_hitungan_per_ip(client_ip_limit, conn):
+    """D-57: login berhasil mengosongkan kunci IP, jadi salah sandi tidak menahan sekolah."""
+    client = client_ip_limit
+    add_user(conn, username="guru.ip")
+    for _ in range(4):
+        assert login(client, "guru.ip", "salah").status_code == 401
+    assert login(client, "guru.ip").status_code == 200
+    for _ in range(4):
+        assert login(client, "guru.ip", "salah").status_code == 401
+    assert login(client, "guru.ip").status_code == 200
 
 
 def test_login_berhasil_mereset_hitungan_gagal(client, conn):

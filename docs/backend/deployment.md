@@ -78,6 +78,8 @@ Di server: `/etc/sb9/sb9.env`, dibuat `install.sh`. Di komputer pengembang: sali
 | `JWT_EXPIRE_MINUTES` | `480` | Masa berlaku sesi login (menit), 5–10080. Bawaan 8 jam (F-03) |
 | `LOGIN_MAX_ATTEMPTS` | `5` | Gagal login berturut-turut per (IP, username) sebelum dikunci (F-03) |
 | `LOGIN_LOCKOUT_MINUTES` | `15` | Lama kunci login (menit) (F-03) |
+| `LOGIN_IP_MAX_ATTEMPTS` | `100` | Gagal login per alamat IP untuk **semua** username sebelum IP itu dikunci (D-57). Sengaja longgar karena satu sekolah memakai satu IP publik |
+| `LOGIN_IP_LOCKOUT_MINUTES` | `5` | Lama kunci per IP (menit) (D-57) |
 | `FACE_EMBEDDING_KEY` | base64 32 byte acak | Kunci AES-256 embedding wajah (F-09). **Hilang = semua guru rekam wajah ulang.** `install.sh` membuatnya sekali dan tidak pernah menimpanya |
 | `ALLOWED_HOSTS` | `kehadiran.sdbahari9.sch.id` | Wajib di produksi (F-17) |
 | `CORS_ORIGINS` | `https://kehadiran.sdbahari9.sch.id` | Asal frontend, dipisah koma, wajib `https://` di produksi |
@@ -288,6 +290,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --
 
 - **F-02:** server MariaDB memakai `default-time-zone = '+00:00'` (aplikasi tetap memaksa UTC per koneksi, D-20). Seed aman diulang.
 - **F-03:** **satu worker** (`--workers 1`), karena pembatas percobaan login ada di memori proses (D-29). uvicorn wajib `--proxy-headers --forwarded-allow-ips 127.0.0.1` dan Nginx mengirim `X-Forwarded-For`, agar IP di log audit dan kunci login adalah IP pengguna. Restart server = hitungan gagal login kembali nol.
+- **D-57:** dua pembatas login berjalan berdampingan: per (IP, username) 5 gagal/15 menit, dan per IP 100 gagal/5 menit untuk semua username. Yang kedua menjaga agar percobaan gagal tidak menulis `audit_logs` tanpa batas dengan mengganti-ganti username. Naikkan `LOGIN_IP_MAX_ATTEMPTS` bila satu sekolah punya lebih dari ±100 salah sandi per 5 menit (mis. awal tahun ajaran).
 - **F-06 / F-09:** `client_max_body_size 8m` di Nginx (sama dengan `MAX_REQUEST_BYTES`); `python-multipart` dan `tzdata` terpasang otomatis.
 - **F-09:** model dimuat sekali saat uvicorn mulai (log "Model wajah belum dimuat" bila file belum ada; fitur lain tetap jalan).
 - **F-11:** Nginx menyajikan `/models/` dari `/opt/sb9/models/` (HP mengunduh file yang sama dan mencocokkan SHA-256); `/ort/` ikut di `dist/ort/`; `index.html` dan `sw.js` tanpa cache. HTTPS wajib (service worker, kamera, lokasi).

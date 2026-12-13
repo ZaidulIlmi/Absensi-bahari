@@ -36,6 +36,17 @@ describe('describeDetail', () => {
   it('teks lama', () => {
     expect(describeDetail({ teks: 'catatan lama' })).toEqual([['Catatan', 'catatan lama']]);
   });
+
+  it('login diblokir: jenis kunci dan urutan penolakan diterjemahkan (D-57)', () => {
+    expect(describeDetail({ username: 'tebak.tebak', scope: 'ip', attempts: 10, ip: '36.80.1.7' })).toEqual([
+      ['Username dicoba', 'tebak.tebak'],
+      ['Jenis kunci', 'seluruh jaringan (alamat IP)'],
+      ['Penolakan ke', '10'],
+      ['IP', '36.80.1.7'],
+    ]);
+    expect(describeDetail({ scope: 'account' })).toEqual([['Jenis kunci', 'akun ini (IP + username)']]);
+    expect(describeDetail({ scope: 'lainnya' })).toEqual([['Jenis kunci', 'lainnya']]);
+  });
 });
 
 describe('isFailureAction', () => {

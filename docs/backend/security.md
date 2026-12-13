@@ -31,6 +31,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 
 - Kunci per **(alamat IP, username)**: 5 kali gagal dalam 15 menit → dikunci 15 menit (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES`). Selama terkunci, kata sandi benar pun ditolak (429 + `Retry-After`).
 - Per (IP, username), bukan per username saja, agar orang luar tidak bisa mengunci akun guru dari jaringan lain; bukan per IP saja, karena guru satu sekolah memakai Wi-Fi (IP) yang sama.
+- **Kunci kedua per alamat IP saja** (D-57): 100 gagal dalam 5 menit untuk **semua** username → IP itu dikunci 5 menit (`LOGIN_IP_MAX_ATTEMPTS`, `LOGIN_IP_LOCKOUT_MINUTES`). Tanpa ini, orang luar bisa mengganti-ganti username dan menyuruh server menulis baris `audit_logs` tanpa batas. Batasnya sengaja jauh lebih longgar daripada batas per akun, dan login berhasil mengosongkan keduanya.
 - Login berhasil mengosongkan hitungan. Ganti kata sandi punya kunci sendiri per pengguna (5 kali sandi lama salah).
 - Disimpan di memori proses (`app/core/rate_limit.py`, maks. 10.000 kunci) → jalankan uvicorn **satu worker** dan di belakang Nginx dengan `--proxy-headers` (D-29, `deployment.md`).
 
@@ -62,7 +63,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   |---|---|---|
   | `login_success` | pengguna | IP, user agent |
   | `login_failed` | pengguna bila akunnya ada, selain itu kosong | username yang dicoba, `reason` (`unknown_user` / `wrong_password` / `inactive`), IP, user agent |
-  | `login_blocked` | — | username, IP, user agent |
+  | `login_blocked` | — | username, `scope` (`account` = kunci per akun, `ip` = kunci per alamat IP), `attempts` (penolakan ke berapa), IP, user agent. **Tidak** ditulis untuk setiap permintaan: hanya penolakan ke-1, 10, 100, 1.000, … (D-57) |
   | `password_changed` | pengguna | IP, user agent |
   | `password_change_failed` | pengguna | IP, user agent |
   | `teacher_created` (F-05) | Admin TU | `teacher_id`, `user_id`, username, NIP, nama, IP, user agent |

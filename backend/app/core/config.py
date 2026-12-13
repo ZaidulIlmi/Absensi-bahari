@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     # F-03: pembatasan tebak kata sandi per (alamat IP, username).
     login_max_attempts: int = Field(default=5, ge=1, le=100)
     login_lockout_minutes: int = Field(default=15, ge=1, le=24 * 60)
+    # D-57: batas kedua per alamat IP saja, tanpa peduli username, agar percobaan gagal tidak bisa
+    # menulis log audit tanpa batas dengan mengganti-ganti username. Sengaja jauh lebih longgar
+    # daripada batas per akun, karena satu sekolah memakai satu IP publik yang sama.
+    login_ip_max_attempts: int = Field(default=100, ge=1, le=1000)
+    login_ip_lockout_minutes: int = Field(default=5, ge=1, le=24 * 60)
+
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
     # F-17 (SB9-NF-08, D-51): nama domain yang dilayani (header Host). "*" hanya untuk

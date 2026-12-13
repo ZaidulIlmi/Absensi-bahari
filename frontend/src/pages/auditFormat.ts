@@ -3,6 +3,8 @@
 const KEY_LABELS: Record<string, string> = {
   username: 'Username dicoba',
   reason: 'Alasan',
+  scope: 'Jenis kunci',
+  attempts: 'Penolakan ke',
   ip: 'IP',
   user_agent: 'Perangkat',
   teks: 'Catatan',
@@ -14,11 +16,18 @@ const REASON_LABELS: Record<string, string> = {
   inactive: 'akun nonaktif',
 };
 
+// D-57: `login_blocked` bisa berasal dari kunci per akun atau kunci per alamat IP.
+const SCOPE_LABELS: Record<string, string> = {
+  account: 'akun ini (IP + username)',
+  ip: 'seluruh jaringan (alamat IP)',
+};
+
 // Urutan tampil: kunci yang dikenal dulu, lalu sisanya sesuai urutan dari server.
-const ORDER = ['username', 'reason', 'teks', 'ip', 'user_agent'];
+const ORDER = ['username', 'reason', 'scope', 'attempts', 'teks', 'ip', 'user_agent'];
 
 function valueText(key: string, value: unknown): string {
   if (key === 'reason' && typeof value === 'string') return REASON_LABELS[value] ?? value;
+  if (key === 'scope' && typeof value === 'string') return SCOPE_LABELS[value] ?? value;
   if (typeof value === 'boolean') return value ? 'ya' : 'tidak';
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);

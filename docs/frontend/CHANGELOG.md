@@ -203,3 +203,8 @@
 - Tes: `src/brand.test.ts` (berkas logo dan ikon, ukuran, transparansi, manifest), `Logo.test.tsx` kini memastikan logo asli (bukan pengganti) yang tampil.
 - S01: bingkai lingkaran biru (untuk pengganti lama) dihapus; logo oval tampil 112 px tanpa bingkai.
 - Tangkapan layar di `docs/frontend/img/` dibuat ulang (e2e 5 peramban: 648 lulus; 1 gagal karena beban di Firefox, lulus 21/21 saat diulang sendiri).
+
+## 2026-12-14 — Log audit: rincian kunci login (F-04, D-57)
+- `src/pages/auditFormat.ts`: kunci `scope` (Jenis kunci: akun ini / seluruh jaringan) dan `attempts` (Penolakan ke) diterjemahkan ke bahasa Indonesia; keduanya tampil setelah `reason` pada baris `login_blocked`.
+- Tidak ada layar baru dan tidak ada perubahan pemanggilan API; hanya label rincian.
+- Tes: `src/pages/auditFormat.test.ts` (+1, 7 lulus).

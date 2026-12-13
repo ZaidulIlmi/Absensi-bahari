@@ -167,9 +167,9 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
   | 401 | `invalid_credentials` | Gagal: Username/NIP atau kata sandi salah | Username/NIP tidak ada **atau** kata sandi salah (pesan sama, tidak membocorkan akun mana yang ada) |
   | 403 | `account_inactive` | Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha | Kata sandi **benar** tetapi akun nonaktif (C200 UC-01 4c–4d). Bila sandi salah tetap 401 |
   | 422 | — | — | Field kosong/hilang |
-  | 429 | `too_many_attempts` | Gagal: Terlalu banyak percobaan. Coba lagi dalam 15 menit | 5 kali gagal dalam 15 menit dari IP yang sama untuk username yang sama; kata sandi benar pun ditolak sampai kunci habis |
+  | 429 | `too_many_attempts` | Gagal: Terlalu banyak percobaan. Coba lagi dalam 15 menit | 5 kali gagal dalam 15 menit dari IP yang sama untuk username yang sama; kata sandi benar pun ditolak sampai kunci habis. D-57: bila satu IP mencatat 100 gagal dalam 5 menit untuk username apa pun, seluruh IP itu ditolak sementara (`Retry-After` ≤ 5 menit) |
 
-- **Log audit:** `login_success` (pelaku = pengguna), `login_failed` (`reason`: `unknown_user` / `wrong_password` / `inactive`), `login_blocked`. Detail berisi username yang dicoba, IP, dan user agent; **kata sandi tidak pernah dicatat**.
+- **Log audit:** `login_success` (pelaku = pengguna), `login_failed` (`reason`: `unknown_user` / `wrong_password` / `inactive`), `login_blocked` (`scope`, `attempts`). Detail berisi username yang dicoba, IP, dan user agent; **kata sandi tidak pernah dicatat**. D-57: `login_blocked` hanya ditulis pada penolakan ke-1, 10, 100, 1.000, … agar tabel audit tidak bisa digemukkan lewat permintaan yang ditolak.
 - **Waktu proses:** rata-rata 0,096 detik, maks. 0,122 detik (20 kali, tes otomatis); target ≤ 2 detik.
 - **Kode spesifikasi:** SB9-F-08, SB9-C-01, SB9-NF-07 (audit).
 - **Tes:** `backend/tests/test_auth.py` (bagian API-01), `test_rate_limit.py`, `test_jwt.py`.

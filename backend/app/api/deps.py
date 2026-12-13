@@ -51,6 +51,11 @@ def get_login_limiter(request: Request) -> LoginAttemptLimiter:
     return request.app.state.login_limiter
 
 
+def get_login_ip_limiter(request: Request) -> LoginAttemptLimiter:
+    """D-57: pembatas login per alamat IP saja, tanpa peduli username."""
+    return request.app.state.login_ip_limiter
+
+
 def _unauthorized(code: str):
     return api_error(401, code, TOKEN_MESSAGES[code], headers={"WWW-Authenticate": "Bearer"})
 

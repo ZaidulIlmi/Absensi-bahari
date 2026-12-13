@@ -9,10 +9,10 @@
 
 | File | Kasus |
 |---|---|
-| `tests/test_auth.py` (32 tes) | Login benar dengan username dan dengan NIP; spasi dibuang; sandi salah → 401 pesan C200; username tidak ada → pesan sama; akun nonaktif → 403 hanya bila sandi benar; isian kosong 422; audit berhasil/gagal (IP, alasan, tanpa kata sandi); kunci setelah 5 gagal (429, `Retry-After`, sandi benar pun ditolak, akun lain tidak ikut); login berhasil mereset hitungan; kunci tidak peka huruf; **waktu login ≤ 2 detik (20 kali)**; `/me` tanpa token 401 + `WWW-Authenticate`; `/me` berisi NIP guru; **token kedaluwarsa 401 `token_expired`**; token rusak 401; akun dinonaktifkan setelah login langsung ditolak; peran dari database bukan token; pengguna terhapus 401; ganti sandi berhasil/lama salah/terlalu pendek/terlalu panjang/sama/kunci 5 kali/perlu login |
+| `tests/test_auth.py` (35 tes) | Login benar dengan username dan dengan NIP; spasi dibuang; sandi salah → 401 pesan C200; username tidak ada → pesan sama; akun nonaktif → 403 hanya bila sandi benar; isian kosong 422; audit berhasil/gagal (IP, alasan, tanpa kata sandi); kunci setelah 5 gagal (429, `Retry-After`, sandi benar pun ditolak, akun lain tidak ikut); login berhasil mereset hitungan; kunci tidak peka huruf; **waktu login ≤ 2 detik (20 kali)**; `/me` tanpa token 401 + `WWW-Authenticate`; `/me` berisi NIP guru; **token kedaluwarsa 401 `token_expired`**; token rusak 401; akun dinonaktifkan setelah login langsung ditolak; peran dari database bukan token; pengguna terhapus 401; ganti sandi berhasil/lama salah/terlalu pendek/terlalu panjang/sama/kunci 5 kali/perlu login; **D-57: `login_blocked` hanya pada penolakan ke-1 dan ke-10; ganti-ganti username tetap kena kunci per IP (`scope: ip`); login berhasil mengosongkan kunci IP** |
 | `tests/test_permissions.py` (9 tes) | Peta peran = salinan Tabel 3.5+3.7 di `tests/c300_spec.py`; ID tidak dikenal ditolak; **setiap peran × setiap API-02..44 → 200/403**; pesan 403; tanpa token 401; setiap rute asli punya `x-api-id` + `require_api`; semua path OpenAPI berasal dari `API_ROUTERS` |
 | `tests/test_jwt.py` (11 tes) | Isi token (sub, role, iat, exp); decode; kedaluwarsa; token rusak / rahasia lain / `alg: none` / tanpa sub / sub bukan angka / tanpa exp ditolak; produksi menolak `JWT_SECRET` lemah; nilai bawaan pengaturan login |
-| `tests/test_rate_limit.py` (6 tes) | Belum terkunci sebelum batas; terkunci lalu terbuka; kegagalan lama tidak dihitung; reset; kunci lain tidak terpengaruh; memori dibatasi |
+| `tests/test_rate_limit.py` (8 tes) | Belum terkunci sebelum batas; terkunci lalu terbuka; kegagalan lama tidak dihitung; reset; kunci lain tidak terpengaruh; memori dibatasi; **D-57: `register_block` menghitung penolakan selama kunci dan mulai dari nol pada kunci baru** |
 
 **Hasil pertama dijalankan (sebelum kode):** keempat file **gagal dimuat** (`ModuleNotFoundError`: `app.api.deps`, `app.core.jwt`, `app.core.rate_limit` belum ada), sesuai harapan. Satu tes (`test_semua_rute_asli_dilindungi`) kemudian gagal lagi karena FastAPI 0.166 tidak lagi menyimpan rute router di `app.routes`; diperbaiki dengan daftar `API_ROUTERS` (bukan API privat FastAPI) dan tes tambahan atas skema OpenAPI.
 
@@ -67,6 +67,7 @@ Atau buka `http://localhost:8000/api/docs`.
 - D-28: token stateless tanpa daftar cabut; token tetap berlaku setelah ganti kata sandi sampai habis.
 - D-29: pembatas login di memori, satu worker uvicorn.
 - D-30: pesan "akun tidak aktif" hanya bila kata sandi benar; log audit login sudah ditulis di F-03 (tampilannya F-04).
+- **D-57 (2026-12-14, perbaikan setelah F-03):** ditambahkan kunci kedua per alamat IP saja (100 gagal / 5 menit, semua username) dan `login_blocked` hanya ditulis pada penolakan ke-1, 10, 100, 1.000, … dengan `scope` + `attempts`. Alasannya: kunci per (IP, username) bisa dilewati dengan mengganti username, dan jalur "terkunci" menulis satu baris audit per permintaan tanpa memverifikasi sandi — keduanya bisa menggemukkan `audit_logs` yang tidak boleh dihapus lewat aplikasi (D-32).
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 

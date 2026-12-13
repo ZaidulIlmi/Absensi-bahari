@@ -2,6 +2,9 @@
 
 Disimpan di memori proses: cukup untuk satu proses uvicorn (deployment F-20). Jika server
 dijalankan dengan beberapa worker, setiap worker punya hitungan sendiri (docs/decisions.md D-29).
+
+Dua kunci dipakai API-01: `(IP, username)` untuk tebak kata sandi per akun, dan `IP` saja untuk
+membatasi banjir permintaan dari satu jaringan (sekolah memakai satu IP publik, D-57).
 """
 
 from __future__ import annotations
@@ -17,6 +20,8 @@ from dataclasses import dataclass, field
 class _Entry:
     failures: list[float] = field(default_factory=list)
     locked_until: float = 0.0
+    # D-57: berapa permintaan yang sudah ditolak selama kunci ini berlaku (1 = yang pertama).
+    blocked: int = 0
 
 
 class LoginAttemptLimiter:
@@ -60,8 +65,23 @@ class LoginAttemptLimiter:
             if len(entry.failures) >= self.max_attempts:
                 entry.locked_until = now + self.lockout_seconds
                 entry.failures.clear()
+                entry.blocked = 0  # D-57: kunci baru, hitungan blokir mulai lagi
             if len(self._entries) > self.max_keys:
                 self._prune(now)
+
+    def register_block(self, key: str) -> int:
+        """Catat satu permintaan yang ditolak karena kunci masih aktif (D-57).
+
+        Kembalian: urutan penolakan selama kunci ini (1 = penolakan pertama), atau 0 bila kunci
+        ternyata sudah habis. Dipakai API-01 agar `login_blocked` tidak ditulis setiap permintaan.
+        """
+        now = self._clock()
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None or entry.locked_until <= now:
+                return 0
+            entry.blocked += 1
+            return entry.blocked
 
     def reset(self, key: str) -> None:
         with self._lock:

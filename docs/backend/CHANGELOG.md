@@ -209,3 +209,11 @@
 - Tes: `tests/test_auth.py` (+2: `/auth/me` dan login kepsek); verifikasi 2026-12-13: 156 lulus pada kelompok tes auth/permissions/promotion/auto-close/settings/sessions.
 - Dokumentasi: API-02, matriks peran, `security.md`, D-56.
 
+
+## 2026-12-14 — Batas login per IP dan `login_blocked` berjenjang (F-03, D-57)
+- `app/core/rate_limit.py`: `LoginAttemptLimiter.register_block()` mengembalikan urutan penolakan selama kunci berlaku (0 bila kunci sudah habis); `_Entry.blocked` direset setiap kunci baru.
+- `app/api/auth.py`: pembatas kedua per alamat IP saja (100 gagal / 5 menit, semua username) di samping kunci per (IP, username) yang sudah ada; `login_blocked` kini hanya ditulis pada penolakan ke-1, 10, 100, 1.000, … dengan `scope` (`account`/`ip`) dan `attempts`. Login berhasil mengosongkan kedua hitungan.
+- `app/core/config.py`, `app/main.py`, `app/api/deps.py`: `LOGIN_IP_MAX_ATTEMPTS` (bawaan 100), `LOGIN_IP_LOCKOUT_MINUTES` (bawaan 5), `get_login_ip_limiter`, `app.state.login_ip_limiter`.
+- Alasan: API-01 tanpa login dan tidak memverifikasi sandi pada jalur terkunci, sehingga mengganti-ganti username atau menekan Masuk berulang bisa menulis `audit_logs` tanpa batas (D-57).
+- Tes: `tests/test_rate_limit.py` (+2), `tests/test_auth.py` (+3, termasuk fixture `client_ip_limit`).
+- Dokumentasi: `security.md`, `api.md`, `deployment.md`, `.env.example`, D-57.
