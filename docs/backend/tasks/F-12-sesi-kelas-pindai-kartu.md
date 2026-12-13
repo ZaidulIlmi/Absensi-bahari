@@ -90,5 +90,5 @@ curl -X POST localhost:8000/api/student-sessions/1/close -H "Authorization: Bear
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 
-- Sesi tidak ditutup otomatis bila guru lupa menutupnya. Admin TU bisa menutupnya dari daftar sesi. Penutupan otomatis terjadwal bisa ditambahkan bila mitra meminta.
+- **Selesai di F-23:** sesi yang lupa ditutup guru kini ditutup otomatis oleh penjadwal server pada jam dari Pengaturan (`session_auto_close_enabled`, `session_auto_close_time`; bawaan aktif `17:00` waktu sekolah). Sesi tanggal sebelumnya yang masih terbuka langsung ditutup. Lihat `docs/backend/tasks/F-23-tutup-sesi-otomatis.md` dan D-56.
 - Kepala Sekolah memantau kehadiran siswa lewat laporan dan dashboard (F-14, F-15), bukan API sesi.

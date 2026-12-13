@@ -292,6 +292,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --
 - **F-09:** model dimuat sekali saat uvicorn mulai (log "Model wajah belum dimuat" bila file belum ada; fitur lain tetap jalan).
 - **F-11:** Nginx menyajikan `/models/` dari `/opt/sb9/models/` (HP mengunduh file yang sama dan mencocokkan SHA-256); `/ort/` ikut di `dist/ort/`; `index.html` dan `sw.js` tanpa cache. HTTPS wajib (service worker, kamera, lokasi).
 - **F-17:** produksi gagal-cepat bila `ALLOWED_HOSTS` kosong/`*`, `CORS_ORIGINS` memakai `http://`, atau `REQUIRE_HTTPS=false`. `/api/docs` mati di produksi.
+- **F-23:** penjadwal penutupan otomatis sesi berjalan di proses uvicorn (bawaan aktif, periksa tiap 60 detik; `AUTO_CLOSE_JOB=false` mematikan). Wajib tetap **satu worker** (D-29/D-56); jam tutup diatur Admin TU di menu Pengaturan (`session_auto_close_time`, bawaan 17:00 waktu sekolah).
 - **F-18:** setelah server siap, ulangi uji beban dari komputer lain: `locust … -H https://<domain>` dengan database terpisah berakhiran `_perf`, **bukan** database produksi.
 - **F-19:** bagian frontend Nginx memakai `frame-ancestors 'self'` dan `X-Frame-Options "SAMEORIGIN"` (pratinjau PDF di Safari, D-53).
 - **F-20:** Nginx 1.18 (bawaan Ubuntu 22.04) belum mengenal `http2 on;`; contoh memakai `listen 443 ssl http2;`. Server yang menyalin contoh F-17 perlu mengganti baris itu, lalu `nginx -t && systemctl reload nginx`.

@@ -11,6 +11,7 @@
 |---|---|---|---|
 | `0001_skema_awal_c300.py` | `0001` | 11 tabel C300 + constraint + indeks | F-02 |
 | `0002_indeks_paling_awal.py` | `0002` | Indeks `ix_teacher_attendances_date_check_in_at` (`date`, `check_in_at`) dan `ix_student_attendances_session_scanned_at` (`session_id`, `scanned_at`) untuk peringkat datang paling awal (API-45) | F-16 |
+| `0003_tutup_sesi_otomatis.py` | `0003` | `school_settings.session_auto_close_enabled` (bawaan aktif) dan `session_auto_close_time` (bawaan `17:00`) untuk penutupan otomatis sesi absensi siswa | F-23 |
 
 ```bash
 cd backend
@@ -208,9 +209,13 @@ Larangan ubah/hapus lewat aplikasi (F-04): event ORM di `app/db/models.py` menol
 | unscanned_default_status | VARCHAR(20) bin | NN, DF `alpa` | SB9-D-08 |
 | max_sync_age_hours | INT | NN, DF 24 | SB9-F-03 |
 | timezone | VARCHAR(60) | NN, DF `Asia/Jakarta` | SB9-D-05 |
+| session_auto_close_enabled | BOOLEAN | NN, DF `1` (aktif) | F-23 |
+| session_auto_close_time | VARCHAR(5) | NN, DF `17:00`, `HH:MM` waktu sekolah | F-23 |
 | updated_at | DATETIME | NN, DF CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP | SB9-F-06 |
 
 Validasi rentang nilai dilakukan di API-21 (F-07, D-38): radius 10–100 m, akurasi GPS 5–100 m, ambang wajah 0,60–0,99, liveness 0,50–0,99, umur absen offline 1–72 jam, jam `HH:MM` dengan buka < tutup dan buka ≤ terlambat guru ≤ tutup, zona waktu WIB/WITA/WIT. Batasnya ada di `app/core/settings_limits.py`. `unscanned_default_status` belum bisa diubah lewat API (tetap `alpa`). Tidak ada perubahan skema di F-07.
+
+Dua kolom penutupan otomatis sesi (F-23, migrasi `0003`) dipakai penjadwal di proses API: `session_auto_close_enabled` mematikan/menghidupkan, `session_auto_close_time` menentukan jam tutup dalam waktu sekolah. Sesi hari ini ditutup setelah jam itu lewat; sesi tanggal sebelumnya yang masih terbuka langsung ditutup (D-56).
 
 ## Seed (`python -m app.db.seed`)
 

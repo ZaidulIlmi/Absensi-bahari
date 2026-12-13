@@ -518,3 +518,21 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Ombak di halaman Masuk (permintaan pengguna 2026-12-12):** tiga lapis ombak tidak beraturan (titik dari bilangan acak berbenih, jadi bentuknya sama setiap muat) yang mengalir pelan dan maju-mundur. Hanya halaman ini yang bergerak (MOTION 2 di halaman Masuk). Ombak diam bila perangkat meminta gerak dikurangi. **Penyimpangan disengaja:** tombol "Hentikan gerak ombak" (WCAG 2.2.2, gerak > 5 detik) sempat dibuat lalu dihapus atas permintaan pengguna (2026-12-12: "hilangkan tombol pause ... karna mengganggu banget"). Ombak hanya hiasan di tepi panel, tidak di atas isian. Kalimat deskripsi di panel sekolah dihapus.
 - Teks berisi tanda pisah panjang (—) di layar diganti (judul tab, nama PWA, judul layar pindai, petunjuk rekam wajah).
 
+
+## D-56 — Kepala Sekolah memakai akun guru, kenaikan kelas, dan penutupan sesi otomatis (F-22, F-23)
+
+- Tanggal: 2026-12-11 (fitur), 2026-12-13 (keputusan "kepsek dianggap guru" dan dokumentasi).
+- **Kepala Sekolah adalah akun guru dengan peran `kepsek`.** Akun dibuat Admin TU lewat API-05 (peran `guru` atau `kepsek`, bawaan `guru`), punya NIP dan `teacher_profiles`, sehingga boleh API-23, 25, 26, 27, 28, 29, 30, 31 (profil, rekam/hapus wajah sendiri, status, riwayat, absen online/offline). Profil itu juga dipakai API-01/02 (`nip`, `face_enrolled`) — sebelumnya `_profile_of` membatasi peran dan membuat halaman Rekam Wajah kepsek selalu "belum direkam" (diperbaiki 2026-12-13).
+  - Alasan: Kepala Sekolah ikut absen pagi dan perlu rekam wajah; memisahkan tabel profil untuk kepsek hanya menggandakan data yang sudah ada (C200 SB9-F-01/02/07 tidak membatasi peran).
+  - **Batas:** API-24 (daftar kelas untuk pindai kartu) dan API-32..38 (sesi kelas) tetap Guru. Pindai kartu adalah tugas kelas; Tabel 3.7 tidak memberi Kepala Sekolah wewenang memindai/menutup sesi, dan `opened_by_teacher_id`/`scanned_by_teacher_id` tetap terisi guru kelas. Kepala Sekolah memantau lewat laporan/dashboard (F-14/F-15).
+- **API-47 kenaikan kelas / kelulusan siswa** (tidak ada di C300). Ditambahkan karena setiap tahun ajaran siswa harus pindah kelas atau lulus; tanpa endpoint ini Admin TU mengubah satu per satu lewat API-17. Aturan:
+  - Admin TU saja; siswa terpilih harus anggota aktif kelas asal (maks. 500 sekali proses);
+  - `target_classroom_id` kosong = lulus (nonaktif, tanpa kelas);
+  - kelas tujuan yang masih berisi siswa aktif menolak 409 sampai `confirm_nonempty: true`, agar dua angkatan tidak tercampur bila urutan pengolahan salah (naikkan dari kelas tertinggi dulu);
+  - satu baris log audit `students_promoted` per proses; riwayat absensi lama tidak diubah.
+- **Penutupan otomatis sesi absensi siswa** (tidak ada di C300). Penjadwal berjalan di proses API (satu worker, D-29) dan memakai jalur yang sama dengan API-38:
+  - aktif secara bawaan, jam `17:00` waktu sekolah; dapat diubah/dimatikan Admin TU di API-21 (migrasi `0003`);
+  - sesi hari ini ditutup setelah jam itu; sesi tanggal sebelumnya yang masih terbuka langsung ditutup (mis. server mati saat jam tutup);
+  - pelaku log `actor_user_id = null`, detail `auto_closed: true` dan `reason`, sehingga penutupan mesin bisa dibedakan dari manual;
+  - **konsekuensi:** beberapa worker akan menjalankan penjadwal ganda; deployment tetap `--workers 1`. Bila kelak perlu multi-worker, penjadwal harus dipindah ke proses terpisah atau dilindungi kunci database.
+- **Dokumentasi terlambat.** Kedua fitur di-commit 2026-12-11 tanpa `docs/`; API-47, kolom `session_auto_close_*`, peran kepsek, laporan F-22/F-23, dan D-56 ini dilengkapi 2026-12-13. Ke depan, dokumentasi ikut commit yang sama (AGENTS.md 2/4).

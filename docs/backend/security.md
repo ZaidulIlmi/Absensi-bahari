@@ -86,6 +86,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 ## 6. Akun guru dikelola Admin TU (F-05) — SB9-F-09
 
 - Hanya Admin TU yang menambah/mengubah/menghapus guru (API-05..07); Kepala Sekolah hanya membaca (API-04).
+- **Akun Kepala Sekolah = akun guru dengan peran `kepsek`** (D-56): dibuat Admin TU lewat API-05, punya NIP dan profil, boleh merekam wajah serta absen masuk seperti guru (API-23/25–31); pindai kartu (API-24) dan sesi kelas (API-32..38) tetap guru.
 - Kata sandi awal dan atur ulang kata sandi disimpan sebagai hash argon2id (8–128 karakter); tidak pernah dikirim balik atau dicatat.
 - Username tidak boleh sama dengan NIP guru lain dan sebaliknya, agar login "username atau NIP" tidak bisa mengarah ke akun orang lain (D-30). Username tidak bisa diubah.
 - Menonaktifkan guru langsung memutus aksesnya: login ditolak (403) dan token yang masih berlaku ditolak di permintaan berikutnya (401 `account_inactive`), karena status dibaca ulang dari database (D-28).
@@ -99,6 +100,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - Kartu hilang atau rusak: API-17 `reset_qr_token: true` membuat kode baru; kartu lama langsung tidak berlaku saat dipindai (F-12).
 - Impor CSV (API-19) dibatasi 1 MB dan 2000 baris, dibaca dengan modul `csv` Python (tanpa evaluasi rumus atau makro), dan tidak pernah disimpan ke disk.
 - Siswa yang punya riwayat absensi dan kelas yang punya siswa/sesi tidak bisa dihapus, agar laporan tetap utuh (D-36).
+- **Kenaikan kelas / kelulusan (API-47, F-22):** hanya Admin TU. Siswa yang dipilih harus anggota aktif kelas asal; kelas tujuan yang masih berisi siswa perlu `confirm_nonempty`, agar dua angkatan tidak tercampur bila urutan pengolahan salah. Seluruh perubahan (kelas asal, kelas tujuan/kelulusan, daftar siswa) tercatat satu baris log audit `students_promoted`.
 
 ## 8. Pengaturan sekolah dan batas C200 (F-07) — SB9-F-01, SB9-F-02, SB9-F-07
 
@@ -114,7 +116,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - **Satu wajah, satu akun:** saat rekam, wajah dibandingkan dengan sampel semua guru lain; mirip ≥ ambang → ditolak 409 dan dicatat (`matched_teacher_id`) agar Admin TU bisa memeriksa.
 - **Liveness saat rekam:** foto cetak/layar ditolak (ambang dari Pengaturan), sehingga sampel acuan berasal dari wajah asli.
 - **Kunci hilang = data wajah tidak bisa dibaca.** Simpan cadangan kunci terpisah dari cadangan database. Mengganti kunci berarti semua guru rekam ulang (awalan `v1:` disiapkan untuk rotasi kunci nanti).
-- Hak akses: guru hanya merekam/menghapus wajahnya sendiri (API-25/26); Admin TU untuk semua guru (API-08/09); Kepala Sekolah tidak bisa.
+- Hak akses: guru (dan Kepala Sekolah, yang dianggap guru untuk data profilnya — D-56) hanya merekam/menghapus wajahnya sendiri (API-25/26); Admin TU untuk semua guru (API-08/09).
 - Batas badan permintaan 8 MB (`MAX_REQUEST_BYTES`) ditolak sebelum dibaca (413); Nginx juga dibatasi (`deployment.md`).
 
 ## 10. Absen masuk guru (F-10) — SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07
@@ -142,6 +144,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 - **Cek ulang di server:** setiap pindaian (online atau offline) diperiksa di server: kode terdaftar dan siswa aktif, siswa dari kelas sesi itu, tanggal sesi, waktu tidak di masa depan, sesi belum ditutup, dan siswa belum tercatat. HP hanya mempercepat umpan balik.
 - **Akuntabilitas (SB9-NF-07):** setiap baris `student_attendances` menyimpan guru pemindai, perangkat (`device_info` atau user agent), waktu pindai, dan waktu diterima server. Log audit `student_session_opened`, `student_scan_synced` (satu per kiriman, berisi pindaian yang ditolak), `student_attendance_updated` (status lama dan baru), dan `student_session_closed`.
 - Kiriman ulang dengan `client_event_id` yang sama tidak membuat data ganda (UNIQUE). Satu kiriman dibatasi 100 pindaian.
+- **Penutupan otomatis (F-23):** sesi yang lupa ditutup guru ditutup penjadwal server pada `session_auto_close_time` (bawaan `17:00` waktu sekolah, bisa dimatikan di API-21). Pelaku log = sistem (`actor_user_id` kosong) dan detail log menandai `auto_closed: true`, sehingga penutupan oleh mesin bisa dibedakan dari penutupan manual.
 
 ## 13. Kartu QR siswa (F-13) — SB9-F-04, SB9-NF-07
 

@@ -188,3 +188,24 @@
 ## 2026-12-11 — Logo resmi di kartu QR (F-13, F-20, D-13)
 - `deploy/install.sh`: `SCHOOL_LOGO_PATH` diisi `/opt/sb9/current/frontend/dist/icon-512.png` (logo resmi dari paket rilis) bila belum diatur.
 - `tests/test_deploy.py`: tes baru untuk baris itu. `tests/test_qr_cards.py`: kasus "tanpa logo" kini menetapkan `school_logo_path=None` sendiri, tidak bergantung pada `backend/.env` pengembang.
+
+## 2026-12-11 — F-22 Akun Kepala Sekolah dan kenaikan kelas
+- API-05/06 menerima peran `guru` atau `kepsek` (bawaan `guru`), tampil di API-04; Kepala Sekolah boleh API-23, 25–31 (profil, wajah sendiri, absen online/offline, riwayat). API-24 dan API-32..38 tetap Guru (D-56).
+- API-47 `POST /api/admin/classes/{classroom_id}/promote`: siswa terpilih naik ke kelas tujuan atau lulus (nonaktif, tanpa kelas); kelas tujuan berisi perlu `confirm_nonempty`; log audit `students_promoted`.
+- `app/api/classes.py`, `app/api/teachers.py`, `app/core/permissions.py`, `app/services/audit.py`.
+- Tes: `tests/test_promotion.py` (6), `tests/test_teachers.py` (peran kepsek).
+- Laporan: [tasks/F-22-kenaikan-kelas.md](tasks/F-22-kenaikan-kelas.md)
+
+## 2026-12-11 — F-23 Penutupan otomatis sesi absensi siswa
+- API-20/21: `session_auto_close_enabled` (bawaan aktif) dan `session_auto_close_time` (bawaan `17:00` waktu sekolah); migrasi `0003`.
+- Penjadwal di proses API memeriksa tiap `AUTO_CLOSE_INTERVAL_SECONDS` (bawaan 60 detik): sesi hari ini ditutup setelah jam itu, sesi tanggal sebelumnya yang masih terbuka langsung ditutup; hasil sama dengan API-38, log audit tanpa pelaku (`auto_closed: true`).
+- `app/services/auto_close_job.py`, `app/services/sessions.py`, `app/main.py`, `app/api/settings.py`, `app/db/models.py`, `app/core/config.py`.
+- Tes: `tests/test_auto_close.py` (9).
+- Laporan: [tasks/F-23-tutup-sesi-otomatis.md](tasks/F-23-tutup-sesi-otomatis.md)
+
+## 2026-12-13 — Perbaikan profil Kepala Sekolah di API-01/API-02 (F-03, F-09)
+- `app/api/auth.py: _profile_of` tidak lagi membatasi peran: akun dengan `teacher_profiles` (guru dan Kepala Sekolah) mendapat `nip`, `face_enrolled`, `face_enrolled_at`; Admin TU tetap `null`.
+- Sebelumnya halaman Rekam Wajah dan Akun Saya milik Kepala Sekolah selalu menganggap wajah belum direkam dan menyembunyikan NIP.
+- Tes: `tests/test_auth.py` (+2: `/auth/me` dan login kepsek); verifikasi 2026-12-13: 156 lulus pada kelompok tes auth/permissions/promotion/auto-close/settings/sessions.
+- Dokumentasi: API-02, matriks peran, `security.md`, D-56.
+
