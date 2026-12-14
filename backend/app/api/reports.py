@@ -38,6 +38,7 @@ MSG_RANGE = "Gagal: Rentang tanggal awal tidak boleh melebihi tanggal akhir"  # 
 MSG_MAX_RANGE = f"Gagal: Rentang tanggal maksimal {MAX_DAYS} hari"
 MSG_MONTH = "Gagal: Bulan harus berformat YYYY-MM, mis. 2026-12"
 MSG_FORMAT = "Gagal: Format unduhan harus xlsx atau pdf"
+MSG_GROUP = "Gagal: Jenis rekap harus guru atau karyawan"  # D-59
 MSG_NOT_HOMEROOM = "Gagal: Anda hanya bisa melihat rekap kelas wali Anda"
 MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
 Status = Literal["hadir", "terlambat", "sakit", "izin", "alpa", "belum"]
@@ -178,9 +179,26 @@ def _format(value: str | None) -> str:
     return fmt
 
 
-def _teacher(db: Session, teacher_id: int | None) -> int | None:
-    if teacher_id is not None and db.get(TeacherProfile, teacher_id) is None:
-        raise api_error(404, "teacher_not_found", "Gagal: Data guru tidak ditemukan")
+def _group(value: str | None) -> str:
+    """D-59: `group` API-40/41 — `guru` (bawaan; guru + Kepala Sekolah) atau `karyawan`."""
+    group = (value or "guru").strip()
+    if group not in svc.REPORT_GROUPS:
+        raise invalid("group", MSG_GROUP)
+    return group
+
+
+def _teacher(db: Session, teacher_id: int | None, group: str) -> int | None:
+    """Profil yang diminta harus ada dan termasuk jenis rekap itu; selain itu 404."""
+    if teacher_id is None:
+        return None
+    role = db.scalar(
+        select(User.role)
+        .join(TeacherProfile, TeacherProfile.user_id == User.id)
+        .where(TeacherProfile.id == teacher_id)
+    )
+    if role not in svc.REPORT_GROUPS[group]:
+        noun = svc.GROUP_LABELS[group].lower()
+        raise api_error(404, "teacher_not_found", f"Gagal: Data {noun} tidak ditemukan")
     return teacher_id
 
 
@@ -340,14 +358,17 @@ def teacher_report(
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     teacher_id: int | None = Query(None),
+    group: str | None = Query(None, max_length=QUERY_CAP),
     _user: User = Depends(require_api("API-40")),
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),
 ) -> TeacherReportOut:
-    """API-40 (SB9-F-05, SB9-D-08): rekap guru per rentang tanggal; bawaan awal bulan–hari ini."""
+    """API-40 (SB9-F-05, SB9-D-08): rekap guru atau karyawan (`group`, D-59) per rentang tanggal;
+    bawaan awal bulan–hari ini."""
     start, end = _range(db, now, date_from, date_to)
-    teacher_id = _teacher(db, teacher_id)
-    report = svc.teacher_report(db, settings_row(db), start, end, teacher_id)
+    kind = _group(group)
+    teacher_id = _teacher(db, teacher_id, kind)
+    report = svc.teacher_report(db, settings_row(db), start, end, teacher_id, kind)
     return _teacher_out(report, teacher_id)
 
 
@@ -358,16 +379,18 @@ def teacher_export(
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
     teacher_id: int | None = Query(None),
+    group: str | None = Query(None, max_length=QUERY_CAP),
     user: User = Depends(require_api("API-41")),
     db: Session = Depends(get_db),
     now: datetime = Depends(get_now),
 ) -> Response:
-    """API-41 (SB9-F-05): unduh rekap guru xlsx/pdf ≤ 4 detik; tanpa data → 404, tanpa berkas."""
+    """API-41 (SB9-F-05): unduh rekap guru/karyawan xlsx/pdf ≤ 4 detik; tanpa data → 404."""
     fmt = _format(format)
+    kind = _group(group)
     start, end = _range(db, now, date_from, date_to)
-    teacher_id = _teacher(db, teacher_id)
+    teacher_id = _teacher(db, teacher_id, kind)
     settings = settings_row(db)
-    report = svc.teacher_report(db, settings, start, end, teacher_id)
+    report = svc.teacher_report(db, settings, start, end, teacher_id, kind)
     if not report.has_data:
         raise api_error(404, "no_data", svc.NO_DATA)
     generated = files.generated_text(local_now(settings, now), zone_label(settings))
@@ -380,6 +403,7 @@ def teacher_export(
             actor_user_id=user.id,
             detail={
                 "report": "teachers",
+                "group": kind,
                 "format": fmt,
                 "date_from": start.isoformat(),
                 "date_to": end.isoformat(),
@@ -388,7 +412,7 @@ def teacher_export(
                 **request_info(request),
             },
         )
-    return _file(content, fmt, f"rekap-guru-{start.isoformat()}_{end.isoformat()}")
+    return _file(content, fmt, f"rekap-{kind}-{start.isoformat()}_{end.isoformat()}")
 
 
 @router.get("/students", response_model=StudentReportOut, openapi_extra={"x-api-id": "API-42"})

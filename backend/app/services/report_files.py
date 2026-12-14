@@ -124,14 +124,14 @@ def _save(book: Workbook) -> bytes:
 
 
 def teacher_xlsx(report: TeacherReport, generated: str) -> bytes:
-    """API-41: sheet "Rekap Guru" (ringkasan) dan "Harian" (H/T/A per hari efektif)."""
+    """API-41: sheet "Rekap Guru"/"Rekap Karyawan" (D-59) dan "Harian" (H/T/A per hari efektif)."""
     book = Workbook()
     ws = book.active
-    ws.title = "Rekap Guru"
+    ws.title = f"Rekap {report.label}"
     row = _titles(
         ws,
         [
-            "REKAP KEHADIRAN GURU",
+            f"REKAP KEHADIRAN {report.label.upper()}",
             SCHOOL_NAME,
             f"Periode: {period_text(report)}",
             f"Hari efektif: {len(report.school_days)} hari. {SCHOOL_DAYS_NOTE}",
@@ -357,7 +357,7 @@ def teacher_pdf(report: TeacherReport, generated: str) -> bytes:
     """API-41: ringkasan per guru; matriks harian bila rentang ≤ 31 hari efektif."""
     totals = report.totals
     story: list = [
-        Paragraph("REKAP KEHADIRAN GURU", _TITLE),
+        Paragraph(f"REKAP KEHADIRAN {report.label.upper()}", _TITLE),
         Spacer(1, 2 * mm),
         Paragraph(
             f"{SCHOOL_NAME}<br/>Periode: {period_text(report)} · Hari efektif: "
@@ -415,7 +415,7 @@ def teacher_pdf(report: TeacherReport, generated: str) -> bytes:
                 code_columns=range(1, len(days) + 1),
             )
         )
-    return _document(story, "Rekap Kehadiran Guru")
+    return _document(story, f"Rekap Kehadiran {report.label}")
 
 
 def student_pdf(report: StudentReport, generated: str) -> bytes:

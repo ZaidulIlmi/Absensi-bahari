@@ -502,6 +502,106 @@ def test_api41_pdf_guru(client, conn, session, data):
     assert audits(session)[0]["format"] == "pdf"
 
 
+# --- rekap karyawan terpisah dari rekap guru (D-59) ----------------------------------------------
+
+MSG_GROUP = "Gagal: Jenis rekap harus guru atau karyawan"
+
+
+@pytest.fixture
+def staff(conn, data) -> dict:
+    """Karyawan Rudi: 01 hadir 06.30, 04 terlambat 07.10 → H1 T1 A2 dari 4 hari, 50,0%, rata 06.50.
+    Kepala Sekolah tanpa absen ikut rekap guru (A4), bukan rekap karyawan."""
+    rudi = teacher(conn, "Rudi Hartono", role="karyawan")
+    check_in(conn, rudi["id"], 1, 6, 30, "hadir")
+    check_in(conn, rudi["id"], 4, 7, 10, "terlambat")
+    kepala = teacher(conn, "Ibu Kepala", role="kepsek")
+    return {"rudi": rudi, "kepala": kepala}
+
+
+def test_api40_rekap_guru_tanpa_karyawan_dan_rekap_karyawan_terpisah(client, conn, staff):
+    h = admin(conn)
+    guru = client.get("/api/reports/teachers", params=TEACHER_RANGE, headers=h).json()
+    names = [r["full_name"] for r in guru["items"]]
+    assert names == ["Andi Wijaya", "Budi Santoso", "Dewi Lestari", "Ibu Kepala", "Sari Dewi"]
+    assert guru["totals"] == {"days": 18, "hadir": 4, "terlambat": 2, "alpa": 12, "percent": 33.3}
+    explicit = client.get(
+        "/api/reports/teachers", params={**TEACHER_RANGE, "group": "guru"}, headers=h
+    ).json()
+    assert explicit["items"] == guru["items"]
+
+    body = client.get(
+        "/api/reports/teachers", params={**TEACHER_RANGE, "group": "karyawan"}, headers=h
+    ).json()
+    assert body["school_days"] == ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]
+    [rudi] = body["items"]
+    assert rudi["full_name"] == "Rudi Hartono"
+    got = (rudi["days"], rudi["hadir"], rudi["terlambat"], rudi["alpa"], rudi["percent"])
+    assert got == (4, 1, 1, 2, 50.0)
+    assert rudi["average_check_in"] == "06.50"
+    assert body["totals"] == {"days": 4, "hadir": 1, "terlambat": 1, "alpa": 2, "percent": 50.0}
+
+
+def test_api40_detail_karyawan_hanya_di_rekap_karyawan(client, conn, staff):
+    h = admin(conn)
+    rudi = staff["rudi"]["id"]
+    salah = client.get("/api/reports/teachers", params={"teacher_id": rudi}, headers=h)
+    assert salah.status_code == 404
+    assert salah.json()["detail"] == {
+        "code": "teacher_not_found",
+        "message": "Gagal: Data guru tidak ditemukan",
+    }
+    params = {**TEACHER_RANGE, "teacher_id": rudi, "group": "karyawan"}
+    body = client.get("/api/reports/teachers", params=params, headers=h).json()
+    assert [d["status"] for d in body["days"]] == ["hadir", "alpa", "alpa", "terlambat"]
+    guru_di_karyawan = client.get(
+        "/api/reports/teachers",
+        params={"teacher_id": staff["kepala"]["id"], "group": "karyawan"},
+        headers=h,
+    )
+    assert guru_di_karyawan.status_code == 404
+    assert guru_di_karyawan.json()["detail"]["message"] == "Gagal: Data karyawan tidak ditemukan"
+
+
+@pytest.mark.parametrize("path", ["/api/reports/teachers", "/api/reports/teachers/export"])
+def test_api40_41_jenis_rekap_divalidasi(client, conn, data, path):
+    params = {"group": "siswa", "format": "xlsx"}
+    response = client.get(path, params=params, headers=admin(conn))
+    assert response.status_code == 422
+    assert response.json()["detail"] == {
+        "code": "invalid_field",
+        "message": MSG_GROUP,
+        "field": "group",
+    }
+
+
+def test_api41_unduh_rekap_karyawan_excel_dan_pdf(client, conn, session, staff):
+    params = {**TEACHER_RANGE, "group": "karyawan", "format": "xlsx"}
+    response = client.get("/api/reports/teachers/export", params=params, headers=admin(conn))
+    assert response.status_code == 200, response.text
+    assert response.headers["content-disposition"] == (
+        'attachment; filename="rekap-karyawan-2026-12-01_2026-12-05.xlsx"'
+    )
+    book = load_workbook(io.BytesIO(response.content))
+    assert book.sheetnames == ["Rekap Karyawan", "Harian"]
+    values = [list(r) for r in book["Rekap Karyawan"].iter_rows(values_only=True)]
+    assert values[0][0] == "REKAP KEHADIRAN KARYAWAN"
+    names = [r[1] for r in values if isinstance(r[0], int)]
+    assert names == ["Rudi Hartono"]
+    [entry] = audits(session)
+    assert (entry["report"], entry["group"], entry["rows"]) == ("teachers", "karyawan", 1)
+
+    params["format"] = "pdf"
+    pdf_response = client.get("/api/reports/teachers/export", params=params, headers=kepsek(conn))
+    assert pdf_response.headers["content-disposition"].endswith(
+        'rekap-karyawan-2026-12-01_2026-12-05.pdf"'
+    )
+    pdf = pdfium.PdfDocument(pdf_response.content)
+    text = "\n".join(p.get_textpage().get_text_range() for p in pdf)
+    assert "REKAP KEHADIRAN KARYAWAN" in text
+    assert "Rudi Hartono" in text
+    assert "Budi Santoso" not in text
+
+
 def test_api43_excel_dan_pdf_siswa_sama_dengan_json(client, conn, session, data):
     h = admin(conn)
     params = student_params(data, format="xlsx")

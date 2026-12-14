@@ -737,8 +737,9 @@ Rekap kehadiran guru per rentang tanggal dan siswa per bulan per kelas, dalam be
 - **Method / path:** `GET /api/reports/classes`.
 - **Response 200:** `{"items": [{"id", "name", "grade", "homeroom_teacher_name", "active_student_count"}]}`, urut tingkat lalu nama. Guru: hanya kelas walinya (bisa kosong).
 
-### API-40 — Rekap guru (JSON)
-- **Method / path:** `GET /api/reports/teachers?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&teacher_id=`.
+### API-40 — Rekap guru atau karyawan (JSON)
+- **Method / path:** `GET /api/reports/teachers?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&teacher_id=&group=`.
+- **`group` (D-59):** `guru` (bawaan; akun peran `guru` dan `kepsek`) atau `karyawan` (akun peran `karyawan`). Kedua rekap terpisah: rekap guru tidak memuat karyawan dan sebaliknya. Nilai lain → 422 `invalid_field` (`field: group`) "Gagal: Jenis rekap harus guru atau karyawan".
 - **Bawaan:** `date_from` = tanggal 1 bulan ini, `date_to` = hari ini (zona sekolah). Rekap harian: `date_from` = `date_to`.
 - **Hari efektif (D-48):** tanggal di rentang itu yang punya minimal satu absen guru atau satu sesi kelas. Per guru, hari dihitung mulai tanggal akunnya dibuat. Hari efektif tanpa absen = `alpa`.
 - **Response 200:**
@@ -759,17 +760,18 @@ Rekap kehadiran guru per rentang tanggal dan siswa per bulan per kelas, dalam be
   - Tanpa data: `has_data: false`, `message: "Data presensi tidak ditemukan"` (C200 UC-05 4b).
 - **Kode error:**
   - 422 `invalid_date_range` (`field: date_from`): "Gagal: Rentang tanggal awal tidak boleh melebihi tanggal akhir" (C200 Fitur 5), atau rentang lebih dari 366 hari;
-  - 404 `teacher_not_found`.
+  - 404 `teacher_not_found`: `teacher_id` tidak ada atau bukan anggota `group` itu ("Gagal: Data guru tidak ditemukan" / "Gagal: Data karyawan tidak ditemukan");
+  - 422 `invalid_field` (`group`).
 
-### API-41 — Unduh rekap guru
-- **Method / path:** `GET /api/reports/teachers/export?format=xlsx|pdf&date_from=&date_to=&teacher_id=`.
-- **Response 200:** berkas `rekap-guru-<dari>_<sampai>.xlsx|pdf`, `Cache-Control: no-store`.
-  - xlsx: sheet **"Rekap Guru"** (No, Nama, NBM, Hari efektif, Hadir, Terlambat, Alpa, % Kehadiran, Rata-rata jam masuk, baris Jumlah) dan **"Harian"** (H/T/A per hari efektif).
+### API-41 — Unduh rekap guru atau karyawan
+- **Method / path:** `GET /api/reports/teachers/export?format=xlsx|pdf&date_from=&date_to=&teacher_id=&group=` (`group` sama dengan API-40, D-59).
+- **Response 200:** berkas `rekap-guru-<dari>_<sampai>.xlsx|pdf` atau `rekap-karyawan-<dari>_<sampai>.xlsx|pdf`, `Cache-Control: no-store`. Judul berkas "REKAP KEHADIRAN GURU" / "REKAP KEHADIRAN KARYAWAN".
+  - xlsx: sheet **"Rekap Guru"** atau **"Rekap Karyawan"** (No, Nama, NBM, Hari efektif, Hadir, Terlambat, Alpa, % Kehadiran, Rata-rata jam masuk, baris Jumlah) dan **"Harian"** (H/T/A per hari efektif).
   - pdf: A4 mendatar, ringkasan dan matriks harian bila ≤ 31 hari efektif.
 - **Kode error:**
   - 404 `no_data` "Data presensi tidak ditemukan" (berkas tidak dibuat);
-  - 422 `invalid_field` (`format`), `invalid_date_range`.
-- **Log audit:** `report_downloaded` (`report: "teachers"`, `format`, `date_from`, `date_to`, `teacher_id`, `rows`, IP, user agent).
+  - 422 `invalid_field` (`format`, `group`), `invalid_date_range`.
+- **Log audit:** `report_downloaded` (`report: "teachers"`, `group` (`guru`/`karyawan`), `format`, `date_from`, `date_to`, `teacher_id`, `rows`, IP, user agent).
 - **Kinerja:** 1 tahun (30 guru × 250 hari) xlsx ±0,5 detik, pdf ±0,25 detik (target ≤ 4 detik).
 
 ### API-42 — Rekap siswa per bulan (JSON)

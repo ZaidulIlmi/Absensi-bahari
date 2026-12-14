@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, union
 from sqlalchemy.orm import Session
 
+from app.core.permissions import GURU, KARYAWAN, KEPSEK
 from app.db.models import (
     Classroom,
     SchoolSetting,
@@ -106,6 +107,15 @@ class TeacherRow:
         return percent(self.counts["hadir"] + self.counts["terlambat"], self.days)
 
 
+# D-59: rekap guru (guru + Kepala Sekolah) dan rekap karyawan dipisah.
+# Kunci = nilai `group` di API-40/41.
+REPORT_GROUPS: dict[str, tuple[str, ...]] = {
+    "guru": (GURU, KEPSEK),
+    "karyawan": (KARYAWAN,),
+}
+GROUP_LABELS = {"guru": "Guru", "karyawan": "Karyawan"}
+
+
 @dataclass
 class TeacherReport:
     date_from: date
@@ -113,6 +123,12 @@ class TeacherReport:
     timezone: str
     school_days: list[date]
     rows: list[TeacherRow]
+    group: str = "guru"
+
+    @property
+    def label(self) -> str:
+        """ "Guru" atau "Karyawan" untuk judul berkas unduhan."""
+        return GROUP_LABELS[self.group]
 
     @property
     def has_data(self) -> bool:
@@ -146,8 +162,9 @@ def teacher_report(
     start: date,
     end: date,
     teacher_id: int | None = None,
+    group: str = "guru",
 ) -> TeacherReport:
-    """SB9-F-05: rekap guru per rentang tanggal (API-40/41)."""
+    """SB9-F-05: rekap guru atau karyawan (D-59) per rentang tanggal (API-40/41)."""
     zone = ZoneInfo(settings.timezone)
     days = school_days(db, start, end)
     query = select(TeacherAttendance).where(
@@ -159,7 +176,11 @@ def teacher_report(
     for record in db.scalars(query):
         records[record.teacher_id][record.date] = record
 
-    people = select(TeacherProfile, User).join(User, User.id == TeacherProfile.user_id)
+    people = (
+        select(TeacherProfile, User)
+        .join(User, User.id == TeacherProfile.user_id)
+        .where(User.role.in_(REPORT_GROUPS[group]))
+    )
     if teacher_id is not None:
         people = people.where(TeacherProfile.id == teacher_id)
     else:
@@ -201,7 +222,7 @@ def teacher_report(
                 counts=counts,
             )
         )
-    return TeacherReport(start, end, settings.timezone, days, rows)
+    return TeacherReport(start, end, settings.timezone, days, rows, group)
 
 
 # --- siswa --------------------------------------------------------------------------------------

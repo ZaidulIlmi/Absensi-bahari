@@ -562,4 +562,17 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - Alasan menolak wali kelas: wali kelas memantau rekap siswa kelasnya, sedangkan karyawan tidak punya akses rekap kelas dan tidak memindai kartu. Mengizinkannya akan membuat kelas tanpa pemantau yang punya akses.
   - Pembatasan "data milik sendiri" di laporan dan peringkat ditulis sekali sebagai `OWN_DATA_ROLES = {guru, karyawan}` di `app/core/permissions.py`, agar peran baru tidak jatuh ke cabang "seluruh sekolah" milik Admin TU/Kepala Sekolah.
   - Frontend: menu karyawan Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya. Beranda tanpa bagian "Kelas wali" dan tanpa tombol "Pindai Kartu Siswa". Tab Data Master menjadi "Guru & Karyawan"; karyawan tidak muncul di pilihan wali kelas.
-- **Konsekuensi.** Rekap guru (API-40/41), dashboard (API-44), dan peringkat guru menghitung semua pemilik profil NBM, jadi karyawan ikut dihitung sebagai "guru" di angka-angka itu. Bila sekolah ingin rekap karyawan terpisah, perlu filter peran di laporan (belum dikerjakan).
+- **Konsekuensi.** Dashboard (API-44) dan peringkat guru menghitung semua pemilik profil NBM, jadi karyawan ikut dihitung sebagai "guru" di angka-angka itu. Rekap guru sudah dipisah dari rekap karyawan (D-59).
+
+## D-59 — Rekap karyawan dipisah dari rekap guru (F-14)
+
+- Tanggal: 2026-12-14 (permintaan pengguna: "pisahkan saja untuk rekap karyawan").
+- **Keputusan.** API-40/41 mendapat parameter `group`:
+  - `guru` (bawaan) = akun peran `guru` dan `kepsek`. Kepala Sekolah tetap di rekap guru karena ia pendidik (D-56).
+  - `karyawan` = akun peran `karyawan` saja.
+  - Tanpa `group` hasilnya rekap guru, jadi pemanggil lama tidak berubah.
+- `teacher_id` harus anggota `group` yang diminta; bila bukan → 404 `teacher_not_found`. Dengan begitu detail harian karyawan tidak bisa dibuka lewat rekap guru.
+- Berkas unduhan: `rekap-karyawan-<dari>_<sampai>.xlsx/pdf`, sheet "Rekap Karyawan", judul "REKAP KEHADIRAN KARYAWAN". Log audit `report_downloaded` mencatat `group`.
+- Frontend S08: tab baru **Karyawan** setelah tab Guru, memakai `TeacherReportPanel` yang sama dengan `group="karyawan"`.
+- **Hari efektif tetap satu definisi** (D-48: tanggal yang punya absen guru/karyawan atau sesi kelas). Karyawan yang tidak absen pada hari efektif dihitung Alpa, sama seperti guru.
+- **Tidak diubah:** dashboard (API-44) dan peringkat datang paling awal masih menggabungkan guru dan karyawan. Pengguna hanya meminta rekap dipisah; bila dashboard/peringkat juga perlu dipisah, itu keputusan terpisah.

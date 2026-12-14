@@ -225,3 +225,9 @@
 - Semua teks yang dilihat pengguna memakai **NBM**, termasuk pesan galat API-01/05/06, judul kolom Excel/PDF rekap guru (API-41) dan peringkat (API-46). Kolom `teacher_profiles.nip` dan kunci JSON `nip` tetap (C300).
 - Tes: `test_permissions` (peran ke-4), `test_constraints` (+1), `test_teachers` (+4, pesan NBM), `test_classes` (+1), `test_early_arrivals` (+1), `test_auth` (+1), judul kolom NBM di `test_reports`/`test_early_arrivals`.
 - Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)
+
+## 2026-12-14 — Rekap karyawan terpisah dari rekap guru (F-14, D-59)
+- API-40/41: parameter `group` = `guru` (bawaan; guru + Kepala Sekolah) atau `karyawan`. Nilai lain 422 `invalid_field`; `teacher_id` di luar kelompok itu 404 `teacher_not_found`.
+- `app/services/reports.py`: `REPORT_GROUPS`, `teacher_report(..., group)`; `TeacherReport.group`/`label`.
+- `app/services/report_files.py`: judul dan sheet mengikuti kelompok ("REKAP KEHADIRAN KARYAWAN", "Rekap Karyawan"); nama berkas `rekap-karyawan-…`; audit `report_downloaded` mencatat `group`.
+- Tes: `tests/test_reports.py` +5 (rekap guru tanpa karyawan, rekap karyawan, detail per kelompok, validasi `group` di API-40/41, unduh Excel/PDF karyawan). Saat pertama dijalankan 5 gagal; kini seluruh suite 760 lulus, cakupan 98,50%.

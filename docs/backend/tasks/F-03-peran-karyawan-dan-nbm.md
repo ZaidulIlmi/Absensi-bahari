@@ -61,5 +61,16 @@ Coba manual: Admin TU → Data Master → "Tambah guru atau karyawan" → Peran 
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 
-- Rekap guru (API-40/41), dashboard (API-44), dan peringkat guru menghitung karyawan bersama guru. Filter per peran di laporan belum dibuat.
+- Dashboard (API-44) dan peringkat guru masih menghitung karyawan bersama guru. Rekap guru dan rekap karyawan sudah dipisah (lihat bagian lanjutan di bawah, D-59).
 - C200/C300 belum menyebut peran Karyawan; perlu dicatat di revisi dokumen spesifikasi.
+
+## Lanjutan 2026-12-14 — Rekap karyawan terpisah (F-14, D-59)
+
+- Tes ditulis lebih dulu di `tests/test_reports.py` (5 kasus, semuanya gagal saat pertama dijalankan):
+  - rekap guru tanpa karyawan (Kepala Sekolah tetap ikut);
+  - rekap karyawan sendiri, dengan angka yang dihitung manual (H1 T1 A2, 50,0%, rata-rata 06.50);
+  - `teacher_id` di luar kelompoknya → 404;
+  - `group` tidak valid → 422 di API-40 dan API-41;
+  - unduhan Excel/PDF karyawan (nama berkas, sheet, judul, audit `group`).
+- Dibangun: parameter `group` di API-40/41 (bawaan `guru`), `REPORT_GROUPS` di `app/services/reports.py`, dan judul berkas mengikuti kelompok.
+- Hasil: seluruh suite backend **760 lulus**, cakupan **98,50%**.
