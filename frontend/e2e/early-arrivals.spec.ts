@@ -7,7 +7,7 @@ import { mockEarlyApi } from './earlyHelpers';
 import { guru, mockReportsApi } from './reportsHelpers';
 import { teacherMe } from '../src/test/teacherFixtures';
 
-test('S05: kartu 5 Guru/Siswa Paling Awal → "Lihat semua" membuka tab Paling Awal di S08', async ({ page }) => {
+test('S05: kartu 5 Guru/Karyawan/Siswa Paling Awal → "Lihat semua" membuka tab Paling Awal di S08', async ({ page }) => {
   await mockDashboardApi(page, kepsek);
   await mockReportsApi(page, kepsek);
   const { requests } = await mockEarlyApi(page);
@@ -19,8 +19,16 @@ test('S05: kartu 5 Guru/Siswa Paling Awal → "Lihat semua" membuka tab Paling A
   const siswa = page.getByRole('region', { name: '5 Siswa Paling Awal' });
   await expect(siswa.getByRole('listitem').first()).toContainText('Kelas 4A');
   await expect(siswa.getByText(/jam guru memindai kartu di kelas/)).toBeVisible();
+  const karyawan = page.getByRole('region', { name: '5 Karyawan Paling Awal' });
+  await expect(karyawan.getByRole('listitem')).toHaveCount(1);
+  await expect(karyawan.getByRole('listitem').first()).toContainText('Rudi Hartono');
+  await expect(page.getByRole('region', { name: 'Karyawan', exact: true })).toContainText('Sinta Maharani');
   expect(requests).toEqual(
-    expect.arrayContaining(['/api/reports/early-arrivals?type=teacher&limit=5', '/api/reports/early-arrivals?type=student&limit=5']),
+    expect.arrayContaining([
+      '/api/reports/early-arrivals?type=teacher&limit=5',
+      '/api/reports/early-arrivals?type=employee&limit=5',
+      '/api/reports/early-arrivals?type=student&limit=5',
+    ]),
   );
   await guru.getByRole('link', { name: 'Lihat semua peringkat' }).click();
   await expect(page).toHaveURL(/\/laporan\?tab=paling-awal$/);

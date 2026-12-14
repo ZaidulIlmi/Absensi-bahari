@@ -92,6 +92,26 @@ describe('S08 Laporan — tab Paling Awal', () => {
     expect(within(only).queryByText('Cici Amelia')).not.toBeInTheDocument();
   });
 
+  it('jenis Karyawan (D-60): peringkat terpisah dari guru, kolom NBM, unduhan type=employee', async () => {
+    const { calls } = setup({
+      [`GET ${EARLY}?type=employee&limit=100`]: { body: earlyReport({ type: 'employee', limit: 100 }) },
+      [`GET ${EARLY}/export?type=employee&format=xlsx&period=month`]: fileReply('paling-awal-karyawan-2026-12-01_2026-12-04.xlsx'),
+    });
+    await screen.findByRole('table', { name: /Peringkat datang paling awal guru/ });
+    const jenis = screen.getByLabelText('Jenis peringkat');
+    expect(within(jenis).getAllByRole('option').map((o) => o.textContent)).toEqual(['Guru', 'Karyawan', 'Siswa']);
+    fireEvent.change(jenis, { target: { value: 'employee' } });
+    const table = await screen.findByRole('table', { name: 'Peringkat datang paling awal karyawan (1 orang)' });
+    expect(within(table).getByRole('columnheader', { name: 'NBM' })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Kelas' })).not.toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Rudi Hartono/ })).toBeInTheDocument();
+    expect(within(table).queryByText('Budi Santoso')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Kelas')).not.toBeInTheDocument();
+    expect(urls(calls)).toContain(`${EARLY}?type=employee&limit=100`);
+    fireEvent.click(screen.getByRole('button', { name: 'Unduh Excel' }));
+    expect(await screen.findByText('Berhasil: paling-awal-karyawan-2026-12-01_2026-12-04.xlsx diunduh')).toBeInTheDocument();
+  });
+
   it('periode dan bulan dikirim ke API-45, rentang tanggal ditampilkan', async () => {
     const { calls } = setup({
       [`GET ${EARLY}?type=teacher&period=semester&limit=100`]: { body: earlyReport({ period: 'semester', limit: 100 }) },

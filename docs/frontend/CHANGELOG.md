@@ -221,3 +221,10 @@
 - `src/pages/ReportsPage.tsx`: tab **Karyawan** (Guru, Karyawan, Siswa, Paling Awal); panel dimuat saat tab pertama dibuka.
 - `src/pages/TeacherReportPanel.tsx`: properti `group` (`guru`/`karyawan`) untuk teks, id isian, dan nama berkas; `src/lib/reports.ts`: `group=karyawan` di jalur API-40/41.
 - Tes: `ReportsPage.test.tsx` (+2, urutan tab), `ReportsEarly.test.tsx` (urutan tab). Saat pertama dijalankan 3 gagal. e2e `reports.spec.ts` 18 lulus.
+
+## 2026-12-14 — Dashboard dan peringkat karyawan terpisah (F-15, F-16, D-60)
+- S05: panel **Karyawan** (hadir, terlambat, %, daftar alpa/belum absen), kolom dan garis Karyawan di tren (token `text-muted`, titik-titik), kartu **5 Karyawan Paling Awal**.
+- S08 tab Paling Awal: jenis **Karyawan** (`type=employee`), kolom NBM.
+- S02 karyawan: posisi di peringkat karyawan ("Peringkat N dari M karyawan").
+- Tes: `DashboardPage.test.tsx` +5, `ReportsEarly.test.tsx` +1, `TeacherHomePage.test.tsx` +1, `earlyArrivals.test.ts`, `dashboard.test.ts`; e2e `dashboard.spec.ts`, `early-arrivals.spec.ts`. Saat pertama dijalankan 8 gagal.
+- Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)

@@ -25,7 +25,19 @@ export interface ClassSummary {
 export interface TrendDay {
   date: string;
   teachers_percent: number | null;
+  employees_percent: number | null; // D-60
   students_percent: number | null;
+}
+
+/** Ringkasan guru atau karyawan satu tanggal (bentuk sama, D-60). */
+export interface StaffSummary {
+  total: number;
+  hadir: number;
+  terlambat: number;
+  alpa: number;
+  belum_absen: number;
+  percent: number | null;
+  missing: MissingTeacher[];
 }
 
 export interface DashboardSummary {
@@ -37,15 +49,8 @@ export interface DashboardSummary {
   school_day: boolean;
   has_data: boolean;
   message: string | null;
-  teachers: {
-    total: number;
-    hadir: number;
-    terlambat: number;
-    alpa: number;
-    belum_absen: number;
-    percent: number | null;
-    missing: MissingTeacher[];
-  };
+  teachers: StaffSummary;
+  employees: StaffSummary;
   students: StatusCounts & { total: number; percent: number | null };
   sessions: { classes: number; open: number; closed: number; not_opened: number };
   classes: ClassSummary[];
@@ -66,8 +71,15 @@ export function countsText(counts: StatusCounts): string {
     .join(' · ');
 }
 
-/** Warna garis grafik tren: guru = primary, siswa = accent (penanda), dari token mode aktif. */
+/** Warna garis grafik tren: guru = primary, siswa = accent (penanda), karyawan = text-muted (netral,
+ * dibedakan juga oleh pola titik-titik), dari token mode aktif. */
 export function trendColors(theme: Theme) {
   const tokens = theme === 'dark' ? darkTokens : lightTokens;
-  return { teachers: tokens.primary, students: tokens.accent, grid: tokens['primary-soft'], text: tokens['text-muted'] };
+  return {
+    teachers: tokens.primary,
+    employees: tokens['text-muted'],
+    students: tokens.accent,
+    grid: tokens['primary-soft'],
+    text: tokens['text-muted'],
+  };
 }

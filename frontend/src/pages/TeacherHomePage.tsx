@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ButtonLink } from '../components/Button';
 import { EarlyRankList } from '../components/EarlyRank';
 import { StatusMessage } from '../components/StatusMessage';
-import { earlyPath, earlySummary, myPositionText, type EarlyReport } from '../lib/earlyArrivals';
+import { EARLY_TYPE_NOUNS, earlyPath, earlySummary, myPositionText, type EarlyReport } from '../lib/earlyArrivals';
 import { formatLongDate, formatTime, hhmm, timeZoneLabel } from '../lib/format';
 import { STATUS_LABELS, type TeacherMe, type Today } from '../lib/teacher';
 import { useApiResource } from '../lib/useApiResource';
@@ -49,15 +49,16 @@ function TodayCard({ today }: { today: Today }) {
 
 const MSG_EARLY = 'Gagal: Peringkat tidak bisa dimuat';
 
-function MyEarlyPosition() {
-  const early = useApiResource<EarlyReport>(earlyPath({ type: 'teacher' }), 0, MSG_EARLY);
+/** D-60: karyawan melihat posisinya di peringkat karyawan, guru di peringkat guru. */
+function MyEarlyPosition({ type }: { type: 'teacher' | 'employee' }) {
+  const early = useApiResource<EarlyReport>(earlyPath({ type }), 0, MSG_EARLY);
   const data = early.data;
   if (early.error) return <StatusMessage variant="danger">{early.error}</StatusMessage>;
   if (!data) return <p className="text-text-muted">Memuat peringkat…</p>;
   if (!data.me) return null;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-lg font-semibold">{myPositionText(data.me, data.total_ranked)}</p>
+      <p className="text-lg font-semibold">{myPositionText(data.me, data.total_ranked, EARLY_TYPE_NOUNS[type])}</p>
       {data.me.present_days > 0 && <p className="text-text-muted">{earlySummary(data.me)}</p>}
       <p className="text-text-muted">{`Datang awal = absen paling lambat pukul ${hhmm(data.late_after)} ${timeZoneLabel(data.timezone)}.`}</p>
     </div>
@@ -157,7 +158,7 @@ export function TeacherHomePage() {
             <h2 id="paling-awal" className="text-xl font-bold">
               Datang paling awal bulan ini
             </h2>
-            <MyEarlyPosition />
+            <MyEarlyPosition type={user?.role === 'karyawan' ? 'employee' : 'teacher'} />
             {data.homeroom_classes.map((c) => (
               <ClassEarly key={c.id} id={c.id} name={c.name} />
             ))}

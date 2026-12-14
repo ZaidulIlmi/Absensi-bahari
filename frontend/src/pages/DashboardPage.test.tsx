@@ -12,6 +12,7 @@ import { DashboardPage } from './DashboardPage';
 const SUMMARY = '/api/dashboard/summary';
 const EARLY_TEACHERS = '/api/reports/early-arrivals?type=teacher&limit=5';
 const EARLY_STUDENTS = '/api/reports/early-arrivals?type=student&limit=5';
+const EARLY_EMPLOYEES = '/api/reports/early-arrivals?type=employee&limit=5';
 
 function setup(user: object = kepsekUser, routes: Parameters<typeof mockFetch>[0] = {}) {
   storeSession(user);
@@ -20,6 +21,7 @@ function setup(user: object = kepsekUser, routes: Parameters<typeof mockFetch>[0
     [`GET ${SUMMARY}`]: { body: dashboardSummary() },
     [`GET ${EARLY_TEACHERS}`]: { body: earlyReport({ limit: 5 }) },
     [`GET ${EARLY_STUDENTS}`]: { body: earlyReport({ type: 'student', limit: 5 }) },
+    [`GET ${EARLY_EMPLOYEES}`]: { body: earlyReport({ type: 'employee', limit: 5 }) },
     ...routes,
   });
   render(
@@ -117,6 +119,38 @@ describe('S05 Dashboard', () => {
     expect(row).toHaveTextContent('-');
   });
 
+  it('karyawan terpisah dari guru (D-60): panel Karyawan dan yang belum absen', async () => {
+    setup();
+    const karyawan = await screen.findByRole('region', { name: 'Karyawan' });
+    expect(within(karyawan).getByText('Hadir 1/2 · 1 terlambat · 50,0%')).toBeInTheDocument();
+    expect(within(karyawan).getByRole('listitem', { name: 'Sinta Maharani: Alpa' })).toBeInTheDocument();
+    expect(within(card('Guru belum absen')).queryByText('Sinta Maharani')).not.toBeInTheDocument();
+    expect(within(card('Guru hadir')).getByText('2/3')).toBeInTheDocument();
+  });
+
+  it('karyawan saat jam absen buka: belum absen, bukan alpa', async () => {
+    setup(kepsekUser, { [`GET ${SUMMARY}`]: { body: dashboardSummary({ today: true }) } });
+    const karyawan = await screen.findByRole('region', { name: 'Karyawan' });
+    expect(within(karyawan).getByRole('listitem', { name: 'Sinta Maharani: Belum absen' })).toBeInTheDocument();
+    expect(screen.getByText(/Guru dan karyawan yang belum absen belum dihitung Alpa/)).toBeInTheDocument();
+  });
+
+  it('sekolah tanpa karyawan: keterangan kosong di panel Karyawan', async () => {
+    setup(kepsekUser, { [`GET ${SUMMARY}`]: { body: dashboardSummary({ noEmployees: true }) } });
+    const karyawan = await screen.findByRole('region', { name: 'Karyawan' });
+    expect(within(karyawan).getByText('Belum ada karyawan yang dihitung pada tanggal ini.')).toBeInTheDocument();
+  });
+
+  it('tren harian: kolom Karyawan terpisah dari Guru', async () => {
+    setup();
+    const tren = await screen.findByRole('region', { name: 'Tren kehadiran Desember 2026' });
+    fireEvent.click(within(tren).getByText('Lihat angka per hari'));
+    const table = within(tren).getByRole('table', { name: 'Tren kehadiran harian' });
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Tanggal', 'Guru', 'Karyawan', 'Siswa']);
+    const row = within(table).getByRole('row', { name: /01\/12\/2026/ });
+    expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['01/12/2026', '100,0%', '50,0%', '60,0%']);
+  });
+
   it('aksi cepat sesuai peran: Admin TU punya Kartu QR, Kepala Sekolah tidak', async () => {
     setup(adminUser);
     const aksi = await screen.findByRole('navigation', { name: 'Aksi cepat' });
@@ -179,11 +213,24 @@ describe('S05 Dashboard — paling awal', () => {
     expect(urls(calls)).toEqual(expect.arrayContaining([EARLY_TEACHERS, EARLY_STUDENTS]));
   });
 
+  it('lima karyawan paling awal terpisah dari guru (D-60)', async () => {
+    const { calls } = setup();
+    const karyawan = await screen.findByRole('region', { name: '5 Karyawan Paling Awal' });
+    const rows = await within(karyawan).findAllByRole('listitem');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Rudi Hartono');
+    expect(rows[0]).toHaveTextContent('1/1 hari datang awal (100,0%) · rata-rata 06.05');
+    const guru = screen.getByRole('region', { name: '5 Guru Paling Awal' });
+    expect(within(guru).queryByText('Rudi Hartono')).not.toBeInTheDocument();
+    expect(urls(calls)).toContain(EARLY_EMPLOYEES);
+  });
+
   it('tanggal di bulan lain → peringkat bulan tanggal itu', async () => {
     const { calls } = setup(kepsekUser, {
       [`GET ${SUMMARY}?date=2026-11-20`]: { body: { ...dashboardSummary(), date: '2026-11-20' } },
       'GET /api/reports/early-arrivals?type=teacher&month=2026-11&limit=5': { body: earlyReport({ empty: true }) },
       'GET /api/reports/early-arrivals?type=student&month=2026-11&limit=5': { body: earlyReport({ type: 'student', empty: true }) },
+      'GET /api/reports/early-arrivals?type=employee&month=2026-11&limit=5': { body: earlyReport({ type: 'employee', empty: true }) },
     });
     await screen.findByRole('region', { name: '5 Guru Paling Awal' });
     fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: '2026-11-20' } });

@@ -75,3 +75,32 @@ Pratinjau menu karyawan tanpa backend: buka `/pratinjau` dan pilih peran "Karyaw
   - e2e `reports.spec.ts` 18/18 lulus;
   - `tsc` bersih;
   - satu tes lama `ReportsEarly` (`?tab=paling-awal`) kadang kehabisan waktu saat seluruh suite berjalan, sama seperti sebelum perubahan.
+
+## Lanjutan 2026-12-14 — Dashboard dan peringkat karyawan terpisah (F-15, F-16, D-60)
+
+- Tes ditulis lebih dulu. Ada 8 gagal saat pertama dijalankan:
+  - `DashboardPage.test.tsx` (+5):
+    - panel Karyawan (hadir 1/2, Sinta alpa, tidak muncul di "Guru belum absen");
+    - belum absen saat jam absen buka;
+    - keterangan kosong bila tanpa karyawan;
+    - kolom tren Guru, Karyawan, Siswa;
+    - kartu "5 Karyawan Paling Awal".
+  - `ReportsEarly.test.tsx` (+1): jenis Karyawan, kolom NBM, unduhan `type=employee`.
+  - `TeacherHomePage.test.tsx` (+1): karyawan memanggil `type=employee`, "Peringkat 1 dari 1 karyawan".
+  - `earlyArrivals.test.ts`: `myPositionText(..., 'karyawan')`.
+- Dibangun:
+  - `src/lib/dashboard.ts`: `StaffSummary`, `employees`, `employees_percent`, warna `employees` (`text-muted`).
+  - `src/components/TrendChart.tsx`: garis Karyawan titik-titik, hanya bila ada datanya.
+  - `src/pages/DashboardPage.tsx`: panel Karyawan, `MissingList` dipakai guru dan karyawan, kolom tren Karyawan, kartu peringkat ketiga (`lg` 2 kolom, `xl` 3 kolom).
+  - `src/lib/earlyArrivals.ts`: `EarlyType` + `employee`, `EARLY_TYPE_NOUNS`.
+  - `src/components/EarlyArrivalsPanel.tsx`: pilihan Karyawan.
+  - `src/pages/TeacherHomePage.tsx`: jenis peringkat dari peran.
+  - e2e: `earlyHelpers.ts` mengenal `employee`; `dashboard.spec.ts` memeriksa 3 garis tren; `early-arrivals.spec.ts` memeriksa kartu dan panel karyawan.
+- Hasil:
+  - berkas yang tersentuh 38/38 lulus;
+  - seluruh Vitest 626 lulus, 2 gagal: tes lama yang kadang kehabisan waktu saat seluruh suite berjalan (`DashboardPage` "kartu ringkasan", `ReportsEarly` `?tab=paling-awal`), keduanya lulus saat dijalankan sendiri;
+  - saat dijalankan dengan cakupan, ada 11 tes lama yang kehabisan waktu karena beban; semuanya lulus saat diulang tanpa cakupan;
+  - e2e `dashboard.spec.ts` + `early-arrivals.spec.ts` 39/39 lulus (Chromium, Firefox, WebKit);
+  - `accessibility.spec.ts` 80/80 lulus (Chromium);
+  - `tsc -b --noEmit` bersih.
+- Tangkapan layar S05 dan S08 belum diperbarui; tangkapan layar tidak di-commit atas permintaan pengguna.

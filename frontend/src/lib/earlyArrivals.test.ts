@@ -20,6 +20,7 @@ describe('earlyArrivals', () => {
 
   it('posisi guru sendiri: peringkat atau belum masuk peringkat', () => {
     expect(myPositionText(ME_GITA, 5)).toBe('Peringkat 2 dari 5 guru');
+    expect(myPositionText(ME_GITA, 3, 'karyawan')).toBe('Peringkat 2 dari 3 karyawan');
     expect(myPositionText(ME_NOT_RANKED, 5)).toBe('Belum masuk peringkat: belum pernah datang paling lambat batas terlambat');
     expect(myPositionText({ ...ME_NOT_RANKED, present_days: 0, average_arrival: null }, 5)).toBe('Belum ada absen masuk pada periode ini');
   });

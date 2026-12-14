@@ -1,4 +1,4 @@
-// S08 tab "Paling Awal" (F-16; SB9-F-10 sementara, SB9-F-05, SDBM-UI-05): peringkat guru atau siswa
+// S08 tab "Paling Awal" (F-16; SB9-F-10 sementara, SB9-F-05, SDBM-UI-05): peringkat guru, karyawan (D-60), atau siswa
 // yang paling sering datang awal per minggu/bulan/semester (API-45), grafik batang 10 teratas, tabel
 // (≤ 25 baris per halaman) dengan badge peringkat pink, dan unduh Excel/PDF (API-46). Aturan: D-50.
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -6,6 +6,7 @@ import { formatLongDate, hhmm, timeZoneLabel } from '../lib/format';
 import {
   EARLY_PERIOD_LABELS,
   EARLY_TYPE_LABELS,
+  EARLY_TYPE_NOUNS,
   earlyExportPath,
   earlyPath,
   SCAN_NOTE,
@@ -33,7 +34,7 @@ function columns(type: EarlyType): Column<EarlyItem>[] {
   return [
     { key: 'rank', header: 'Peringkat', render: (r) => <RankBadge rank={r.rank} /> },
     { key: 'full_name', header: 'Nama', render: (r) => <span className="font-semibold">{r.full_name}</span> },
-    { key: 'code', header: type === 'teacher' ? 'NBM' : 'NIS' },
+    { key: 'code', header: type === 'student' ? 'NIS' : 'NBM' },
     ...(type === 'student' ? [{ key: 'classroom_name', header: 'Kelas', render: (r: EarlyItem) => r.classroom_name ?? '-' }] : []),
     { key: 'early_days', header: 'Hari datang awal' },
     { key: 'present_days', header: 'Hari hadir' },
@@ -70,7 +71,7 @@ export function EarlyArrivalsPanel({ classes }: { classes: ReportClass[] | null 
     void downloads.start(format, earlyExportPath(format, applied), `paling-awal.${format}`);
   }
 
-  const kind = data?.type === 'student' ? 'siswa' : 'guru';
+  const kind = EARLY_TYPE_NOUNS[data?.type ?? 'teacher'];
   const room = data?.classroom ? ` kelas ${data.classroom.name}` : '';
   return (
     <div className="flex flex-col gap-5">
@@ -85,7 +86,7 @@ export function EarlyArrivalsPanel({ classes }: { classes: ReportClass[] | null 
           value={filters.type}
           onChange={(value) => change({ type: value as EarlyType, classroomId: undefined })}
         >
-          {(['teacher', 'student'] as const).map((t) => (
+          {(['teacher', 'employee', 'student'] as const).map((t) => (
             <option key={t} value={t}>
               {EARLY_TYPE_LABELS[t]}
             </option>

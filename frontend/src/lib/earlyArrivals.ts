@@ -8,7 +8,8 @@ import { percentText, type ExportFormat } from './reports';
 // (tsconfig e2e tanpa JSX).
 type Theme = 'light' | 'dark';
 
-export type EarlyType = 'teacher' | 'student';
+// D-60: guru (termasuk Kepala Sekolah) dan karyawan diperingkat terpisah.
+export type EarlyType = 'teacher' | 'employee' | 'student';
 export type EarlyPeriod = 'week' | 'month' | 'semester';
 
 export interface EarlyItem {
@@ -46,7 +47,9 @@ export interface EarlyFilters {
   limit?: number;
 }
 
-export const EARLY_TYPE_LABELS: Record<EarlyType, string> = { teacher: 'Guru', student: 'Siswa' };
+export const EARLY_TYPE_LABELS: Record<EarlyType, string> = { teacher: 'Guru', employee: 'Karyawan', student: 'Siswa' };
+/** Kata benda kecil untuk judul dan keterangan: "guru", "karyawan", "siswa". */
+export const EARLY_TYPE_NOUNS: Record<EarlyType, string> = { teacher: 'guru', employee: 'karyawan', student: 'siswa' };
 export const EARLY_PERIOD_LABELS: Record<EarlyPeriod, string> = {
   week: 'Mingguan',
   month: 'Bulanan',
@@ -91,9 +94,9 @@ export function earlySummary(item: EarlyItem): string {
   return `${item.early_days}/${item.present_days} hari datang awal (${percentText(item.early_percent)})${average}`;
 }
 
-/** Posisi guru sendiri di S02 (Guru hanya melihat dirinya, D-50). */
-export function myPositionText(me: EarlyItem, totalRanked: number): string {
-  if (me.rank !== null) return `Peringkat ${me.rank} dari ${totalRanked} guru`;
+/** Posisi sendiri di S02 (Guru/Karyawan hanya melihat dirinya, D-50, D-60). */
+export function myPositionText(me: EarlyItem, totalRanked: number, noun = 'guru'): string {
+  if (me.rank !== null) return `Peringkat ${me.rank} dari ${totalRanked} ${noun}`;
   if (me.present_days === 0) return 'Belum ada absen masuk pada periode ini';
   return 'Belum masuk peringkat: belum pernah datang paling lambat batas terlambat';
 }

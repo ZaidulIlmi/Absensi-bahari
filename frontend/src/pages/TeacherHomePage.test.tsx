@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../auth/AuthProvider';
 import { guruUser, karyawanUser, mockFetch, storeSession } from '../test/fetchMock';
-import { earlyReport, ME_GITA, ME_NOT_RANKED } from '../test/earlyFixtures';
+import { earlyReport, ME_GITA, ME_NOT_RANKED, ME_RUDI } from '../test/earlyFixtures';
 import { ATTENDANCE, teacherMe } from '../test/teacherFixtures';
 import { TeacherHomePage } from './TeacherHomePage';
 
@@ -109,6 +109,16 @@ describe('S02 Beranda Guru — paling awal', () => {
     ).toBeInTheDocument();
     expect(within(section).queryByRole('list')).not.toBeInTheDocument();
     expect(urls(calls).some((u) => u.includes('type=student'))).toBe(false);
+  });
+
+  it('karyawan (D-60): posisinya di peringkat karyawan, bukan peringkat guru', async () => {
+    const { calls } = setup({ ...teacherMe({}, { full_name: 'Rudi Hartono', nip: '1234567' }), homeroom_classes: [] }, {
+      'GET /api/reports/early-arrivals?type=employee': { body: earlyReport({ type: 'employee', guru: true, me: ME_RUDI }) },
+    }, karyawanUser);
+    const section = await screen.findByRole('region', { name: 'Datang paling awal bulan ini' });
+    expect(await within(section).findByText('Peringkat 1 dari 1 karyawan')).toBeInTheDocument();
+    expect(urls(calls)).toContain('/api/reports/early-arrivals?type=employee');
+    expect(urls(calls)).not.toContain(EARLY_ME);
   });
 
   it('kelas wali tanpa pindaian bulan ini → keterangan kosong', async () => {

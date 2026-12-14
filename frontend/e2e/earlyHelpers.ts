@@ -17,10 +17,12 @@ export async function mockEarlyApi(page: Page, options: { guru?: boolean } = {})
     const url = new URL(route.request().url());
     requests.push(url.pathname + url.search);
     const q = url.searchParams;
-    const type = q.get('type') === 'student' ? 'student' : 'teacher';
+    const asked = q.get('type');
+    const type = asked === 'student' || asked === 'employee' ? asked : 'teacher';
     if (url.pathname.endsWith('/export')) {
       const format = q.get('format');
-      const name = `paling-awal-${type === 'teacher' ? 'guru' : 'siswa'}-2026-12-01_2026-12-04.${format}`;
+      const label = { teacher: 'guru', employee: 'karyawan', student: 'siswa' }[type];
+      const name = `paling-awal-${label}-2026-12-01_2026-12-04.${format}`;
       return route.fulfill({
         body: format === 'pdf' ? PDF : XLSX,
         headers: {

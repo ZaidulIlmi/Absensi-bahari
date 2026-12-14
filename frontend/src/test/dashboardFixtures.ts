@@ -4,15 +4,18 @@ const ZERO = { hadir: 0, terlambat: 0, sakit: 0, izin: 0, alpa: 0, belum: 0 };
 const TREND = {
   month: '2026-12',
   days: [
-    { date: '2026-12-01', teachers_percent: 100.0, students_percent: 60.0 },
-    { date: '2026-12-02', teachers_percent: 50.0, students_percent: null },
-    { date: '2026-12-03', teachers_percent: 0.0, students_percent: 60.0 },
-    { date: '2026-12-04', teachers_percent: 66.7, students_percent: 50.0 },
+    { date: '2026-12-01', teachers_percent: 100.0, employees_percent: 50.0, students_percent: 60.0 },
+    { date: '2026-12-02', teachers_percent: 50.0, employees_percent: 0.0, students_percent: null },
+    { date: '2026-12-03', teachers_percent: 0.0, employees_percent: 0.0, students_percent: 60.0 },
+    { date: '2026-12-04', teachers_percent: 66.7, employees_percent: 50.0, students_percent: 50.0 },
   ],
 };
 
-/** 4 Desember dilihat sesudahnya (`today: false`) atau 4 Desember 07.30 saat jam absen masih buka. */
-export function dashboardSummary(options: { today?: boolean; empty?: boolean } = {}) {
+const NO_EMPLOYEES = { total: 0, hadir: 0, terlambat: 0, alpa: 0, belum_absen: 0, percent: null, missing: [] };
+
+/** 4 Desember dilihat sesudahnya (`today: false`) atau 4 Desember 07.30 saat jam absen masih buka.
+ * Karyawan (D-60): Rudi terlambat, Sinta alpa/belum absen; `noEmployees` = sekolah tanpa karyawan. */
+export function dashboardSummary(options: { today?: boolean; empty?: boolean; noEmployees?: boolean } = {}) {
   if (options.empty) {
     return {
       date: '2026-12-05',
@@ -24,6 +27,7 @@ export function dashboardSummary(options: { today?: boolean; empty?: boolean } =
       has_data: false,
       message: 'Data presensi tidak ditemukan',
       teachers: { total: 3, hadir: 0, terlambat: 0, alpa: 0, belum_absen: 0, percent: null, missing: [] },
+      employees: { ...NO_EMPLOYEES, total: 2 },
       students: { ...ZERO, total: 0, percent: null },
       sessions: { classes: 2, open: 0, closed: 0, not_opened: 2 },
       classes: [
@@ -52,6 +56,17 @@ export function dashboardSummary(options: { today?: boolean; empty?: boolean } =
       percent: 66.7,
       missing: [{ teacher_id: 4, full_name: 'Dewi Lestari', status: today ? 'belum_absen' : 'alpa' }],
     },
+    employees: options.noEmployees
+      ? NO_EMPLOYEES
+      : {
+          total: 2,
+          hadir: 0,
+          terlambat: 1,
+          alpa: today ? 0 : 1,
+          belum_absen: today ? 1 : 0,
+          percent: 50.0,
+          missing: [{ teacher_id: 22, full_name: 'Sinta Maharani', status: today ? 'belum_absen' : 'alpa' }],
+        },
     students: today
       ? { ...ZERO, hadir: 1, terlambat: 1, belum: 3, total: 5, percent: 40.0 }
       : { ...ZERO, hadir: 1, terlambat: 1, belum: 2, total: 4, percent: 50.0 },

@@ -23,11 +23,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await mockDashboardApi(page);
     await page.goto('/dashboard');
     const chart = page.getByTestId('grafik-tren');
-    await expect(chart.locator('.recharts-line-curve')).toHaveCount(2);
+    await expect(chart.locator('.recharts-line-curve')).toHaveCount(3); // guru, karyawan (D-60), siswa
     const tokens = scheme === 'light' ? lightTokens : darkTokens;
     const strokes = await chart.locator('.recharts-line-curve').evaluateAll((els) => els.map((e) => e.getAttribute('stroke')));
-    expect(strokes).toEqual([tokens.primary, tokens.accent]);
+    expect(strokes).toEqual([tokens.primary, tokens['text-muted'], tokens.accent]);
     await expect(chart.getByText('Guru', { exact: true })).toBeVisible();
+    await expect(chart.getByText('Karyawan', { exact: true })).toBeVisible();
     await chart.locator('.recharts-wrapper').hover();
     await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('%');
     await context.close();
@@ -57,7 +58,7 @@ test('layar HP 360 px: tanpa geser samping, tombol ≥ 48 px', async ({ page }) 
   await page.setViewportSize({ width: 360, height: 780 });
   await mockDashboardApi(page);
   await page.goto('/dashboard');
-  await expect(page.getByTestId('grafik-tren').locator('.recharts-line-curve')).toHaveCount(2);
+  await expect(page.getByTestId('grafik-tren').locator('.recharts-line-curve')).toHaveCount(3);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   const box = await page.getByRole('button', { name: 'Muat ulang' }).boundingBox();

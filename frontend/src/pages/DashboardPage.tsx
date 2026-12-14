@@ -2,6 +2,7 @@
 // Ringkasan kehadiran satu tanggal dari API-44 (D-49): kartu guru/siswa/sesi, progres per kelas,
 // ringkasan siswa, guru yang belum absen, tren % harian bulan itu, dan aksi cepat per peran.
 // F-16: kartu "5 Guru Paling Awal" dan "5 Siswa Paling Awal" bulan itu (API-45; SB9-F-10 sementara).
+// D-60: karyawan terpisah dari guru: panel "Karyawan", kolom/garis tren, dan "5 Karyawan Paling Awal".
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
@@ -12,7 +13,7 @@ import { FormField } from '../components/FormField';
 import { Icon } from '../components/icons';
 import { Note } from '../components/Note';
 import { StatusMessage } from '../components/StatusMessage';
-import { countsText, summaryPath, type ClassSummary, type DashboardSummary, type TrendDay } from '../lib/dashboard';
+import { countsText, summaryPath, type ClassSummary, type DashboardSummary, type MissingTeacher, type TrendDay } from '../lib/dashboard';
 import { earlyPath, NO_EARLY, SCAN_NOTE, type EarlyReport, type EarlyType } from '../lib/earlyArrivals';
 import { formatLongDate, formatTime, hhmm } from '../lib/format';
 import { monthLabel, percentText, REPORT_STATUS_TEXT, shortDate, type ReportStatus } from '../lib/reports';
@@ -34,6 +35,7 @@ const STUDENT_ITEMS: { status: ReportStatus; label: string }[] = [
 const TREND_COLUMNS: Column<TrendDay>[] = [
   { key: 'date', header: 'Tanggal', render: (d) => shortDate(d.date) },
   { key: 'teachers_percent', header: 'Guru', render: (d) => percentText(d.teachers_percent) },
+  { key: 'employees_percent', header: 'Karyawan', render: (d) => percentText(d.employees_percent) },
   { key: 'students_percent', header: 'Siswa', render: (d) => percentText(d.students_percent) },
 ];
 
@@ -78,7 +80,31 @@ function StatCard({ id, label, value, sub }: { id: string; label: string; value:
   );
 }
 
-const EARLY_TITLES: Record<EarlyType, string> = { teacher: '5 Guru Paling Awal', student: '5 Siswa Paling Awal' };
+/** Daftar guru/karyawan yang alpa atau belum absen, ikon + teks + warna (SDBM-UI-03). */
+function MissingList({ items }: { items: MissingTeacher[] }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.map((m) => {
+        const label = m.status === 'alpa' ? 'Alpa' : 'Belum absen';
+        return (
+          <li key={m.teacher_id} aria-label={`${m.full_name}: ${label}`} className="flex items-center justify-between gap-2">
+            <span>{m.full_name}</span>
+            <span className={`flex items-center gap-1 font-semibold ${m.status === 'alpa' ? 'text-danger' : 'text-warning'}`}>
+              <Icon name={m.status === 'alpa' ? 'danger' : 'warning'} className="h-5 w-5" />
+              {label}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const EARLY_TITLES: Record<EarlyType, string> = {
+  teacher: '5 Guru Paling Awal',
+  employee: '5 Karyawan Paling Awal',
+  student: '5 Siswa Paling Awal',
+};
 
 /** F-16: lima teratas bulan `month` (kosong = bulan berjalan); daftar lengkap di S08 tab Paling Awal. */
 function EarlyPanel({ type, month }: { type: EarlyType; month?: string }) {
@@ -158,6 +184,7 @@ export function DashboardPage() {
   const earlyMonth = day && (!todayDate || day.slice(0, 7) !== todayDate.slice(0, 7)) ? day.slice(0, 7) : undefined;
   const links = QUICK_LINKS[user?.role === 'admin' ? 'admin' : 'kepsek'];
   const t = data?.teachers;
+  const e = data?.employees;
   const s = data?.students;
 
   return (
@@ -199,11 +226,11 @@ export function DashboardPage() {
       {summary.error && <StatusMessage variant="danger">{summary.error}</StatusMessage>}
       {summary.loading && !data && <p className="text-text-muted">Memuat ringkasan…</p>}
 
-      {data && t && s && (
+      {data && t && e && s && (
         <>
           {data.checkin_open && (
             <Note icon="calendar">
-              {`Jam absen guru dibuka sampai ${hhmm(data.checkin_end)}. Guru yang belum absen belum dihitung Alpa.`}
+              {`Jam absen guru dibuka sampai ${hhmm(data.checkin_end)}. Guru dan karyawan yang belum absen belum dihitung Alpa.`}
             </Note>
           )}
           {!data.has_data && (
@@ -273,20 +300,24 @@ export function DashboardPage() {
                     {data.school_day && t.total > 0 ? 'Semua guru sudah absen.' : 'Tidak ada guru yang perlu ditandai.'}
                   </p>
                 ) : (
-                  <ul className="flex flex-col gap-2">
-                    {t.missing.map((m) => {
-                      const label = m.status === 'alpa' ? 'Alpa' : 'Belum absen';
-                      return (
-                        <li key={m.teacher_id} aria-label={`${m.full_name}: ${label}`} className="flex items-center justify-between gap-2">
-                          <span>{m.full_name}</span>
-                          <span className={`flex items-center gap-1 font-semibold ${m.status === 'alpa' ? 'text-danger' : 'text-warning'}`}>
-                            <Icon name={m.status === 'alpa' ? 'danger' : 'warning'} className="h-5 w-5" />
-                            {label}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <MissingList items={t.missing} />
+                )}
+              </Panel>
+              <Panel id="panel-karyawan" title="Karyawan">
+                {e.total === 0 ? (
+                  <p className="text-text-muted">Belum ada karyawan yang dihitung pada tanggal ini.</p>
+                ) : (
+                  <>
+                    <p className="font-semibold">
+                      {`Hadir ${e.hadir + e.terlambat}/${e.total} · ${e.terlambat} terlambat`}
+                      {e.percent !== null && ` · ${percentText(e.percent)}`}
+                    </p>
+                    {e.missing.length === 0 ? (
+                      <p className="text-text-muted">{data.school_day ? 'Semua karyawan sudah absen.' : 'Tidak ada karyawan yang perlu ditandai.'}</p>
+                    ) : (
+                      <MissingList items={e.missing} />
+                    )}
+                  </>
                 )}
               </Panel>
             </div>
@@ -333,8 +364,9 @@ export function DashboardPage() {
             </nav>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             <EarlyPanel type="teacher" month={earlyMonth} />
+            <EarlyPanel type="employee" month={earlyMonth} />
             <EarlyPanel type="student" month={earlyMonth} />
           </div>
         </>

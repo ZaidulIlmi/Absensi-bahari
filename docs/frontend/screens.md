@@ -562,7 +562,8 @@ Rekap Kelas (guru wali):
 - **Komponen** (`src/pages/DashboardPage.tsx`):
   - judul + badge S05, tanggal panjang "Jumat, 4 Desember 2026", keterangan "Data hari ini, diperbarui pukul 07.40 WIB (otomatis tiap menit)";
   - isian **Tanggal** (maks. hari ini), tombol **Hari ini** (saat melihat tanggal lain) dan **Muat ulang**. Saat melihat hari ini, data dimuat ulang otomatis tiap 60 detik;
-  - keterangan saat jam absen masih buka: "Jam absen guru dibuka sampai 09.00. Guru yang belum absen belum dihitung Alpa.";
+  - keterangan saat jam absen masih buka: "Jam absen guru dibuka sampai 09.00. Guru dan karyawan yang belum absen belum dihitung Alpa.";
+  - angka "guru" hanya guru dan Kepala Sekolah; karyawan dihitung terpisah (D-60);
   - **4 kartu ringkasan** (ikon pink, angka besar, keterangan):
     - **Guru hadir** "2/3", "0 terlambat · 66,7%";
     - **Guru belum absen hari ini** (selama jam absen buka) atau **Guru alpa**, "dari 3 guru";
@@ -571,11 +572,13 @@ Rekap Kelas (guru wali):
   - **Progres per kelas**: kartu per kelas (nama, wali, status sesi Ditutup hijau / Masih dibuka kuning / Belum dibuka / Tidak ada sesi, bilah hijau % hadir, jumlah per status "1 hadir · 1 terlambat · 2 belum");
   - **Ringkasan siswa**: Hadir, Terlambat, Sakit, Izin, Alpa, Belum dipindai (titik warna + teks + angka);
   - **Guru belum absen**: nama + status (Belum absen kuning / Alpa merah, dengan ikon);
-  - **Tren kehadiran <bulan>** (`src/components/TrendChart.tsx`, Recharts, dimuat terpisah): garis Guru (primary, utuh) dan Siswa (accent, putus-putus), sumbu 0–100%, tooltip persen, tanpa animasi. Hari tanpa sesi kelas = celah pada garis siswa. **"Lihat angka per hari"** membuka tabel "Tren kehadiran harian" (pengganti grafik untuk pembaca layar);
+  - **Karyawan** (D-60): "Hadir 1/2 · 1 terlambat · 50,0%" lalu daftar karyawan yang belum absen/alpa dengan tampilan yang sama (`MissingList`). Tanpa karyawan yang dihitung: "Belum ada karyawan yang dihitung pada tanggal ini.";
+  - **Tren kehadiran <bulan>** (`src/components/TrendChart.tsx`, Recharts, dimuat terpisah): garis Guru (primary, utuh), Karyawan (text-muted, titik-titik, hanya bila ada datanya; D-60), dan Siswa (accent, putus-putus), sumbu 0–100%, tooltip persen, tanpa animasi. Hari tanpa sesi kelas = celah pada garis siswa. **"Lihat angka per hari"** membuka tabel "Tren kehadiran harian" dengan kolom Tanggal, Guru, Karyawan, Siswa (pengganti grafik untuk pembaca layar);
   - **Aksi cepat** (navigasi): Admin TU → Data Master, Kartu QR, Laporan, Pengaturan; Kepala Sekolah → Laporan, Log Audit, Data Master.
 - **Tanpa kegiatan pada tanggal itu:** pesan kuning "Data presensi tidak ditemukan pada tanggal ini…", kartu bernilai 0, kelas "Tidak ada sesi".
 - **Endpoint:** API-44 `GET /api/dashboard/summary[?date=]`.
-- **Tes:** `src/pages/DashboardPage.test.tsx` (11), `src/lib/dashboard.test.ts` (1, warna grafik dari token), `e2e/dashboard.spec.ts` (6: beranda setelah masuk, warna garis = token terang dan gelap + tooltip, tanggal tanpa data + Hari ini, aksi cepat, HP 360 px).
+- **Tes:** `src/pages/DashboardPage.test.tsx` (15), `src/lib/dashboard.test.ts` (1, warna grafik dari token), `e2e/dashboard.spec.ts` (6: beranda setelah masuk, warna 3 garis = token terang dan gelap + tooltip, tanggal tanpa data + Hari ini, aksi cepat, HP 360 px).
+- **Tangkapan layar** di bawah dibuat sebelum D-60 (belum ada panel Karyawan dan garis Karyawan).
 
 Hari ini (jam absen masih buka):
 
@@ -593,23 +596,24 @@ Tanggal tanpa kegiatan:
 
 ## Peringkat datang paling awal: S05, S08 tab "Paling Awal", S02 — F-16
 
-- **Tujuan:** menampilkan guru dan siswa yang paling sering datang awal per minggu/bulan/semester. Kode spesifikasi sementara SB9-F-10 (D-03), aturan hitung D-50.
+- **Tujuan:** menampilkan guru, karyawan (terpisah dari guru, D-60), dan siswa yang paling sering datang awal per minggu/bulan/semester. Kode spesifikasi sementara SB9-F-10 (D-03), aturan hitung D-50.
   - Datang awal = absen paling lambat batas terlambat.
   - Bila jumlah hari datang awal sama, rata-rata jam datang paling pagi di atas.
   - Bila masih sama persis, nomor peringkatnya sama.
 - **Peran (Tabel 3.7, D-50):**
   - Admin TU dan Kepala Sekolah: S05 dan S08.
   - Guru: S02, berisi posisinya sendiri dan siswa kelas walinya. Nama guru lain tidak pernah ditampilkan.
+  - Karyawan: S02, berisi posisinya sendiri di peringkat karyawan saja.
 - **Komponen bersama** (`src/components/EarlyRank.tsx`):
   - `RankBadge`: nomor peringkat dalam lingkaran pink (`accent-soft`/`accent`), garis tepi `accent` untuk peringkat 1–3, `aria-label` "Peringkat 1";
   - `EarlyRankList`: daftar bernomor berisi nama, (kelas), dan "3/3 hari datang awal (100,0%) · rata-rata 06.35".
 
-### S05 Dashboard — kartu "5 Guru Paling Awal" dan "5 Siswa Paling Awal"
-- Dua panel di bawah tren (`EarlyPanel` di `src/pages/DashboardPage.tsx`), berisi bulan tanggal yang dilihat ("Desember 2026") dan lima teratas.
+### S05 Dashboard — kartu "5 Guru Paling Awal", "5 Karyawan Paling Awal", dan "5 Siswa Paling Awal"
+- Tiga panel di bawah tren (`EarlyPanel` di `src/pages/DashboardPage.tsx`; 2 kolom di layar sedang, 3 kolom di layar lebar), berisi bulan tanggal yang dilihat ("Desember 2026") dan lima teratas. Panel karyawan ditambahkan di D-60; tangkapan layar di bawah dibuat sebelumnya.
 - Panel siswa memuat keterangan "Jam siswa = jam guru memindai kartu di kelas, bukan jam siswa tiba di sekolah."
 - Tautan **"Lihat semua peringkat"** → `/laporan?tab=paling-awal`.
 - Tanpa data: "Belum ada yang datang awal pada periode ini." Gagal dimuat: pesan merah di panel itu saja.
-- **Endpoint:** API-45 `?type=teacher|student&limit=5[&month=]`. `month` hanya dikirim bila tanggal yang dilihat ada di bulan lain.
+- **Endpoint:** API-45 `?type=teacher|employee|student&limit=5[&month=]`. `month` hanya dikirim bila tanggal yang dilihat ada di bulan lain.
 
 | | Terang | Gelap |
 |---|---|---|
@@ -619,11 +623,11 @@ Tanggal tanpa kegiatan:
 ### S08 Laporan — tab "Paling Awal"
 - Tab ketiga di `src/pages/ReportsPage.tsx`. Bisa dibuka langsung lewat `?tab=paling-awal`. Panah kiri/kanan berpindah tab (berputar).
 - Panel `src/components/EarlyArrivalsPanel.tsx`:
-  - **filter:** Jenis peringkat (Guru/Siswa), Periode (Mingguan/Bulanan/Semester), Bulan (maks. bulan berjalan), Kelas (khusus siswa: "Semua kelas" atau satu kelas). Data dimuat ulang setiap kali filter berubah;
+  - **filter:** Jenis peringkat (Guru/Karyawan/Siswa; Karyawan = `type=employee`, D-60), Periode (Mingguan/Bulanan/Semester), Bulan (maks. bulan berjalan), Kelas (khusus siswa: "Semua kelas" atau satu kelas). Data dimuat ulang setiap kali filter berubah;
   - rentang tanggal "1 Desember 2026 – 4 Desember 2026" dan aturan "Datang awal = absen paling lambat pukul 07.00 WIB (batas terlambat)…". Untuk siswa ditambah keterangan jam pindai;
   - **Unduh Excel / Unduh PDF** (API-46): semua yang diperingkat, ≤ 2 klik dari menu;
   - **grafik batang** 10 teratas (`src/components/EarlyChart.tsx`, Recharts, dimuat terpisah): hari datang awal per orang, angka di ujung batang, peringkat 1–3 pink;
-  - **tabel**: Peringkat (badge), Nama, NIP/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang; 25 baris per halaman, maks. 100 baris. Bila lebih: "Unduh Excel untuk daftar lengkap".
+  - **tabel**: Peringkat (badge), Nama, NBM/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang; 25 baris per halaman, maks. 100 baris. Bila lebih: "Unduh Excel untuk daftar lengkap".
 - Tanpa data: pesan kuning "Data presensi tidak ditemukan pada periode ini…", tombol unduh tidak aktif, tanpa grafik.
 - **Endpoint:** API-39 (kelas), API-45 `limit=100`, API-46.
 
@@ -643,9 +647,9 @@ Peringkat siswa (semua kelas):
 
 ### S02 Beranda Guru — "Datang paling awal bulan ini"
 - Bagian baru di `src/pages/TeacherHomePage.tsx`:
-  - **posisi sendiri:** "Peringkat 2 dari 5 guru" + ringkasan, atau "Belum masuk peringkat…", atau "Belum ada absen masuk pada periode ini";
+  - **posisi sendiri:** "Peringkat 2 dari 5 guru" (karyawan: "Peringkat 1 dari 1 karyawan", D-60) + ringkasan, atau "Belum masuk peringkat…", atau "Belum ada absen masuk pada periode ini";
   - **per kelas wali:** "Kelas 4A: 5 siswa paling awal" + daftar, dan keterangan "Jam siswa = jam Anda memindai kartu di kelas…". Bukan wali kelas → hanya posisi sendiri.
-- **Endpoint:** API-45 `?type=teacher` (server hanya mengirim `me`) dan `?type=student&classroom_id=<kelas wali>&limit=5`.
+- **Endpoint:** API-45 `?type=teacher` (karyawan: `?type=employee`; server hanya mengirim `me`) dan `?type=student&classroom_id=<kelas wali>&limit=5`.
 
 | | Terang | Gelap |
 |---|---|---|
@@ -653,8 +657,8 @@ Peringkat siswa (semua kelas):
 | HP | ![](img/f16-s02-paling-awal-terang-hp.png) | ![](img/f16-s02-paling-awal-gelap-hp.png) |
 
 - **Tes:**
-  - `src/pages/ReportsEarly.test.tsx` (6), `DashboardPage.test.tsx` (+3), `TeacherHomePage.test.tsx` (+3), `src/lib/earlyArrivals.test.ts` (3);
-  - `e2e/early-arrivals.spec.ts` (7): S05 → S08, warna batang dan badge = token terang/gelap, siswa per kelas + unduh PDF, bulan tanpa data, HP 360 px, S02 guru wali;
+  - `src/pages/ReportsEarly.test.tsx` (7), `DashboardPage.test.tsx` (+4), `TeacherHomePage.test.tsx` (+4), `src/lib/earlyArrivals.test.ts` (3);
+  - `e2e/early-arrivals.spec.ts` (7): S05 (termasuk kartu dan panel karyawan) → S08, warna batang dan badge = token terang/gelap, siswa per kelas + unduh PDF, bulan tanpa data, HP 360 px, S02 guru wali;
   - tangkapan layar `e2e/screenshots-early.spec.ts`.
 
 ---

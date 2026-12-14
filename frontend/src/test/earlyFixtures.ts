@@ -25,6 +25,9 @@ export const TEACHER_ITEMS: EarlyItem[] = [
   item(5, 3, 'Citra Lestari', 2, 3, '07.03'),
 ];
 
+/** D-60: peringkat karyawan terpisah (Rudi 01 06.05; Sinta datang 07.20, tidak diperingkat). */
+export const EMPLOYEE_ITEMS: EarlyItem[] = [item(1, 21, 'Rudi Hartono', 1, 1, '06.05')];
+
 const student = (rank: number, id: number, name: string, room: string, early: number, present: number, average: string) =>
   item(rank, id, name, early, present, average, { code: `N-${name}`, classroom_name: room });
 
@@ -36,7 +39,7 @@ export const STUDENT_ITEMS: EarlyItem[] = [
 ];
 
 interface Options {
-  type?: 'teacher' | 'student';
+  type?: 'teacher' | 'employee' | 'student';
   period?: 'week' | 'month' | 'semester';
   limit?: number;
   classroom?: { id: number; name: string } | null;
@@ -47,7 +50,7 @@ interface Options {
 
 export function earlyReport(options: Options = {}): EarlyReport {
   const type = options.type ?? 'teacher';
-  const all = type === 'teacher' ? TEACHER_ITEMS : STUDENT_ITEMS;
+  const all = type === 'teacher' ? TEACHER_ITEMS : type === 'employee' ? EMPLOYEE_ITEMS : STUDENT_ITEMS;
   const room = options.classroom ?? null;
   const ranked = options.empty ? [] : room ? all.filter((i) => i.classroom_name === room.name) : all;
   const ranges = {
@@ -74,4 +77,6 @@ export function earlyReport(options: Options = {}): EarlyReport {
 
 /** Posisi guru sendiri (Guru, `type=teacher`). */
 export const ME_GITA: EarlyItem = TEACHER_ITEMS[2];
+/** Posisi karyawan sendiri (Karyawan, `type=employee`, D-60). */
+export const ME_RUDI: EarlyItem = EMPLOYEE_ITEMS[0];
 export const ME_NOT_RANKED: EarlyItem = item(null, 6, 'Eko Prasetyo', 0, 1, '07.20');
