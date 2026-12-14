@@ -10,6 +10,9 @@ Guru, untuk satu tanggal:
   dan jam absen (`teacher_checkin_end`) belum lewat; selain itu **alpa**, tetapi hanya pada hari
   sekolah (tanggal yang punya absen guru atau sesi kelas). Tanggal tanpa kegiatan tidak dihitung.
 
+Karyawan dihitung dengan aturan yang sama tetapi terpisah dari guru (D-60): `teachers` = Guru dan
+Kepala Sekolah, `employees` = Karyawan (kelompok `REPORT_GROUPS`, D-59).
+
 Siswa, untuk satu tanggal dan satu kelas:
 - Sesi tertutup: jumlah catatan per status.
 - Sesi terbuka: catatan + siswa aktif kelas itu yang belum dipindai (**belum**).
@@ -39,7 +42,7 @@ from app.db.models import (
     TeacherProfile,
     User,
 )
-from app.services.reports import STUDENT_STATUSES, local, percent, school_days
+from app.services.reports import REPORT_GROUPS, STUDENT_STATUSES, local, percent, school_days
 
 
 @dataclass
@@ -75,6 +78,14 @@ class ClassDay:
 
 
 @dataclass
+class TrendPoint:
+    day: date
+    teachers: float | None
+    employees: float | None
+    students: float | None
+
+
+@dataclass
 class Summary:
     day: date
     timezone: str
@@ -83,8 +94,9 @@ class Summary:
     checkin_end: str
     school_day: bool
     teachers: TeacherDay
+    employees: TeacherDay  # D-60: karyawan terpisah dari guru
     classes: list[ClassDay]
-    trend: list[tuple[date, float | None, float | None]]
+    trend: list[TrendPoint]
 
     @property
     def has_data(self) -> bool:
@@ -127,10 +139,10 @@ def summary(db: Session, settings: SchoolSetting, day: date, now: datetime) -> S
     days = school_days(db, month_start, day)
     is_school_day = day in days
 
-    # Guru: semua akun guru sekali, absen sebulan sekali.
+    # Guru dan karyawan: semua akun sekali, absen sebulan sekali.
     people = list(
         db.execute(
-            select(TeacherProfile.id, User.full_name, User.is_active, User.created_at)
+            select(TeacherProfile.id, User.full_name, User.is_active, User.created_at, User.role)
             .join(User, User.id == TeacherProfile.user_id)
             .order_by(User.full_name, TeacherProfile.id)
         )
@@ -144,9 +156,12 @@ def summary(db: Session, settings: SchoolSetting, day: date, now: datetime) -> S
         )
     }
 
-    def teacher_day(d: date, counted: bool, pending: bool) -> TeacherDay:
+    def teacher_day(d: date, counted: bool, pending: bool, group: str = "guru") -> TeacherDay:
+        roles = REPORT_GROUPS[group]
         result = TeacherDay(counted=counted)
-        for tid, name, active, created in people:
+        for tid, name, active, created, role in people:
+            if role not in roles:
+                continue
             status = checked.get((tid, d))
             joined = local(created, zone).date() <= d
             if status is None and not (active and joined):
@@ -231,10 +246,17 @@ def summary(db: Session, settings: SchoolSetting, day: date, now: datetime) -> S
 
     trend = []
     for d in days:
-        teachers_d = teacher_day(d, True, d == today and checkin_open)
+        pending = d == today and checkin_open
         classes_d = class_days(d, pending_for(d, True))
         present = sum(c.counts["hadir"] + c.counts["terlambat"] for c in classes_d)
-        trend.append((d, teachers_d.percent, percent(present, sum(c.total for c in classes_d))))
+        trend.append(
+            TrendPoint(
+                d,
+                teacher_day(d, True, pending).percent,
+                teacher_day(d, True, pending, "karyawan").percent,
+                percent(present, sum(c.total for c in classes_d)),
+            )
+        )
 
     counted = is_school_day or checkin_open
     teachers = teacher_day(day, counted, checkin_open)
@@ -246,6 +268,7 @@ def summary(db: Session, settings: SchoolSetting, day: date, now: datetime) -> S
         checkin_end=settings.teacher_checkin_end,
         school_day=is_school_day,
         teachers=teachers,
+        employees=teacher_day(day, counted, checkin_open, "karyawan"),
         classes=class_days(day, pending_for(day, is_school_day)),
         trend=trend,
     )

@@ -562,7 +562,7 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - Alasan menolak wali kelas: wali kelas memantau rekap siswa kelasnya, sedangkan karyawan tidak punya akses rekap kelas dan tidak memindai kartu. Mengizinkannya akan membuat kelas tanpa pemantau yang punya akses.
   - Pembatasan "data milik sendiri" di laporan dan peringkat ditulis sekali sebagai `OWN_DATA_ROLES = {guru, karyawan}` di `app/core/permissions.py`, agar peran baru tidak jatuh ke cabang "seluruh sekolah" milik Admin TU/Kepala Sekolah.
   - Frontend: menu karyawan Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya. Beranda tanpa bagian "Kelas wali" dan tanpa tombol "Pindai Kartu Siswa". Tab Data Master menjadi "Guru & Karyawan"; karyawan tidak muncul di pilihan wali kelas.
-- **Konsekuensi.** Dashboard (API-44) dan peringkat guru menghitung semua pemilik profil NBM, jadi karyawan ikut dihitung sebagai "guru" di angka-angka itu. Rekap guru sudah dipisah dari rekap karyawan (D-59).
+- **Konsekuensi.** Awalnya dashboard (API-44), rekap, dan peringkat guru menghitung semua pemilik profil NBM, jadi karyawan ikut dihitung sebagai "guru". Rekap dipisah di D-59; dashboard dan peringkat dipisah di D-60.
 
 ## D-59 — Rekap karyawan dipisah dari rekap guru (F-14)
 
@@ -575,4 +575,26 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - Berkas unduhan: `rekap-karyawan-<dari>_<sampai>.xlsx/pdf`, sheet "Rekap Karyawan", judul "REKAP KEHADIRAN KARYAWAN". Log audit `report_downloaded` mencatat `group`.
 - Frontend S08: tab baru **Karyawan** setelah tab Guru, memakai `TeacherReportPanel` yang sama dengan `group="karyawan"`.
 - **Hari efektif tetap satu definisi** (D-48: tanggal yang punya absen guru/karyawan atau sesi kelas). Karyawan yang tidak absen pada hari efektif dihitung Alpa, sama seperti guru.
-- **Tidak diubah:** dashboard (API-44) dan peringkat datang paling awal masih menggabungkan guru dan karyawan. Pengguna hanya meminta rekap dipisah; bila dashboard/peringkat juga perlu dipisah, itu keputusan terpisah.
+- **Tidak diubah saat itu:** dashboard (API-44) dan peringkat datang paling awal masih menggabungkan guru dan karyawan. Keduanya dipisah kemudian di D-60.
+
+## D-60 — Dashboard dan peringkat karyawan dipisah dari guru (F-15, F-16)
+
+- Tanggal: 2026-12-14 (permintaan pengguna: "pisahkan juga dashboard dan peringkat karyawan").
+- **Kelompok sama dengan D-59:** guru = peran `guru` dan `kepsek`; karyawan = peran `karyawan`. Kelompok ini ditulis sekali di `REPORT_GROUPS` (`app/services/reports.py`) dan dipakai rekap, dashboard, dan peringkat.
+- **Dashboard (API-44).** Tambahan yang tidak mengubah kunci lama:
+  - `teachers` sekarang hanya guru dan Kepala Sekolah.
+  - Blok baru `employees` dengan bentuk dan aturan yang sama: dihitung, belum absen/alpa, hari sekolah (D-48, D-49).
+  - `trend.days[].employees_percent` baru, dengan aturan yang sama dengan kartunya.
+  - Hari sekolah tetap satu definisi untuk seluruh sekolah, jadi absen karyawan juga menjadikan tanggal itu hari sekolah.
+- **Peringkat (API-45/46).**
+  - `type` sekarang `teacher` (guru dan Kepala Sekolah), `employee` (karyawan), atau `student`.
+  - Nama nilai `employee` mengikuti gaya bahasa Inggris nilai yang sudah ada (`teacher`, `student`).
+  - Guru hanya boleh membuka `type=teacher`, karyawan hanya `type=employee`. Bila meminta kelompok lain → 403 `other_group` ("Gagal: Anda hanya bisa melihat posisi Anda di peringkat guru/karyawan"). Alasannya: posisi `me` hanya bermakna di kelompoknya sendiri; tanpa aturan ini karyawan yang membuka peringkat guru akan melihat dirinya "belum pernah hadir".
+  - Guru dan karyawan tetap tidak boleh mengunduh peringkat guru maupun karyawan (403, D-50).
+  - Berkas unduhan: `paling-awal-karyawan-<dari>_<sampai>.xlsx/pdf`, judul "PERINGKAT DATANG PALING AWAL — KARYAWAN".
+- **Frontend.**
+  - S05: panel **Karyawan** (hadir/terlambat/% dan daftar yang belum absen/alpa), kolom Karyawan di tabel tren, garis Karyawan di grafik tren, dan kartu "5 Karyawan Paling Awal".
+  - Garis karyawan memakai token `text-muted` dengan pola titik-titik, agar tidak hanya dibedakan warna. Garis itu tidak ditampilkan bila bulan itu tidak ada karyawan yang dihitung.
+  - S08 tab Paling Awal: pilihan jenis "Karyawan".
+  - S02 karyawan: posisinya di peringkat karyawan ("Peringkat 1 dari 1 karyawan").
+- **Penyimpangan dari C300:** kunci `employees`/`employees_percent` dan nilai `type=employee` tidak ada di C300 (C300 belum mengenal karyawan, D-58). Penambahan ini tidak mengubah kunci yang sudah ada.

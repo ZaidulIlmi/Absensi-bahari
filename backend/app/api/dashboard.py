@@ -1,7 +1,8 @@
 """DASHBOARD (/api/dashboard) — API-44, SB9-F-05, SB9-NF-04 (F-15, C300 Tabel 3.5, layar S05).
 
 Ringkasan kehadiran satu tanggal untuk Admin TU dan Kepala Sekolah (Tabel 3.7): guru hadir/
-terlambat/alpa/belum absen, siswa per kelas, sesi kelas, dan tren % kehadiran harian (D-49).
+terlambat/alpa/belum absen, karyawan terpisah dengan aturan yang sama (D-60), siswa per kelas,
+sesi kelas, dan tren % kehadiran harian (D-49).
 Hanya baca; tidak dicatat di log audit (bukan perubahan data atau unduhan).
 """
 
@@ -83,6 +84,7 @@ class ClassSummary(BaseModel):
 class TrendDay(BaseModel):
     date: date
     teachers_percent: float | None
+    employees_percent: float | None  # D-60
     students_percent: float | None
 
 
@@ -101,10 +103,23 @@ class DashboardSummary(BaseModel):
     has_data: bool
     message: str | None
     teachers: TeacherSummary
+    employees: TeacherSummary  # D-60: karyawan, bentuk sama dengan guru
     students: StudentSummary
     sessions: SessionSummary
     classes: list[ClassSummary]
     trend: Trend
+
+
+def _staff(day: svc.TeacherDay) -> TeacherSummary:
+    return TeacherSummary(
+        total=day.total,
+        hadir=day.hadir,
+        terlambat=day.terlambat,
+        alpa=day.alpa,
+        belum_absen=day.belum_absen,
+        percent=day.percent,
+        missing=[MissingTeacher(**m) for m in day.missing],
+    )
 
 
 def _day(value: str | None, today: date) -> date:
@@ -135,7 +150,6 @@ def dashboard_summary(
     day = _day(date, local_now(row, now).date())
     result = svc.summary(db, row, day, now)
     response.headers["Cache-Control"] = "no-store"
-    teachers = result.teachers
     return DashboardSummary(
         date=result.day,
         timezone=result.timezone,
@@ -145,15 +159,8 @@ def dashboard_summary(
         school_day=result.school_day,
         has_data=result.has_data,
         message=None if result.has_data else NO_DATA,
-        teachers=TeacherSummary(
-            total=teachers.total,
-            hadir=teachers.hadir,
-            terlambat=teachers.terlambat,
-            alpa=teachers.alpa,
-            belum_absen=teachers.belum_absen,
-            percent=teachers.percent,
-            missing=[MissingTeacher(**m) for m in teachers.missing],
-        ),
+        teachers=_staff(result.teachers),
+        employees=_staff(result.employees),
         students=StudentSummary(**result.students),
         sessions=SessionSummary(**result.sessions),
         classes=[
@@ -174,7 +181,13 @@ def dashboard_summary(
         trend=Trend(
             month=f"{result.day:%Y-%m}",
             days=[
-                TrendDay(date=d, teachers_percent=t, students_percent=s) for d, t, s in result.trend
+                TrendDay(
+                    date=p.day,
+                    teachers_percent=p.teachers,
+                    employees_percent=p.employees,
+                    students_percent=p.students,
+                )
+                for p in result.trend
             ],
         ),
     )

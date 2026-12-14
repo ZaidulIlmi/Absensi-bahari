@@ -293,32 +293,100 @@ def test_api45_guru_hanya_melihat_posisinya_sendiri(client, data):
     assert eko["me"]["early_percent"] == 0.0
 
 
-def test_api45_46_karyawan_hanya_posisinya_sendiri(client, conn, data):
-    """D-58: karyawan ikut peringkat guru dan karyawan, melihat posisinya sendiri saja, tanpa
-    peringkat siswa dan tanpa unduhan peringkat guru."""
+@pytest.fixture
+def staff(conn, data) -> dict:
+    """D-60: karyawan Rudi (01 06.05) dan Sinta (01 07.20, tidak diperingkat), serta Kepala
+    Sekolah yang punya profil guru (01 06.10, ikut peringkat guru, D-59)."""
     rudi = teacher(conn, "Rudi Hartono", role="karyawan")
+    sinta = teacher(conn, "Sinta Maharani", role="karyawan")
+    kepala = teacher(conn, "Ibu Kepala", role="kepsek")
     arrive(conn, rudi["id"], 1, 6, 5)
-    body = client.get(URL, params={"type": "teacher"}, headers=rudi["headers"]).json()
+    arrive(conn, sinta["id"], 1, 7, 20)
+    arrive(conn, kepala["id"], 1, 6, 10)
+    return {"rudi": rudi, "sinta": sinta, "kepala": kepala}
+
+
+def test_api45_peringkat_karyawan_terpisah_dari_guru(client, kepsek, data, staff):
+    guru = client.get(URL, params={"type": "teacher"}, headers=kepsek).json()
+    assert guru["total_ranked"] == 6
+    names = [i["full_name"] for i in guru["items"]]
+    assert "Rudi Hartono" not in names
+    assert names[-1] == "Ibu Kepala"  # 1 hari datang awal, Kepala Sekolah tetap kelompok guru
+    response = client.get(URL, params={"type": "employee"}, headers=kepsek)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["type"] == "employee"
+    assert body["late_after"] == "07:00"
+    assert body["total_ranked"] == 1
+    assert rows(body) == [(1, "Rudi Hartono", 1, 1, 100.0, "06.05")]
+    assert body["items"][0]["code"] == f"19{staff['rudi']['user_id']:06d}"  # NBM
+    assert body["items"][0]["classroom_name"] is None
+
+
+def test_api45_46_karyawan_hanya_posisinya_sendiri(client, data, staff):
+    """D-58/D-60: karyawan melihat posisinya sendiri di peringkat karyawan saja, tanpa peringkat
+    guru dan siswa, dan tanpa unduhan."""
+    rudi = staff["rudi"]["headers"]
+    body = client.get(URL, params={"type": "employee"}, headers=rudi).json()
     assert body["items"] == []
-    assert body["total_ranked"] == 6
-    assert (body["me"]["rank"], body["me"]["full_name"]) == (6, "Rudi Hartono")
-    siswa = client.get(URL, params={"type": "student"}, headers=rudi["headers"])
+    assert body["total_ranked"] == 1
+    assert (body["me"]["rank"], body["me"]["full_name"]) == (1, "Rudi Hartono")
+    sinta = client.get(URL, params={"type": "employee"}, headers=staff["sinta"]["headers"]).json()
+    assert sinta["me"]["rank"] is None
+    assert (sinta["me"]["early_days"], sinta["me"]["present_days"]) == (0, 1)
+    guru = client.get(URL, params={"type": "teacher"}, headers=rudi)
+    assert guru.status_code == 403
+    assert guru.json()["detail"] == {
+        "code": "other_group",
+        "message": "Gagal: Anda hanya bisa melihat posisi Anda di peringkat karyawan",
+    }
+    siswa = client.get(URL, params={"type": "student"}, headers=rudi)
     assert siswa.status_code == 403
     assert siswa.json()["detail"]["code"] == "not_homeroom"
     kelas = client.get(
-        URL, params={"type": "student", "classroom_id": data["kelas_a"]}, headers=rudi["headers"]
+        URL, params={"type": "student", "classroom_id": data["kelas_a"]}, headers=rudi
     )
     assert kelas.status_code == 403
-    unduh = client.get(
-        EXPORT, params={"type": "teacher", "format": "xlsx"}, headers=rudi["headers"]
-    )
-    assert unduh.status_code == 403
+    for kind in ("teacher", "employee"):
+        unduh = client.get(EXPORT, params={"type": kind, "format": "xlsx"}, headers=rudi)
+        assert unduh.status_code == 403
     unduh_siswa = client.get(
         EXPORT,
         params={"type": "student", "format": "xlsx", "classroom_id": data["kelas_a"]},
-        headers=rudi["headers"],
+        headers=rudi,
     )
     assert unduh_siswa.status_code == 403
+
+
+def test_api45_46_guru_tidak_melihat_peringkat_karyawan(client, data, staff):
+    budi = data["t"]["budi"]["headers"]
+    response = client.get(URL, params={"type": "employee"}, headers=budi)
+    assert response.status_code == 403
+    assert response.json()["detail"] == {
+        "code": "other_group",
+        "message": "Gagal: Anda hanya bisa melihat posisi Anda di peringkat guru",
+    }
+    unduh = client.get(EXPORT, params={"type": "employee", "format": "pdf"}, headers=budi)
+    assert unduh.status_code == 403
+
+
+def test_api46_unduh_peringkat_karyawan(client, kepsek, session, data, staff):
+    response = client.get(EXPORT, params={"type": "employee", "format": "xlsx"}, headers=kepsek)
+    assert response.status_code == 200, response.text
+    disposition = response.headers["content-disposition"]
+    assert "paling-awal-karyawan-2026-12-01_2026-12-04.xlsx" in disposition
+    ws = load_workbook(io.BytesIO(response.content)).active
+    values = [c for row in ws.iter_rows(values_only=True) for c in row if c is not None]
+    assert any("KARYAWAN" in str(v) for v in values)
+    assert "NBM" in values
+    assert "Rudi Hartono" in values
+    assert "Budi Santoso" not in values
+    assert audits(session)[-1]["type"] == "employee"
+    pdf = client.get(EXPORT, params={"type": "employee", "format": "pdf"}, headers=kepsek)
+    assert pdf.status_code == 200
+    text_ = "".join(p.get_textpage().get_text_range() for p in pdfium.PdfDocument(pdf.content))
+    assert "KARYAWAN" in text_
+    assert "Rudi Hartono" in text_
 
 
 # --- siswa --------------------------------------------------------------------------------------
@@ -364,6 +432,7 @@ def test_api45_guru_wali_hanya_kelasnya(client, data):
     ("params", "field"),
     [
         ({"type": "parent"}, "type"),
+        ({"type": "karyawan"}, "type"),
         ({}, "type"),
         ({"type": "teacher", "period": "year"}, "period"),
         ({"type": "teacher", "month": "2026-13"}, "month"),

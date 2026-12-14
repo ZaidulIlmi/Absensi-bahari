@@ -169,7 +169,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 
 ## 15. Dashboard (F-15) — SB9-F-05
 
-- API-44 hanya untuk Admin TU dan Kepala Sekolah (dicek di server, Guru → 403).
+- API-44 hanya untuk Admin TU dan Kepala Sekolah (dicek di server, Guru dan Karyawan → 403). Angka karyawan dipisah dari guru (D-60).
 - Hanya baca dan tidak dicatat di log audit, karena tidak mengubah data dan tidak mengunduh berkas. Jawaban dikirim dengan `Cache-Control: no-store`.
 - Isinya hanya jumlah, persen, nama kelas/wali, dan nama guru yang belum absen. Tidak ada kode kartu siswa, koordinat GPS, jam absen per orang, maupun data wajah.
 
@@ -179,6 +179,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
   - Admin TU dan Kepala Sekolah melihat dan mengunduh semua peringkat.
   - Guru hanya melihat peringkat siswa kelas walinya. Kelas lain → 403 `not_homeroom`; bukan wali → 403 "Gagal: Anda belum menjadi wali kelas".
   - Pada peringkat guru, Guru hanya menerima posisinya sendiri (`me`). Nama, NIP, dan jam guru lain tidak dikirim (`items` kosong), dan Guru tidak bisa mengunduh peringkat guru (403). Alasannya: laporan guru di Tabel 3.7 hanya untuk Admin TU dan Kepala Sekolah (D-50).
+  - Karyawan sama, tetapi di peringkat karyawan (`type=employee`). Guru tidak bisa membuka peringkat karyawan dan karyawan tidak bisa membuka peringkat guru (403 `other_group`). Keduanya tidak bisa mengunduh peringkat staf (D-58, D-60).
 - Unduhan tercatat di log audit `report_downloaded` (`report: "early_arrivals"`, jenis, periode, kelas, jumlah baris). Berkas dibuat di memori dan dikirim dengan `no-store`.
 - Excel: teks dari pengguna selalu bertipe teks (tanpa rumus). PDF: nama di-escape.
 - Isi hanya nama, NIP/NIS, kelas, jumlah hari, persen, dan rata-rata jam. Tidak ada kode kartu, koordinat GPS, atau data wajah.

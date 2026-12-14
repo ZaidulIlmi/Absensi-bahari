@@ -193,11 +193,88 @@ def test_api44_tren_harian_bulan_itu_sama_dengan_hitungan_manual(client, kepsek,
     body = client.get(SUMMARY, params={"date": "2026-12-04"}, headers=kepsek).json()
     assert body["trend"]["month"] == "2026-12"
     assert body["trend"]["days"] == [
-        {"date": "2026-12-01", "teachers_percent": 100.0, "students_percent": 60.0},
-        {"date": "2026-12-02", "teachers_percent": 50.0, "students_percent": None},
-        {"date": "2026-12-03", "teachers_percent": 0.0, "students_percent": 60.0},
-        {"date": "2026-12-04", "teachers_percent": 66.7, "students_percent": 50.0},
+        {"date": "2026-12-01", **pct(100.0, 60.0)},
+        {"date": "2026-12-02", **pct(50.0, None)},
+        {"date": "2026-12-03", **pct(0.0, 60.0)},
+        {"date": "2026-12-04", **pct(66.7, 50.0)},
     ]
+
+
+def pct(teachers, students, employees=None) -> dict:
+    return {
+        "teachers_percent": teachers,
+        "employees_percent": employees,
+        "students_percent": students,
+    }
+
+
+# --- karyawan terpisah dari guru (D-60) ---------------------------------------------------------
+
+
+@pytest.fixture
+def staff(conn, data) -> dict:
+    """Karyawan Rudi (01 H, 04 T) dan Sinta (tanpa absen). Hitungan guru tidak berubah.
+
+    4 Desember: karyawan dihitung 2 → H0 T1 A1, 50,0%; belum absen: Sinta.
+    Tren karyawan: 01 Rudi H, Sinta A = 1/2 → 50,0; 02 dan 03 = 0/2 → 0,0; 04 = 1/2 → 50,0.
+    """
+    rudi = teacher(conn, "Rudi Hartono", role="karyawan")
+    sinta = teacher(conn, "Sinta Maharani", role="karyawan")
+    check_in(conn, rudi["id"], 1, 6, 30, "hadir")
+    check_in(conn, rudi["id"], 4, 7, 10, "terlambat")
+    return {"rudi": rudi, "sinta": sinta}
+
+
+def test_api44_karyawan_tidak_dihitung_sebagai_guru(client, kepsek, data, staff):
+    body = client.get(SUMMARY, params={"date": "2026-12-04"}, headers=kepsek).json()
+    guru = body["teachers"]
+    assert (guru["total"], guru["hadir"], guru["terlambat"], guru["alpa"]) == (3, 2, 0, 1)
+    assert guru["percent"] == 66.7
+    assert [m["full_name"] for m in guru["missing"]] == ["Dewi Lestari"]
+    assert body["employees"] == {
+        "total": 2,
+        "hadir": 0,
+        "terlambat": 1,
+        "alpa": 1,
+        "belum_absen": 0,
+        "percent": 50.0,
+        "missing": [
+            {"teacher_id": staff["sinta"]["id"], "full_name": "Sinta Maharani", "status": "alpa"}
+        ],
+    }
+
+
+def test_api44_tren_karyawan_terpisah(client, kepsek, data, staff):
+    body = client.get(SUMMARY, params={"date": "2026-12-04"}, headers=kepsek).json()
+    assert body["trend"]["days"] == [
+        {"date": "2026-12-01", **pct(100.0, 60.0, 50.0)},
+        {"date": "2026-12-02", **pct(50.0, None, 0.0)},
+        {"date": "2026-12-03", **pct(0.0, 60.0, 0.0)},
+        {"date": "2026-12-04", **pct(66.7, 50.0, 50.0)},
+    ]
+    assert body["trend"]["days"][-1]["employees_percent"] == body["employees"]["percent"]
+
+
+def test_api44_karyawan_belum_absen_saat_jam_absen_buka(client, kepsek, data, staff, clock):
+    clock["now"] = wib(4, 7, 30)
+    body = client.get(SUMMARY, headers=kepsek).json()
+    karyawan = body["employees"]
+    assert (karyawan["terlambat"], karyawan["belum_absen"], karyawan["alpa"]) == (1, 1, 0)
+    assert karyawan["missing"][0]["status"] == "belum_absen"
+    assert body["teachers"]["belum_absen"] == 1  # Dewi saja
+
+
+def test_api44_tanpa_karyawan(client, kepsek, data):
+    body = client.get(SUMMARY, params={"date": "2026-12-04"}, headers=kepsek).json()
+    assert body["employees"] == {
+        "total": 0,
+        "hadir": 0,
+        "terlambat": 0,
+        "alpa": 0,
+        "belum_absen": 0,
+        "percent": None,
+        "missing": [],
+    }
 
 
 def test_api44_tren_hari_terakhir_sama_dengan_kartu_ringkasan(client, kepsek, data):

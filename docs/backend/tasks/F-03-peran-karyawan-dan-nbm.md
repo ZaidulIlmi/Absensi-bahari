@@ -61,7 +61,7 @@ Coba manual: Admin TU → Data Master → "Tambah guru atau karyawan" → Peran 
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 
-- Dashboard (API-44) dan peringkat guru masih menghitung karyawan bersama guru. Rekap guru dan rekap karyawan sudah dipisah (lihat bagian lanjutan di bawah, D-59).
+- Rekap (D-59), dashboard, dan peringkat (D-60) guru dan karyawan sudah dipisah; lihat bagian lanjutan di bawah.
 - C200/C300 belum menyebut peran Karyawan; perlu dicatat di revisi dokumen spesifikasi.
 
 ## Lanjutan 2026-12-14 — Rekap karyawan terpisah (F-14, D-59)
@@ -74,3 +74,26 @@ Coba manual: Admin TU → Data Master → "Tambah guru atau karyawan" → Peran 
   - unduhan Excel/PDF karyawan (nama berkas, sheet, judul, audit `group`).
 - Dibangun: parameter `group` di API-40/41 (bawaan `guru`), `REPORT_GROUPS` di `app/services/reports.py`, dan judul berkas mengikuti kelompok.
 - Hasil: seluruh suite backend **760 lulus**, cakupan **98,50%**.
+
+## Lanjutan 2026-12-14 — Dashboard dan peringkat karyawan terpisah (F-15, F-16, D-60)
+
+- Tes ditulis lebih dulu. Ada 9 gagal saat pertama dijalankan:
+  - `tests/test_dashboard.py` (fixture `staff`: karyawan Rudi 01 H, 04 T dan Sinta tanpa absen):
+    - `teachers` tidak berubah oleh karyawan, `employees` = H0 T1 A1, 50,0%, belum absen Sinta;
+    - tren `employees_percent` 50,0 / 0,0 / 0,0 / 50,0 (hitungan manual di docstring);
+    - saat jam absen buka Sinta "belum_absen";
+    - sekolah tanpa karyawan → `employees` nol, `percent: null`;
+    - tren lama ikut memeriksa `employees_percent`.
+  - `tests/test_early_arrivals.py` (fixture `staff`: Rudi 06.05, Sinta 07.20, Kepala Sekolah ber-profil 06.10):
+    - `type=teacher` tanpa karyawan, Kepala Sekolah ikut;
+    - `type=employee` hanya Rudi;
+    - karyawan hanya posisinya di peringkat karyawan, `type=teacher` → 403 `other_group`, tanpa unduhan;
+    - guru membuka `type=employee` → 403;
+    - unduh Excel/PDF karyawan (nama berkas, judul, NBM, audit `type`).
+- Dibangun:
+  - `app/services/dashboard.py`: `teacher_day(..., group)` memakai `REPORT_GROUPS`, `Summary.employees`, `TrendPoint`.
+  - `app/api/dashboard.py`: `employees`, `employees_percent`, helper `_staff`.
+  - `app/services/early_arrivals.py`: `TYPES` + `employee`, `STAFF_GROUPS`, filter peran.
+  - `app/api/early_arrivals.py`: `_check_own_group`, pesan `MSG_TYPE`/`MSG_TEACHER_EXPORT` baru, nama berkas `paling-awal-karyawan-…`.
+  - `app/services/report_files.py`: judul "KARYAWAN", kolom NBM untuk semua jenis staf.
+- Hasil: `test_dashboard.py` 19 lulus, `test_early_arrivals.py` 25 lulus; seluruh suite backend **768 lulus**, cakupan **98,51%**; `ruff check` dan `ruff format --check` bersih.

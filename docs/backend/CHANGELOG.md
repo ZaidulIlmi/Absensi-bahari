@@ -231,3 +231,10 @@
 - `app/services/reports.py`: `REPORT_GROUPS`, `teacher_report(..., group)`; `TeacherReport.group`/`label`.
 - `app/services/report_files.py`: judul dan sheet mengikuti kelompok ("REKAP KEHADIRAN KARYAWAN", "Rekap Karyawan"); nama berkas `rekap-karyawan-…`; audit `report_downloaded` mencatat `group`.
 - Tes: `tests/test_reports.py` +5 (rekap guru tanpa karyawan, rekap karyawan, detail per kelompok, validasi `group` di API-40/41, unduh Excel/PDF karyawan). Saat pertama dijalankan 5 gagal; kini seluruh suite 760 lulus, cakupan 98,50%.
+
+## 2026-12-14 — Dashboard dan peringkat karyawan terpisah dari guru (F-15, F-16, D-60)
+- API-44: `teachers` hanya guru dan Kepala Sekolah; blok baru `employees` (bentuk sama); `trend.days[].employees_percent`.
+- API-45/46: `type=employee` (karyawan). `type=teacher` tidak lagi memuat karyawan. Guru hanya membuka `teacher`, karyawan hanya `employee` (lainnya 403 `other_group`). Guru dan karyawan tetap tidak bisa mengunduh peringkat staf. Berkas `paling-awal-karyawan-…`, judul "… — KARYAWAN".
+- `app/services/dashboard.py`, `app/api/dashboard.py`, `app/services/early_arrivals.py`, `app/api/early_arrivals.py`, `app/services/report_files.py`.
+- Tes: `test_dashboard.py` +4 (dan tren lama memeriksa `employees_percent`), `test_early_arrivals.py` +4 (tes karyawan lama diganti) + 1 kasus validasi. Saat pertama dijalankan 9 gagal; kini seluruh suite 768 lulus, cakupan 98,51%.
+- Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)

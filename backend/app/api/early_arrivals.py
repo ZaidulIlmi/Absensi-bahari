@@ -1,11 +1,12 @@
 """PERINGKAT DATANG PALING AWAL (/api/reports/early-arrivals) — API-45/46, SB9-F-10 (D-03),
 SB9-F-05, SB9-NF-11 (F-16, D-50).
 
-- API-45 peringkat guru atau siswa per minggu/bulan/semester; API-46 unduh xlsx/pdf (semua yang
-  diperingkat) dan tercatat di log audit `report_downloaded`.
+- API-45 peringkat guru, karyawan (D-60), atau siswa per minggu/bulan/semester; API-46 unduh
+  xlsx/pdf (semua yang diperingkat) dan tercatat di log audit `report_downloaded`.
 - Hak akses (Tabel 3.7, D-50): Admin TU dan Kepala Sekolah melihat semua. Guru: peringkat siswa
   hanya kelas walinya; peringkat guru hanya posisinya sendiri (`me`, daftar nama kosong) dan tidak
-  boleh mengunduh peringkat guru.
+  boleh mengunduh peringkat guru. Karyawan sama untuk peringkat karyawan (D-58, D-60); guru tidak
+  bisa membuka peringkat karyawan dan sebaliknya.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from app.api.reports import MONTH_RE, MSG_MONTH, _file, _format, _safe
 from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.core.errors import api_error
-from app.core.permissions import OWN_DATA_ROLES
+from app.core.permissions import KARYAWAN, OWN_DATA_ROLES
 from app.db.models import Classroom, User
 from app.services import early_arrivals as svc
 from app.services import report_files as files
@@ -35,13 +36,14 @@ from app.services.sessions import settings_row, teacher_for
 router = APIRouter(prefix="/reports", tags=["laporan"])
 
 DEFAULT_LIMIT, MAX_LIMIT = 10, 100
-MSG_TYPE = "Gagal: Jenis peringkat harus teacher (guru) atau student (siswa)"
+MSG_TYPE = "Gagal: Jenis peringkat harus teacher (guru), employee (karyawan), atau student (siswa)"
 MSG_PERIOD = "Gagal: Periode harus week, month, atau semester"
 MSG_FUTURE_MONTH = "Gagal: Bulan tidak boleh melewati bulan berjalan"
 MSG_LIMIT = f"Gagal: Jumlah baris harus angka 1–{MAX_LIMIT}"
 MSG_NO_HOMEROOM = "Gagal: Anda belum menjadi wali kelas"
 MSG_OTHER_CLASS = "Gagal: Anda hanya bisa melihat peringkat siswa kelas wali Anda"
-MSG_TEACHER_EXPORT = "Gagal: Guru dan karyawan tidak dapat mengunduh peringkat guru"
+MSG_TEACHER_EXPORT = "Gagal: Guru dan karyawan tidak dapat mengunduh peringkat guru atau karyawan"
+MSG_OTHER_GROUP = "Gagal: Anda hanya bisa melihat posisi Anda di peringkat {group}"
 
 
 # --- skema --------------------------------------------------------------------------------------
@@ -145,6 +147,16 @@ def _classroom(db: Session, user: User, classroom_id: int | None) -> Classroom |
     raise api_error(403, "not_homeroom", MSG_OTHER_CLASS)
 
 
+def _check_own_group(user: User, kind: str) -> None:
+    """D-60: guru hanya membuka peringkat guru, karyawan hanya peringkat karyawan."""
+    if kind not in svc.STAFF_GROUPS or user.role not in OWN_DATA_ROLES:
+        return
+    own = "employee" if user.role == KARYAWAN else "teacher"
+    if kind != own:
+        group = svc.STAFF_GROUPS[own]
+        raise api_error(403, "other_group", MSG_OTHER_GROUP.format(group=group))
+
+
 def _build(
     db: Session,
     user: User,
@@ -155,6 +167,7 @@ def _build(
     classroom_id: int | None,
 ) -> svc.EarlyReport:
     kind = _choice("type", kind, svc.TYPES, MSG_TYPE)
+    _check_own_group(user, kind)
     period = _choice("period", period or "month", svc.PERIODS, MSG_PERIOD)
     start, end = _range(db, now, period, month)
     classroom = _classroom(db, user, classroom_id) if kind == "student" else None
@@ -181,7 +194,7 @@ def _item(row: svc.EarlyRow) -> EarlyItem:
 def _out(db: Session, user: User, report: svc.EarlyReport, limit: int) -> EarlyReportOut:
     items = [_item(r) for r in report.ranked[:limit]]
     me = None
-    if report.type == "teacher" and user.role in OWN_DATA_ROLES:
+    if report.type in svc.STAFF_GROUPS and user.role in OWN_DATA_ROLES:
         items = []  # Guru dan karyawan hanya melihat posisinya sendiri (D-50, D-58)
         profile = teacher_for(db, user)
         if profile is not None:
@@ -238,7 +251,7 @@ def early_arrivals_export(
     """API-46 (SB9-F-10 sementara, SB9-F-05): unduh peringkat xlsx/pdf; tanpa data → 404."""
     fmt = _format(format)
     kind = _choice("type", type, svc.TYPES, MSG_TYPE)
-    if kind == "teacher" and user.role in OWN_DATA_ROLES:
+    if kind in svc.STAFF_GROUPS and user.role in OWN_DATA_ROLES:
         raise api_error(403, "forbidden", MSG_TEACHER_EXPORT)
     report = _build(db, user, now, kind, period, month, classroom_id)
     if not report.has_data:
@@ -266,7 +279,7 @@ def early_arrivals_export(
                 **request_info(request),
             },
         )
-    label = "guru" if kind == "teacher" else "siswa"
+    label = svc.STAFF_GROUPS.get(kind, "siswa")
     room = f"-{_safe(classroom.name)}" if classroom else ""
     span = f"{report.start.isoformat()}_{report.end.isoformat()}"
     return _file(content, fmt, f"paling-awal-{label}{room}-{span}")

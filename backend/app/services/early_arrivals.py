@@ -9,6 +9,8 @@
 - **Peringkat**: hari datang awal terbanyak; seri → rata-rata jam datang paling pagi; masih sama →
   peringkat sama (1, 2, 2, 4), urut nama. Hanya yang minimal sekali datang awal. Orang nonaktif
   tidak diperingkat.
+- **Guru dan karyawan diperingkat terpisah** (D-60): `teacher` = Guru dan Kepala Sekolah,
+  `employee` = Karyawan, kelompok yang sama dengan rekap (D-59).
 - Dihitung di database (GROUP BY) agar tetap ≤ 2 detik pada 100.000 data (SB9-NF-11). Jam lokal =
   UTC + selisih zona sekolah; zona Indonesia (WIB/WITA/WIT) tanpa musim panas.
 """
@@ -32,9 +34,11 @@ from app.db.models import (
     TeacherProfile,
     User,
 )
-from app.services.reports import hhmm, next_month, percent
+from app.services.reports import REPORT_GROUPS, hhmm, next_month, percent
 
-TYPES = ("teacher", "student")
+TYPES = ("teacher", "employee", "student")
+# SB9-F-10 (D-60): jenis peringkat staf → kelompok peran di REPORT_GROUPS.
+STAFF_GROUPS = {"teacher": "guru", "employee": "karyawan"}
 PERIODS = ("week", "month", "semester")
 PERIOD_LABELS = {"week": "Mingguan", "month": "Bulanan", "semester": "Semester"}
 
@@ -139,9 +143,9 @@ def report(
     end: date,
     classroom: Classroom | None = None,
 ) -> EarlyReport:
-    """SB9-F-10: peringkat satu jenis (guru/siswa) pada rentang tanggal (API-45/46)."""
+    """SB9-F-10: peringkat satu jenis (guru/karyawan/siswa) pada rentang tanggal (API-45/46)."""
     zone = ZoneInfo(settings.timezone)
-    if kind == "teacher":
+    if kind in STAFF_GROUPS:
         late_after = settings.teacher_late_after
         local = _local(
             func.coalesce(TeacherAttendance.captured_at, TeacherAttendance.check_in_at), zone, start
@@ -163,6 +167,7 @@ def report(
                 TeacherAttendance.date >= start,
                 TeacherAttendance.date <= end,
                 User.is_active.is_(True),
+                User.role.in_(REPORT_GROUPS[STAFF_GROUPS[kind]]),
             )
             .group_by(TeacherAttendance.teacher_id, User.full_name, TeacherProfile.nip)
         )

@@ -827,6 +827,7 @@ Ringkasan kehadiran satu tanggal untuk layar S05 (C200 Fitur 5 "dashboard terpus
   - dihitung: guru aktif yang akunnya sudah dibuat pada tanggal itu, ditambah guru nonaktif yang punya absen pada tanggal itu;
   - tanpa absen: `belum_absen` bila tanggal itu hari ini dan jam sekarang < `teacher_checkin_end` (`checkin_open: true`); selain itu `alpa`, **hanya pada hari sekolah** (tanggal yang punya absen guru atau sesi kelas);
   - tanggal tanpa kegiatan (bukan hari sekolah, jam absen tidak buka): `school_day: false`, `has_data: false`, `message` "Data presensi tidak ditemukan", semua jumlah 0, `percent: null`.
+- **Guru dan karyawan terpisah (D-60):** `teachers` = peran `guru` dan `kepsek`; `employees` = peran `karyawan`. Keduanya memakai aturan di atas. Hari sekolah tetap satu definisi untuk seluruh sekolah.
 - **Aturan siswa (per tanggal, per kelas):** sesi tertutup = jumlah catatan per status; sesi terbuka = catatan + siswa aktif kelas itu yang belum dipindai (`belum`); kelas tanpa sesi: hari ini → semua siswa aktif `belum`, tanggal lewat → tidak dihitung (`total: 0`).
 - **%** = (hadir + terlambat) / jumlah yang dihitung × 100, satu desimal; `null` bila tidak ada yang dihitung.
 - **Response 200** (`Cache-Control: no-store`):
@@ -837,6 +838,9 @@ Ringkasan kehadiran satu tanggal untuk layar S05 (C200 Fitur 5 "dashboard terpus
     "teachers": { "total": 3, "hadir": 2, "terlambat": 0, "alpa": 1, "belum_absen": 0,
                   "percent": 66.7,
                   "missing": [{"teacher_id": 4, "full_name": "Dewi Lestari", "status": "alpa"}] },
+    "employees": { "total": 2, "hadir": 0, "terlambat": 1, "alpa": 1, "belum_absen": 0,
+                   "percent": 50.0,
+                   "missing": [{"teacher_id": 22, "full_name": "Sinta Maharani", "status": "alpa"}] },
     "students": { "hadir": 1, "terlambat": 1, "sakit": 0, "izin": 0, "alpa": 0, "belum": 2,
                   "total": 4, "percent": 50.0 },
     "sessions": { "classes": 2, "open": 1, "closed": 0, "not_opened": 1 },
@@ -845,26 +849,30 @@ Ringkasan kehadiran satu tanggal untuk layar S05 (C200 Fitur 5 "dashboard terpus
                    "counts": {"hadir": 1, "terlambat": 1, "sakit": 0, "izin": 0, "alpa": 0, "belum": 2},
                    "total": 4, "percent": 50.0 } ],
     "trend": { "month": "2026-12",
-               "days": [ {"date": "2026-12-01", "teachers_percent": 100.0, "students_percent": 60.0},
-                         {"date": "2026-12-02", "teachers_percent": 50.0, "students_percent": null} ] } }
+               "days": [ {"date": "2026-12-01", "teachers_percent": 100.0, "employees_percent": 50.0,
+                          "students_percent": 60.0},
+                         {"date": "2026-12-02", "teachers_percent": 50.0, "employees_percent": 0.0,
+                          "students_percent": null} ] } }
   ```
-  - `missing`: guru yang belum absen / alpa pada tanggal itu, urut nama.
+  - `missing`: guru (di `teachers`) atau karyawan (di `employees`) yang belum absen / alpa pada tanggal itu, urut nama. `teacher_id` = id `teacher_profiles`.
+  - `employees`: tanpa karyawan yang dihitung → semua 0, `percent: null`, `missing: []`.
   - `classes`: semua kelas, urut tingkat lalu nama; `session_status` `open`/`closed`/`null` (belum dibuka).
-  - `trend.days`: hari sekolah bulan itu dari tanggal 1 sampai `date`; `students_percent: null` bila hari itu tidak ada sesi kelas.
+  - `trend.days`: hari sekolah bulan itu dari tanggal 1 sampai `date`; `students_percent: null` bila hari itu tidak ada sesi kelas; `employees_percent: null` bila tidak ada karyawan yang dihitung.
 - **Kode error:** 422 `invalid_field` `date` ("Gagal: Tanggal harus berformat YYYY-MM-DD, mis. 2026-12-04" atau "Gagal: Tanggal tidak boleh melewati hari ini"); 401; 403 `forbidden` (Guru); 503 `settings_missing`.
 - **Log audit:** tidak ada (hanya baca, bukan unduhan).
 - **Kinerja:** data satu bulan sekolah (30 guru, 12 kelas × 28 siswa, 22 hari: 660 absen guru, 264 sesi, 7.392 status siswa) ±0,08 detik per permintaan.
 - **Kode spesifikasi:** SB9-F-05, SB9-D-08, SB9-NF-04.
-- **Tes:** `backend/tests/test_dashboard.py` (15 tes; angka dibandingkan dengan perhitungan manual di docstring fixture `data`).
+- **Tes:** `backend/tests/test_dashboard.py` (19 tes; angka dibandingkan dengan perhitungan manual di docstring fixture `data` dan `staff`).
 
 ---
 
 ## API-45/46 — Peringkat datang paling awal (F-16)
 
-Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (layar S05, S08 tab "Paling Awal", S02). Kode spesifikasi sementara **SB9-F-10** (D-03). API-45/46 belum ada di C300 Tabel 3.5 (ditambahkan BUILD_PLAN F-16). Keputusan: D-50. Kode: `app/api/early_arrivals.py`, `app/services/early_arrivals.py`.
+Peringkat guru, karyawan, atau siswa yang paling sering datang awal dalam satu periode (layar S05, S08 tab "Paling Awal", S02). Kode spesifikasi sementara **SB9-F-10** (D-03). API-45/46 belum ada di C300 Tabel 3.5 (ditambahkan BUILD_PLAN F-16). Keputusan: D-50, D-60. Kode: `app/api/early_arrivals.py`, `app/services/early_arrivals.py`.
 
 **Aturan hitung**
-- **Jam datang guru** = `captured_at` (absen tanpa internet: jam di HP) bila ada, selain itu `check_in_at`.
+- **Kelompok staf (D-60):** `type=teacher` = peran `guru` dan `kepsek`; `type=employee` = peran `karyawan`.
+- **Jam datang guru/karyawan** = `captured_at` (absen tanpa internet: jam di HP) bila ada, selain itu `check_in_at`.
 - **Jam datang siswa** = `scanned_at` dengan `method = qr`, yaitu jam guru memindai kartu di kelas, bukan jam tiba di gerbang. Status manual/otomatis tidak punya jam datang dan tidak dihitung.
 - **Datang awal** = jam:menit datang ≤ batas terlambat (`teacher_late_after` / `student_late_after` di `school_settings`). Aturannya sama dengan status hadir (D-44), jadi tepat 07.00 masih awal.
 - **Hari hadir** = tanggal yang punya jam datang. `early_percent` = hari datang awal / hari hadir × 100 (1 desimal).
@@ -881,10 +889,13 @@ Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (lay
   - akhir rentang tidak melewati hari ini.
 
 ### API-45 — Peringkat (JSON)
-- **Method / path:** `GET /api/reports/early-arrivals?type=teacher|student&period=week|month|semester&month=YYYY-MM&classroom_id=&limit=10`.
+- **Method / path:** `GET /api/reports/early-arrivals?type=teacher|employee|student&period=week|month|semester&month=YYYY-MM&classroom_id=&limit=10`.
 - **Peran:**
   - Admin TU dan Kepala Sekolah: semua.
   - Guru + `type=teacher`: `items` kosong, hanya `me` (posisinya sendiri; `rank: null` bila belum pernah datang awal).
+  - Karyawan + `type=employee`: sama, posisinya sendiri di peringkat karyawan (D-60).
+  - Guru + `type=employee` atau Karyawan + `type=teacher`: 403 `other_group`.
+  - Karyawan + `type=student`: 403 `not_homeroom` (bukan wali kelas).
   - Guru + `type=student`: hanya siswa kelas walinya. Kelas wali dipilih otomatis bila hanya satu; bila lebih dari satu, `classroom_id` wajib.
 - **Query:** `type` wajib. `period` bawaan `month`. `month` bawaan bulan berjalan dan tidak boleh melewatinya. `classroom_id` hanya untuk `student` (kosong = seluruh sekolah untuk Admin/Kepsek). `limit` 1–100, bawaan 10.
 - **Response 200:**
@@ -905,22 +916,24 @@ Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (lay
   - 422 `invalid_field` dengan `field`: `type`, `period`, `month` (format salah atau setelah bulan berjalan), `limit`, `classroom_id` (Guru wali lebih dari satu kelas tanpa memilih);
   - 404 `classroom_not_found`;
   - 403 `not_homeroom` ("Gagal: Anda belum menjadi wali kelas", atau kelas lain);
+  - 403 `other_group` ("Gagal: Anda hanya bisa melihat posisi Anda di peringkat guru" / "… peringkat karyawan");
   - 401.
+  - Pesan `type` salah: "Gagal: Jenis peringkat harus teacher (guru), employee (karyawan), atau student (siswa)".
 - **Log audit:** tidak ada (hanya baca).
 - **Kinerja (SB9-NF-11):** 100.000 status siswa + 20.000 absen guru: peringkat siswa satu semester 0,40–0,46 detik, guru 0,08 detik (target ≤ 2 detik). Dihitung di database (GROUP BY) dengan indeks dari migrasi `0002`.
 
 ### API-46 — Unduh peringkat
 - **Method / path:** `GET /api/reports/early-arrivals/export?type=&format=xlsx|pdf&period=&month=&classroom_id=`.
-- **Peran:** Admin TU, Kepala Sekolah; Guru hanya `type=student` kelas walinya (`type=teacher` → 403 `forbidden`).
+- **Peran:** Admin TU, Kepala Sekolah; Guru hanya `type=student` kelas walinya. Guru dan Karyawan dengan `type=teacher`/`employee` → 403 `forbidden` ("Gagal: Guru dan karyawan tidak dapat mengunduh peringkat guru atau karyawan").
 - **Isi:** semua yang diperingkat (tanpa `limit`), angka sama dengan API-45.
-  - Excel: sheet "Paling Awal". Judul "PERINGKAT DATANG PALING AWAL — GURU/SISWA", periode, batas datang awal, keterangan jam pindai untuk siswa. Kolom: Peringkat, Nama, NBM/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang.
+  - Excel: sheet "Paling Awal". Judul "PERINGKAT DATANG PALING AWAL — GURU/KARYAWAN/SISWA", periode, batas datang awal, keterangan jam pindai untuk siswa. Kolom: Peringkat, Nama, NBM/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang.
   - PDF: A4 mendatar, peringkat 1–3 ditandai pink (accent).
-- **Nama berkas:** `paling-awal-guru-<dari>_<sampai>.xlsx`, `paling-awal-siswa[-<kelas>]-<dari>_<sampai>.pdf`. Header `Cache-Control: no-store`.
+- **Nama berkas:** `paling-awal-guru-<dari>_<sampai>.xlsx`, `paling-awal-karyawan-<dari>_<sampai>.xlsx`, `paling-awal-siswa[-<kelas>]-<dari>_<sampai>.pdf`. Header `Cache-Control: no-store`.
 - **Kode error:** 422 `format` / isian seperti API-45; 404 `no_data` (tanpa berkas); 403.
 - **Log audit:** `report_downloaded` `{report: "early_arrivals", type, format, period, date_from, date_to, classroom_id, rows, ip, user_agent}`.
 - **Kinerja (SB9-F-05 ≤ 4 detik):** 500 siswa satu semester (100.000 data): xlsx 0,83 detik, pdf 0,99 detik.
 - **Kode spesifikasi:** SB9-F-10 (sementara), SB9-F-05, SB9-NF-11, SDBM-UI-05.
-- **Tes:** `backend/tests/test_early_arrivals.py` (20 tes; angka dibandingkan dengan hitungan manual di docstring fixture `data`).
+- **Tes:** `backend/tests/test_early_arrivals.py` (25 tes; angka dibandingkan dengan hitungan manual di docstring fixture `data`).
 
 ---
 
@@ -1080,7 +1093,7 @@ Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C
 | API-40, 41 | laporan guru (JSON, unduh) | ✔ | ✔ | ✘ | ✘ | |
 | API-42, 43 | laporan siswa (JSON, unduh) | ✔ | ✔ | ✔ | ✘ | Guru: kelas walinya saja (C200 SB9-F-05, F-14) |
 | API-44 | GET dashboard/summary | ✔ | ✔ | ✘ | ✘ | |
-| API-45, 46 | peringkat paling awal (JSON, unduh) | ✔ | ✔ | ✔ | ✔ | Guru: siswa kelas walinya; Guru dan Karyawan: peringkat guru hanya posisinya sendiri dan tidak bisa diunduh (F-16, D-50, D-58) |
+| API-45, 46 | peringkat paling awal (JSON, unduh) | ✔ | ✔ | ✔ | ✔ | Guru: siswa kelas walinya dan posisinya sendiri di peringkat guru; Karyawan: posisinya sendiri di peringkat karyawan; keduanya tidak bisa mengunduh peringkat staf (F-16, D-50, D-58, D-60) |
 | API-47 | kenaikan kelas / kelulusan siswa | ✔ | ✘ | ✘ | ✘ | Admin TU saja (F-22, D-56) |
 
 Pembatasan "data miliknya sendiri / kelas walinya" adalah aturan baris yang dicek di masing-masing endpoint saat dibangun; matriks ini hanya mengatur peran.

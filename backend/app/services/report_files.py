@@ -468,14 +468,14 @@ def student_pdf(report: StudentReport, generated: str) -> bytes:
 
 # --- Peringkat datang paling awal (F-16, API-46, SB9-F-10 sementara) ------------------------------
 
-EARLY_TITLES = {"teacher": "GURU", "student": "SISWA"}
+EARLY_TITLES = {"teacher": "GURU", "employee": "KARYAWAN", "student": "SISWA"}  # D-60
 STUDENT_SCAN_NOTE = (
     "Jam siswa = jam guru memindai kartu di kelas, bukan jam siswa tiba di gerbang sekolah."
 )
 
 
 def _early_header(report: EarlyReport) -> list[str]:
-    code = "NBM" if report.type == "teacher" else "NIS"
+    code = "NIS" if report.type == "student" else "NBM"
     room = ["Kelas"] if report.type == "student" else []
     return [
         "Peringkat",
