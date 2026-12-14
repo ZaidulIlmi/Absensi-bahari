@@ -62,16 +62,23 @@ def client(session: Session, conn) -> TestClient:
     return TestClient(app)
 
 
-def teacher(conn, name: str, *, active: bool = True, created: datetime | None = None):
+def teacher(
+    conn,
+    name: str,
+    *,
+    active: bool = True,
+    created: datetime | None = None,
+    role: str = "guru",
+):
     user_id = make_user(
         conn,
-        role="guru",
+        role=role,
         full_name=name,
         is_active=1 if active else 0,
         created_at=created or utc(1, 0, 0, month=11),
     )
     teacher_id = insert(conn, "teacher_profiles", user_id=user_id, nip=f"19{user_id:06d}")
-    return {"id": teacher_id, "user_id": user_id, "name": name, "headers": headers(user_id, "guru")}
+    return {"id": teacher_id, "user_id": user_id, "name": name, "headers": headers(user_id, role)}
 
 
 def check_in(conn, teacher_id: int, day: int, hour: int, minute: int, status: str) -> None:
@@ -451,7 +458,7 @@ def test_api41_excel_guru_sama_dengan_json(client, conn, session, data):
         [
             "No",
             "Nama",
-            "NIP",
+            "NBM",
             "Hari efektif",
             "Hadir",
             "Terlambat",

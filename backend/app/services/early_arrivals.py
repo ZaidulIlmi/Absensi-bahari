@@ -64,7 +64,7 @@ def period_range(period: str, month: date | None, today: date) -> tuple[date, da
 class EarlyRow:
     person_id: int
     full_name: str
-    code: str  # NIP guru / NIS siswa
+    code: str  # NBM guru/karyawan (kolom nip) / NIS siswa
     classroom_name: str | None
     early_days: int
     present_days: int

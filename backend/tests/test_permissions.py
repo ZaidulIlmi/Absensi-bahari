@@ -25,7 +25,7 @@ from tests.factories import make_user
 def test_peta_hak_akses_sama_dengan_c300():
     assert dict(API_ROLES) == C300_API_ROLES
     assert set(PUBLIC_APIS) == C300_PUBLIC_APIS
-    assert set(ROLES) == {"admin", "kepsek", "guru"}
+    assert set(ROLES) == {"admin", "kepsek", "guru", "karyawan"}
 
 
 def test_api_id_tak_dikenal_ditolak_saat_rute_dibuat():
@@ -60,7 +60,7 @@ def tokens(session: Session) -> dict[str, str]:
     }
 
 
-@pytest.mark.parametrize("role", ["admin", "kepsek", "guru"])
+@pytest.mark.parametrize("role", ["admin", "kepsek", "guru", "karyawan"])
 def test_setiap_peran_hanya_membuka_endpoint_yang_diizinkan(matrix_app, tokens, role):
     client = TestClient(matrix_app)
     headers = {"Authorization": f"Bearer {tokens[role]}"}

@@ -545,3 +545,21 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
 - **Keputusan 2 — `login_blocked` ditulis berjenjang, bukan tiap permintaan.** Baris audit hanya ditulis pada penolakan ke-1, 10, 100, 1.000, … (`_BLOCK_LOG_STEPS` di `app/api/auth.py`), dengan `attempts` berisi urutan penolakan dan `scope` berisi `account` atau `ip`. Jadi besarnya banjir tetap terlihat di halaman Log Audit, tetapi tabelnya tidak bisa digemukkan. Penolakan tetap dicatat di memori pembatas, hanya penulisan baris auditnya yang berjenjang.
 - **Konsekuensi.** Bila lebih dari ±100 salah sandi per 5 menit terjadi di satu jaringan (mis. awal tahun ajaran saat banyak guru lupa sandi), seluruh sekolah tertahan maksimal 5 menit; angka batasnya dapat dinaikkan lewat `.env`. Karena masih di memori proses, batasan D-29 (satu worker, hitungan hilang saat restart) berlaku untuk kedua pembatas.
 - **Sisa risiko (tidak dikerjakan).** `login_failed` tetap ditulis untuk setiap kegagalan yang belum terkunci — maksimal 100 baris per 5 menit per IP, jadi lajunya terbatas, tetapi totalnya masih tumbuh terus. Retensi/arsip `audit_logs` tetap pekerjaan operasional yang belum ada (lihat `docs/backend/security.md` bagian log audit).
+
+## D-58 — NIP ditampilkan sebagai NBM, dan peran baru Karyawan (F-03, F-05)
+
+- Tanggal: 2026-12-14 (permintaan pengguna: "untuk menu NIP ganti dengan NBM, dan tambah lagi aktor karyawan sesuai dengan fitur guru kecuali tidak bisa scan barcode murid").
+- **NIP → NBM (Nomor Baku Muhammadiyah), hanya di tampilan.** Semua teks yang dilihat pengguna memakai "NBM":
+  - label S01 "Username atau NBM", kolom dan formulir Data Master, Akun Saya, kolom rekap guru dan peringkat (layar, Excel, PDF), label rincian Log Audit;
+  - pesan galat server ("Gagal: NBM sudah terdaftar", "Gagal: Username/NBM atau kata sandi salah", dan lainnya).
+  - **Penyimpangan disengaja:** nama kolom `teacher_profiles.nip` dan kunci JSON `nip` di API tetap, karena AGENTS.md 6.1 mewajibkan nama tabel/kolom/endpoint sama dengan C300. Aturan isi (unik, boleh huruf/angka/titik/minus, maks. 40) tidak berubah.
+- **Peran `karyawan` (tenaga kependidikan).** Akun dibuat Admin TU lewat API-05/06 (peran `guru`, `kepsek`, atau `karyawan`), punya profil NBM di `teacher_profiles` seperti guru. Migrasi `0004_peran_karyawan.py` mengganti CHECK `ck_users_role`.
+  - **Sama dengan guru:** absen masuk GPS + wajah, absen tanpa internet, rekam/hapus wajah sendiri, riwayat sendiri, profil beranda (API-23, 25–31). Karyawan ikut peringkat datang paling awal guru dan hanya melihat posisinya sendiri (API-45), seperti guru (D-50).
+  - **Berbeda dari guru:**
+    - tidak memindai kartu siswa dan tidak membuka sesi kelas (API-24, 32–38 → 403);
+    - tidak membuka rekap kelas wali (API-39, 42, 43 → 403);
+    - tidak bisa menjadi wali kelas: API-11/12 menolak dengan pesan "Gagal: Wali kelas harus guru, bukan karyawan", dan API-06 menolak mengubah guru yang masih wali kelas menjadi karyawan (409 `teacher_is_homeroom`).
+  - Alasan menolak wali kelas: wali kelas memantau rekap siswa kelasnya, sedangkan karyawan tidak punya akses rekap kelas dan tidak memindai kartu. Mengizinkannya akan membuat kelas tanpa pemantau yang punya akses.
+  - Pembatasan "data milik sendiri" di laporan dan peringkat ditulis sekali sebagai `OWN_DATA_ROLES = {guru, karyawan}` di `app/core/permissions.py`, agar peran baru tidak jatuh ke cabang "seluruh sekolah" milik Admin TU/Kepala Sekolah.
+  - Frontend: menu karyawan Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya. Beranda tanpa bagian "Kelas wali" dan tanpa tombol "Pindai Kartu Siswa". Tab Data Master menjadi "Guru & Karyawan"; karyawan tidak muncul di pilihan wali kelas.
+- **Konsekuensi.** Rekap guru (API-40/41), dashboard (API-44), dan peringkat guru menghitung semua pemilik profil NBM, jadi karyawan ikut dihitung sebagai "guru" di angka-angka itu. Bila sekolah ingin rekap karyawan terpisah, perlu filter peran di laporan (belum dikerjakan).

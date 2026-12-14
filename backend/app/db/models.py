@@ -61,7 +61,7 @@ class User(Base):
 
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('admin', 'guru', 'kepsek')", name="role"),
+        CheckConstraint("role IN ('admin', 'guru', 'kepsek', 'karyawan')", name="role"),
         TABLE_ARGS,
     )
 

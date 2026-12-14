@@ -293,6 +293,34 @@ def test_api45_guru_hanya_melihat_posisinya_sendiri(client, data):
     assert eko["me"]["early_percent"] == 0.0
 
 
+def test_api45_46_karyawan_hanya_posisinya_sendiri(client, conn, data):
+    """D-58: karyawan ikut peringkat guru dan karyawan, melihat posisinya sendiri saja, tanpa
+    peringkat siswa dan tanpa unduhan peringkat guru."""
+    rudi = teacher(conn, "Rudi Hartono", role="karyawan")
+    arrive(conn, rudi["id"], 1, 6, 5)
+    body = client.get(URL, params={"type": "teacher"}, headers=rudi["headers"]).json()
+    assert body["items"] == []
+    assert body["total_ranked"] == 6
+    assert (body["me"]["rank"], body["me"]["full_name"]) == (6, "Rudi Hartono")
+    siswa = client.get(URL, params={"type": "student"}, headers=rudi["headers"])
+    assert siswa.status_code == 403
+    assert siswa.json()["detail"]["code"] == "not_homeroom"
+    kelas = client.get(
+        URL, params={"type": "student", "classroom_id": data["kelas_a"]}, headers=rudi["headers"]
+    )
+    assert kelas.status_code == 403
+    unduh = client.get(
+        EXPORT, params={"type": "teacher", "format": "xlsx"}, headers=rudi["headers"]
+    )
+    assert unduh.status_code == 403
+    unduh_siswa = client.get(
+        EXPORT,
+        params={"type": "student", "format": "xlsx", "classroom_id": data["kelas_a"]},
+        headers=rudi["headers"],
+    )
+    assert unduh_siswa.status_code == 403
+
+
 # --- siswa --------------------------------------------------------------------------------------
 
 
@@ -379,7 +407,7 @@ def test_api46_excel_sama_dengan_json_dan_tercatat(client, kepsek, session, data
         [
             "Peringkat",
             "Nama",
-            "NIP",
+            "NBM",
             "Hari datang awal",
             "Hari hadir",
             "% datang awal",

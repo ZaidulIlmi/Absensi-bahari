@@ -1,0 +1,65 @@
+# F-03 — Peran Karyawan dan NIP menjadi NBM (Backend)
+
+- Tanggal: 2026-12-14
+- Status: Selesai
+- Kode spesifikasi: SB9-C-01, SB9-F-08, SB9-F-09, SB9-F-06, SB9-F-10 (sementara)
+- Referensi C300: Tabel 3.5 dan 3.7 (hak akses), 3.2 tabel `users` (CHECK `role`) dan `teacher_profiles` (`nip`), API-01, API-05/06, API-11/12, API-23..46. Keputusan: D-58.
+
+## Tes yang ditulis lebih dulu
+
+Saat pertama dijalankan: **22 gagal**, semuanya karena peran `karyawan` belum ada atau pesan masih "NIP".
+
+| File | Kasus |
+|---|---|
+| `tests/c300_spec.py` | Peta peran per ID API ditambah `karyawan`: API-02/03, 23, 25–31, 45, 46 boleh; API-39/42/43 hanya Admin, Kepsek, Guru |
+| `tests/test_permissions.py` | `ROLES` berisi 4 peran; matriks setiap peran × setiap ID API untuk `karyawan` |
+| `tests/test_constraints.py` | `users.role = 'karyawan'` diterima database |
+| `tests/test_teachers.py` | Pesan NBM (format, ganda, username = NBM akun lain, tabrakan bersamaan); pesan peran tidak valid; tambah karyawan lalu masuk dengan NBM; karyawan boleh API-23/27/28/31/26, ditolak API-24, sesi kelas, rekap kelas, daftar guru; guru wali kelas tidak bisa diubah menjadi karyawan (409); guru bukan wali bisa (audit `changes.role`) |
+| `tests/test_classes.py` | Karyawan ditolak sebagai wali kelas saat tambah (API-11) dan ubah (API-12) |
+| `tests/test_early_arrivals.py` | Karyawan ikut peringkat guru dan hanya melihat posisinya (peringkat 6 dari 6); peringkat siswa 403 `not_homeroom`; unduh peringkat guru dan siswa 403; judul kolom Excel "NBM" |
+| `tests/test_reports.py` | Judul kolom Excel rekap guru "NBM"; helper `teacher(role=...)` |
+| `tests/test_auth.py` | Pesan login "Username/NBM"; karyawan masuk dengan NBM, `/auth/me` mengirim NBM-nya |
+
+## Yang dibangun
+
+- Peran keempat `karyawan` di peta hak akses tunggal (`app/core/permissions.py`). Karyawan memakai jalur profil, wajah, dan absen yang sama dengan guru (API-23, 25–31), tetapi tidak membuka API pindai kartu (API-24), sesi kelas (API-32..38), dan rekap kelas (API-39/42/43).
+- `OWN_DATA_ROLES = {guru, karyawan}`: peringkat (`early_arrivals.py`) dan laporan (`reports.py`) membatasi kedua peran ke data miliknya. Sebelumnya pemeriksaan ditulis `role == "guru"`, sehingga peran baru akan jatuh ke cabang Admin/Kepsek (lihat seluruh sekolah). Kini cabang itu tertutup untuk karyawan.
+- Aturan wali kelas: karyawan tidak bisa menjadi wali kelas (API-11/12), dan guru yang masih wali kelas tidak bisa diubah menjadi karyawan (API-06).
+- NBM: semua pesan dan judul kolom unduhan yang dilihat pengguna memakai "NBM"; kolom database dan API tetap `nip`.
+
+## File yang dibuat / diubah
+
+- Dibuat: `migrations/versions/0004_peran_karyawan.py`.
+- Diubah: `app/core/permissions.py`, `app/db/models.py`, `app/api/teachers.py`, `app/api/classes.py`, `app/api/early_arrivals.py`, `app/api/reports.py`, `app/api/auth.py`, `app/services/report_files.py`, `app/services/early_arrivals.py`.
+- Tes: `tests/c300_spec.py`, `tests/test_permissions.py`, `tests/test_constraints.py`, `tests/test_teachers.py`, `tests/test_classes.py`, `tests/test_early_arrivals.py`, `tests/test_reports.py`, `tests/test_auth.py`.
+
+## Perubahan database / API / model
+
+- Database: CHECK `ck_users_role` menjadi `role IN ('admin', 'guru', 'kepsek', 'karyawan')` (migrasi `0004`). Tidak ada kolom baru. `downgrade` gagal bila masih ada akun karyawan.
+- API: nilai `role` baru `karyawan` di API-05/06 dan API-02; matriks hak akses (lihat `docs/backend/api.md`). Teks pesan galat berubah dari NIP ke NBM; kode galat (`code`, `field`) tidak berubah.
+- Model ML: tidak ada.
+
+## Cara menjalankan dan mencoba
+
+```bash
+cd backend
+.venv/Scripts/alembic upgrade head          # wajib di database yang sudah ada: menambah peran karyawan
+.venv/Scripts/python -m pytest tests/test_teachers.py tests/test_permissions.py -q
+```
+
+Coba manual: Admin TU → Data Master → "Tambah guru atau karyawan" → Peran **Karyawan** → masuk dengan NBM atau username karyawan itu → menu hanya Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya.
+
+## Hasil pengujian
+
+- Tes otomatis backend: seluruh suite lulus (MariaDB lokal), cakupan **98,49%** (batas 70%). `ruff check` dan `ruff format --check` bersih. Tes kecepatan `test_unduh_rekap_guru_1_tahun_maksimal_4_detik` sempat gagal saat dijalankan bersamaan dengan tes frontend (mesin terbebani), lalu lulus saat diulang sendiri.
+- Target C200: tidak ada target waktu baru. Aturan keunikan NBM/username (SB9-F-09) dan RBAC (SB9-C-01) diuji ulang untuk peran baru.
+
+## Keputusan dan penyimpangan
+
+- D-58: NBM hanya di tampilan; nama kolom `nip` tetap mengikuti C300 (AGENTS.md 6.1).
+- D-58: karyawan tidak boleh menjadi wali kelas, karena tidak punya akses rekap kelas dan tidak memindai kartu.
+
+## Masalah yang diketahui / pekerjaan lanjutan
+
+- Rekap guru (API-40/41), dashboard (API-44), dan peringkat guru menghitung karyawan bersama guru. Filter per peran di laporan belum dibuat.
+- C200/C300 belum menyebut peran Karyawan; perlu dicatat di revisi dokumen spesifikasi.

@@ -1,14 +1,15 @@
 """ADMIN: Guru (/api/admin/teachers) — API-04..07, SB9-F-06 dan SB9-F-09.
 
 C200 UC-06/UC-07 dan Fitur 9:
-- data yang sudah dipakai (NIP/username) ditolak dan formulir tetap terisi (409 + `field`);
+- data yang sudah dipakai (NBM/username) ditolak dan formulir tetap terisi (409 + `field`);
 - kolom wajib kosong → "Kolom ini wajib diisi" (422 + `field`);
 - simpan ≤ 1 detik per entri (diuji di tests/test_teachers.py);
 - semua perubahan tercatat di log audit (SB9-NF-07), tanpa kata sandi.
 
-Login memakai "username atau NIP" (API-01), jadi username tidak boleh sama dengan NIP guru lain
-dan sebaliknya (D-30). Hapus ditolak bila guru masih wali kelas atau sudah punya riwayat; guru
-seperti itu dinonaktifkan saja (D-34).
+Login memakai "username atau NBM" (API-01), jadi username tidak boleh sama dengan NBM akun lain
+dan sebaliknya (D-30). Di layar nomor induk disebut NBM (Nomor Baku Muhammadiyah); kolomnya tetap
+`teacher_profiles.nip` sesuai C300 (D-58). Hapus ditolak bila guru masih wali kelas atau sudah
+punya riwayat; guru seperti itu dinonaktifkan saja (D-34).
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from app.api.common import (
 from app.api.deps import get_db, require_api
 from app.api.schemas import Text, UtcDateTime
 from app.core.errors import api_error
+from app.core.permissions import GURU, KARYAWAN, KEPSEK
 from app.core.security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password
 from app.db.models import (
     AuditLog,
@@ -54,14 +56,15 @@ USERNAME_PATTERN = re.compile(r"[A-Za-z0-9._-]{3,80}")
 MSG_USERNAME_FORMAT = (
     "Gagal: Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (3–80 karakter)"
 )
-MSG_NIP_FORMAT = "Gagal: NIP hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)"
+MSG_NIP_FORMAT = "Gagal: NBM hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)"
 MSG_NOT_FOUND = "Gagal: Data guru tidak ditemukan"
 MSG_HAS_HISTORY = "Gagal: Guru sudah punya riwayat di sistem. Nonaktifkan guru, jangan dihapus"
-MSG_DUPLICATE_RACE = "Gagal: NIP/Username sudah terdaftar atau format data tidak valid"
+MSG_DUPLICATE_RACE = "Gagal: NBM/Username sudah terdaftar atau format data tidak valid"
 PASSWORD_RESET_NOTE = "diatur ulang"
-# Peran akun yang dikelola di menu Guru: guru biasa atau Kepala Sekolah (juga absen masuk).
-STAFF_ROLES = ("guru", "kepsek")
-MSG_ROLE = "Gagal: Peran harus Guru atau Kepala Sekolah"
+# Peran akun yang dikelola di menu Guru & Karyawan: guru biasa, Kepala Sekolah, atau Karyawan
+# (D-58). Ketiganya punya profil NBM dan absen masuk; hanya guru yang memindai kartu siswa.
+STAFF_ROLES = (GURU, KEPSEK, KARYAWAN)
+MSG_ROLE = "Gagal: Peran harus Guru, Kepala Sekolah, atau Karyawan"
 
 
 class TeacherCreate(BaseModel):
@@ -73,12 +76,12 @@ class TeacherCreate(BaseModel):
     nip: Text
     username: Text
     password: Text
-    # Akun guru (bawaan) atau Kepala Sekolah. Keduanya punya profil NIP dan bisa absen masuk.
-    role: Text = "guru"
+    # Akun guru (bawaan), Kepala Sekolah, atau Karyawan. Semuanya punya profil NBM dan absen masuk.
+    role: Text = GURU
 
 
 class TeacherUpdate(BaseModel):
-    """API-06: ubah nama, NIP, status aktif, atau atur ulang kata sandi. Username tetap."""
+    """API-06: ubah nama, NBM, status aktif, atau atur ulang kata sandi. Username tetap."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -159,27 +162,40 @@ def _clean_role(value: str) -> str:
 
 
 def _check_username_free(db: Session, username: str) -> None:
-    """SB9-F-09: username unik untuk semua akun, dan tidak sama dengan NIP guru mana pun (D-30).
+    """SB9-F-09: username unik untuk semua akun, dan tidak sama dengan NBM mana pun (D-30).
 
     Perbandingan memakai kolasi database (tidak membedakan huruf besar/kecil), sama seperti login.
     """
     if db.scalar(select(exists().where(User.username == username))):
         raise duplicate("username", "Gagal: Username sudah dipakai")
     if db.scalar(select(exists().where(TeacherProfile.nip == username))):
-        raise duplicate("username", "Gagal: Username sudah dipakai sebagai NIP guru lain")
+        raise duplicate("username", "Gagal: Username sudah dipakai sebagai NBM akun lain")
 
 
 def _check_nip_free(db: Session, nip: str, *, teacher: TeacherProfile | None = None) -> None:
-    """SB9-F-09: NIP unik (D-18), dan tidak sama dengan username akun lain (D-30)."""
+    """SB9-F-09: NBM unik (D-18), dan tidak sama dengan username akun lain (D-30)."""
     same_nip = TeacherProfile.nip == nip
     same_username = User.username == nip
     if teacher is not None:
         same_nip = same_nip & (TeacherProfile.id != teacher.id)
         same_username = same_username & (User.id != teacher.user_id)
     if db.scalar(select(exists().where(same_nip))):
-        raise duplicate("nip", "Gagal: NIP sudah terdaftar")
+        raise duplicate("nip", "Gagal: NBM sudah terdaftar")
     if db.scalar(select(exists().where(same_username))):
-        raise duplicate("nip", "Gagal: NIP sudah dipakai sebagai username akun lain")
+        raise duplicate("nip", "Gagal: NBM sudah dipakai sebagai username akun lain")
+
+
+def _check_not_homeroom(db: Session, profile: TeacherProfile) -> None:
+    """D-58: karyawan tidak memindai kartu siswa, jadi guru yang masih wali kelas tidak bisa
+    diubah menjadi karyawan sebelum wali kelasnya diganti."""
+    classes = _homerooms(db, [profile.id])[profile.id]
+    if classes:
+        names = ", ".join(c.name for c in classes)
+        raise api_error(
+            409,
+            "teacher_is_homeroom",
+            f"Gagal: Karyawan tidak bisa menjadi wali kelas. Ganti wali kelas {names} dulu",
+        )
 
 
 # --- pembentuk respons -------------------------------------------------------------------------
@@ -237,7 +253,7 @@ def _one_out(db: Session, profile: TeacherProfile, user: User) -> TeacherOut:
 def list_teachers(
     _user: User = Depends(require_api("API-04")),
     db: Session = Depends(get_db),
-    q: str | None = Query(None, max_length=MAX_QUERY, description="Cari nama, username, NIP"),
+    q: str | None = Query(None, max_length=MAX_QUERY, description="Cari nama, username, NBM"),
     is_active: bool | None = Query(None, description="Filter status akun"),
 ) -> TeacherList:
     """API-04 (SB9-F-09): daftar guru urut nama. Admin TU dan Kepala Sekolah (baca saja)."""
@@ -319,7 +335,7 @@ def update_teacher(
     admin: User = Depends(require_api("API-06")),
     db: Session = Depends(get_db),
 ) -> TeacherOut:
-    """API-06 (SB9-F-09): ubah nama, NIP, status aktif, atau atur ulang kata sandi guru."""
+    """API-06 (SB9-F-09): ubah nama, NBM, peran, status aktif, atau atur ulang kata sandi guru."""
     profile, user = _load(db, teacher_id)
     changes: dict[str, object] = {}
 
@@ -340,6 +356,8 @@ def update_teacher(
     if body.role is not None:
         role = _clean_role(body.role)
         if role != user.role:
+            if role == KARYAWAN:
+                _check_not_homeroom(db, profile)
             changes["role"] = [user.role, role]
             user.role = role
     if body.password is not None:

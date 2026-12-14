@@ -22,7 +22,7 @@ from tests.factories import insert, make_user
 PASSWORD = "SandiBenar#2026"
 PASSWORD_HASH = hash_password(PASSWORD)  # sekali saja: argon2 sengaja lambat
 
-MSG_WRONG = "Gagal: Username/NIP atau kata sandi salah"
+MSG_WRONG = "Gagal: Username/NBM atau kata sandi salah"
 MSG_INACTIVE = "Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha"
 
 
@@ -318,6 +318,17 @@ def test_login_kepsek_mengirim_profil_guru(client, conn):
     assert user["nip"] == "NIP-KEPSEK-2"
     assert user["face_enrolled"] is False
     assert user["face_enrolled_at"] is None
+
+
+def test_login_karyawan_dengan_nbm_mengirim_profil(client, conn):
+    """D-58: Karyawan punya profil NBM; boleh masuk dengan NBM dan /auth/me mengirim NBM-nya."""
+    user_id = add_teacher(conn, nip="1234567", role="karyawan", username="karyawan.tu")
+    response = login(client, "1234567")
+    assert response.status_code == 200
+    user = response.json()["user"]
+    assert (user["role"], user["nip"], user["face_enrolled"]) == ("karyawan", "1234567", False)
+    token = create_access_token(user_id=user_id, role="karyawan")
+    assert client.get("/api/auth/me", headers=bearer(token)).json()["nip"] == "1234567"
 
 
 def test_token_kedaluwarsa_401(client, conn):

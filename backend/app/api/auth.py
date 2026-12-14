@@ -1,6 +1,6 @@
 """AUTH (/api/auth): API-01 login, API-02 profil, API-03 ganti kata sandi.
 
-SB9-F-08: login dengan username atau NIP, sesi ke beranda sesuai peran ≤ 2 detik.
+SB9-F-08: login dengan username atau NBM (kolom nip, D-58), sesi ke beranda sesuai peran ≤ 2 detik.
 SB9-C-01: peran dari database. C200 UC-01: percobaan gagal dicatat di log audit.
 """
 
@@ -34,7 +34,7 @@ from app.services.audit import record_audit, request_info
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-MSG_WRONG_CREDENTIALS = "Gagal: Username/NIP atau kata sandi salah"
+MSG_WRONG_CREDENTIALS = "Gagal: Username/NBM atau kata sandi salah"
 MSG_INACTIVE = "Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha"
 MAX_LOGGED_USERNAME = 80
 
@@ -79,9 +79,9 @@ def _dummy_hash() -> str:
 
 
 def _profile_of(db: Session, user: User) -> TeacherProfile | None:
-    """Profil guru pemilik akun; Kepala Sekolah dianggap guru (punya NIP dan bisa absen).
+    """Profil guru pemilik akun; Kepala Sekolah dan Karyawan punya profil NBM dan bisa absen.
 
-    Admin TU tidak punya profil, jadi NIP dan status wajahnya null.
+    Admin TU tidak punya profil, jadi NBM dan status wajahnya null. Karyawan punya profil (D-58).
     """
     return db.scalar(select(TeacherProfile).where(TeacherProfile.user_id == user.id))
 

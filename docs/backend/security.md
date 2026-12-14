@@ -37,7 +37,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 
 ## 4. Hak akses per peran (F-03) — SB9-C-01, Tabel 3.7 C300
 
-- Tiga peran: `admin` (Admin TU), `kepsek` (Kepala Sekolah), `guru`. Siswa tidak punya akun (SB9-C-02).
+- Empat peran: `admin` (Admin TU), `kepsek` (Kepala Sekolah), `guru`, `karyawan` (tenaga kependidikan, D-58). Siswa tidak punya akun (SB9-C-02).
 - Satu peta peran per ID API di `app/core/permissions.py`; setiap rute memakai `Depends(require_api("API-xx"))`. ID yang tidak dikenal gagal saat aplikasi dibuat.
 - Tes pengaman (`tests/test_permissions.py`):
   - peta = matriks C300 yang disalin di `tests/c300_spec.py`;
@@ -88,6 +88,7 @@ Keterbatasan (D-28): tidak ada daftar token yang dicabut. Setelah ganti kata san
 
 - Hanya Admin TU yang menambah/mengubah/menghapus guru (API-05..07); Kepala Sekolah hanya membaca (API-04).
 - **Akun Kepala Sekolah = akun guru dengan peran `kepsek`** (D-56): dibuat Admin TU lewat API-05, punya NIP dan profil, boleh merekam wajah serta absen masuk seperti guru (API-23/25–31); pindai kartu (API-24) dan sesi kelas (API-32..38) tetap guru.
+- **Akun Karyawan** (D-58): dibuat Admin TU lewat API-05 dengan peran `karyawan`, punya NBM dan profil, boleh API-23/25–31 seperti guru dan API-45/46 untuk posisinya sendiri. Ditolak (403) untuk API-24, API-32..38, dan rekap kelas API-39/42/43. Karyawan tidak bisa dijadikan wali kelas (API-11/12 → 422), dan guru yang masih wali kelas tidak bisa diubah menjadi karyawan (API-06 → 409). Laporan dan peringkat membatasi `guru` dan `karyawan` ke data miliknya lewat `OWN_DATA_ROLES`.
 - Kata sandi awal dan atur ulang kata sandi disimpan sebagai hash argon2id (8–128 karakter); tidak pernah dikirim balik atau dicatat.
 - Username tidak boleh sama dengan NIP guru lain dan sebaliknya, agar login "username atau NIP" tidak bisa mengarah ke akun orang lain (D-30). Username tidak bisa diubah.
 - Menonaktifkan guru langsung memutus aksesnya: login ditolak (403) dan token yang masih berlaku ditolak di permintaan berikutnya (401 `account_inactive`), karena status dibaca ulang dari database (D-28).

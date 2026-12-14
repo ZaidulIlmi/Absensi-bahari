@@ -241,6 +241,7 @@ Sudah diputuskan (salin ke `docs/decisions.md` saat F-00):
 - **Kepala Sekolah memakai akun guru** (NIP + profil, boleh absen dan rekam wajah; pindai kartu dan sesi kelas tetap Guru) — D-56.
 - Fitur **kenaikan kelas/kelulusan siswa** (F-22, API-47) di luar C300 — D-56.
 - **Penutupan otomatis sesi absensi siswa** yang lupa ditutup guru (F-23, bawaan aktif 17:00) — D-56.
+- **Peran Karyawan** (absen masuk dan rekam wajah seperti guru, tanpa pindai kartu siswa, rekap kelas, dan wali kelas) dan label **NIP → NBM** di tampilan (kolom `nip` tetap) — D-58.
 - Repo dan dokumentasi **dipisah backend / frontend / ML**.
 - Pengerjaan **tes dulu, satu fitur sampai selesai**.
 - Warna **biru, pink, putih** mengikuti logo sekolah, dengan **mode gelap** (token di `AGENTS.md` bagian 5).

@@ -12,6 +12,7 @@
 | `0001_skema_awal_c300.py` | `0001` | 11 tabel C300 + constraint + indeks | F-02 |
 | `0002_indeks_paling_awal.py` | `0002` | Indeks `ix_teacher_attendances_date_check_in_at` (`date`, `check_in_at`) dan `ix_student_attendances_session_scanned_at` (`session_id`, `scanned_at`) untuk peringkat datang paling awal (API-45) | F-16 |
 | `0003_tutup_sesi_otomatis.py` | `0003` | `school_settings.session_auto_close_enabled` (bawaan aktif) dan `session_auto_close_time` (bawaan `17:00`) untuk penutupan otomatis sesi absensi siswa | F-23 |
+| `0004_peran_karyawan.py` | `0004` | CHECK `ck_users_role` ditambah `karyawan` (tenaga kependidikan: absen masuk seperti guru, tanpa pindai kartu siswa) | F-03, F-05 (D-58) |
 
 ```bash
 cd backend
@@ -59,7 +60,7 @@ Kolom "Constraint" memakai: PK, NN = NOT NULL, UQ = UNIQUE, FK, CK = CHECK, DF =
 | username | VARCHAR(80) | NN, UQ `uq_users_username` | SB9-F-09 |
 | password_hash | VARCHAR(255) | NN (argon2id) | SB9-F-06 |
 | full_name | VARCHAR(120) | NN | SB9-D-01 |
-| role | VARCHAR(20) bin | NN, CK `ck_users_role`: `admin`, `guru`, `kepsek` | SB9-C-01 |
+| role | VARCHAR(20) bin | NN, CK `ck_users_role`: `admin`, `guru`, `kepsek`, `karyawan` (D-58, migrasi `0004`) | SB9-C-01 |
 | is_active | BOOLEAN | NN, DF 1 | SB9-F-06 |
 | created_at | DATETIME | NN, DF CURRENT_TIMESTAMP | SB9-D-01 |
 

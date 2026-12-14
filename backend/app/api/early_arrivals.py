@@ -23,6 +23,7 @@ from app.api.reports import MONTH_RE, MSG_MONTH, _file, _format, _safe
 from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.core.errors import api_error
+from app.core.permissions import OWN_DATA_ROLES
 from app.db.models import Classroom, User
 from app.services import early_arrivals as svc
 from app.services import report_files as files
@@ -40,7 +41,7 @@ MSG_FUTURE_MONTH = "Gagal: Bulan tidak boleh melewati bulan berjalan"
 MSG_LIMIT = f"Gagal: Jumlah baris harus angka 1–{MAX_LIMIT}"
 MSG_NO_HOMEROOM = "Gagal: Anda belum menjadi wali kelas"
 MSG_OTHER_CLASS = "Gagal: Anda hanya bisa melihat peringkat siswa kelas wali Anda"
-MSG_TEACHER_EXPORT = "Gagal: Guru tidak dapat mengunduh peringkat guru"
+MSG_TEACHER_EXPORT = "Gagal: Guru dan karyawan tidak dapat mengunduh peringkat guru"
 
 
 # --- skema --------------------------------------------------------------------------------------
@@ -55,7 +56,7 @@ class EarlyItem(BaseModel):
     rank: int | None
     id: int
     full_name: str
-    code: str  # NIP guru / NIS siswa
+    code: str  # NBM guru/karyawan (kolom nip) / NIS siswa
     classroom_name: str | None
     early_days: int
     present_days: int
@@ -115,8 +116,9 @@ def _limit(value: str | None) -> int:
 
 def _classroom(db: Session, user: User, classroom_id: int | None) -> Classroom | None:
     """Kelas untuk peringkat siswa. Admin/Kepsek: kosong = seluruh sekolah. Guru: kelas walinya
-    (dipilih otomatis bila hanya satu), kelas lain ditolak (Tabel 3.7)."""
-    if user.role != "guru":
+    (dipilih otomatis bila hanya satu), kelas lain ditolak (Tabel 3.7). Karyawan tidak punya kelas
+    wali, jadi selalu ditolak (D-58)."""
+    if user.role not in OWN_DATA_ROLES:
         if classroom_id is None:
             return None
         classroom = db.get(Classroom, classroom_id)
@@ -179,8 +181,8 @@ def _item(row: svc.EarlyRow) -> EarlyItem:
 def _out(db: Session, user: User, report: svc.EarlyReport, limit: int) -> EarlyReportOut:
     items = [_item(r) for r in report.ranked[:limit]]
     me = None
-    if report.type == "teacher" and user.role == "guru":
-        items = []  # Guru hanya melihat posisinya sendiri (D-50)
+    if report.type == "teacher" and user.role in OWN_DATA_ROLES:
+        items = []  # Guru dan karyawan hanya melihat posisinya sendiri (D-50, D-58)
         profile = teacher_for(db, user)
         if profile is not None:
             me = _item(report.row_for(profile.id, user.full_name, profile.nip))
@@ -236,7 +238,7 @@ def early_arrivals_export(
     """API-46 (SB9-F-10 sementara, SB9-F-05): unduh peringkat xlsx/pdf; tanpa data → 404."""
     fmt = _format(format)
     kind = _choice("type", type, svc.TYPES, MSG_TYPE)
-    if kind == "teacher" and user.role == "guru":
+    if kind == "teacher" and user.role in OWN_DATA_ROLES:
         raise api_error(403, "forbidden", MSG_TEACHER_EXPORT)
     report = _build(db, user, now, kind, period, month, classroom_id)
     if not report.has_data:

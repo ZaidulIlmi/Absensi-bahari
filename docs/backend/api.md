@@ -9,7 +9,7 @@ Semua endpoint ada di bawah `/api`. Format JSON. Dokumentasi interaktif (OpenAPI
 - **Bentuk error:** semua error buatan aplikasi berbentuk
 
   ```json
-  { "detail": { "code": "invalid_credentials", "message": "Gagal: Username/NIP atau kata sandi salah" } }
+  { "detail": { "code": "invalid_credentials", "message": "Gagal: Username/NBM atau kata sandi salah" } }
   ```
 
   `message` berbahasa Indonesia dan boleh ditampilkan apa adanya (SDBM-UI-03). Mulai F-05, error yang menyangkut satu kolom formulir membawa `"field": "<nama kolom>"` agar frontend menandai kolom itu (C200 UC-06).
@@ -77,8 +77,8 @@ Setiap teks dan daftar di badan permintaan dan query punya batas, supaya permint
 |---|---|---|---|---|---|
 | API-00 | GET | `/api/health` | Publik | F-00 | SB9-NF-09, SB9-NF-16 |
 | API-01 | POST | `/api/auth/login` | Publik | F-03 | SB9-F-08 |
-| API-02 | GET | `/api/auth/me` | Admin, Kepsek, Guru | F-03 | SB9-F-08 |
-| API-03 | POST | `/api/auth/change-password` | Admin, Kepsek, Guru | F-03 | SB9-F-08, SB9-NF-08 |
+| API-02 | GET | `/api/auth/me` | Admin, Kepsek, Guru, Karyawan | F-03 | SB9-F-08 |
+| API-03 | POST | `/api/auth/change-password` | Admin, Kepsek, Guru, Karyawan | F-03 | SB9-F-08, SB9-NF-08 |
 | API-04 | GET | `/api/admin/teachers` | Admin, Kepsek | F-05 | SB9-F-09 |
 | API-05 | POST | `/api/admin/teachers` | Admin | F-05 | SB9-F-06, SB9-F-09 |
 | API-06 | PATCH | `/api/admin/teachers/{teacher_id}` | Admin | F-05 | SB9-F-06, SB9-F-09 |
@@ -98,15 +98,15 @@ Setiap teks dan daftar di badan permintaan dan query punya batas, supaya permint
 | API-20 | GET | `/api/admin/settings` | Admin, Kepsek | F-07 | SB9-F-01, SB9-F-02 |
 | API-21 | PUT | `/api/admin/settings` | Admin | F-07 | SB9-F-01, SB9-F-02, SB9-F-07 |
 | API-22 | GET | `/api/admin/audit-logs` | Admin, Kepsek | F-04 | SB9-NF-07 |
-| API-23 | GET | `/api/teacher/me` | Guru, Kepala Sekolah | F-10 | SB9-F-08, SB9-F-01 |
+| API-23 | GET | `/api/teacher/me` | Guru, Kepala Sekolah, Karyawan | F-10 | SB9-F-08, SB9-F-01 |
 | API-24 | GET | `/api/teacher/classes` | Guru | F-12 | SB9-F-03 |
-| API-25 | POST | `/api/teacher/face/enroll` | Guru, Kepala Sekolah | F-09 | SB9-F-02, SB9-F-09, SB9-NF-05 |
-| API-26 | DELETE | `/api/teacher/face` | Guru, Kepala Sekolah | F-09 | SB9-F-02, SB9-NF-05 |
-| API-27 | GET | `/api/teacher/attendance/today` | Guru, Kepala Sekolah | F-10 | SB9-F-01, SB9-F-02, SB9-F-07 |
-| API-28 | GET | `/api/teacher/attendance/history` | Guru, Kepala Sekolah | F-10 | SB9-F-05 |
-| API-29 | POST | `/api/teacher/attendance/check-in` | Guru, Kepala Sekolah | F-10 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02 |
-| API-30 | POST | `/api/teacher/attendance/sync` | Guru, Kepala Sekolah | F-11 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07 |
-| API-31 | GET | `/api/teacher/offline-pack` | Guru, Kepala Sekolah | F-11 | SB9-F-01, SB9-F-02, SB9-NF-05 |
+| API-25 | POST | `/api/teacher/face/enroll` | Guru, Kepala Sekolah, Karyawan | F-09 | SB9-F-02, SB9-F-09, SB9-NF-05 |
+| API-26 | DELETE | `/api/teacher/face` | Guru, Kepala Sekolah, Karyawan | F-09 | SB9-F-02, SB9-NF-05 |
+| API-27 | GET | `/api/teacher/attendance/today` | Guru, Kepala Sekolah, Karyawan | F-10 | SB9-F-01, SB9-F-02, SB9-F-07 |
+| API-28 | GET | `/api/teacher/attendance/history` | Guru, Kepala Sekolah, Karyawan | F-10 | SB9-F-05 |
+| API-29 | POST | `/api/teacher/attendance/check-in` | Guru, Kepala Sekolah, Karyawan | F-10 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-NF-02 |
+| API-30 | POST | `/api/teacher/attendance/sync` | Guru, Kepala Sekolah, Karyawan | F-11 | SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-07 |
+| API-31 | GET | `/api/teacher/offline-pack` | Guru, Kepala Sekolah, Karyawan | F-11 | SB9-F-01, SB9-F-02, SB9-NF-05 |
 | API-32 | GET | `/api/student-sessions` | Guru, Admin | F-12 | SB9-F-03 |
 | API-33 | POST | `/api/student-sessions/open` | Guru | F-12 | SB9-F-03 |
 | API-34 | GET | `/api/student-sessions/{session_id}` | Guru, Admin | F-12 | SB9-F-03, SB9-F-05 |
@@ -149,7 +149,7 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
   ```json
   { "username": "198701012010011001", "password": "SandiBenar#2026" }
   ```
-  `username` boleh berisi **username atau NIP guru** (SB9-F-08); spasi di awal/akhir dibuang; tidak peka huruf besar/kecil. Panjang: username 1–80, password 1–128.
+  `username` boleh berisi **username atau NBM** (Nomor Baku Muhammadiyah, kolom `nip`, D-58) (SB9-F-08); spasi di awal/akhir dibuang; tidak peka huruf besar/kecil. Panjang: username 1–80, password 1–128.
 - **Response 200:**
   ```json
   {
@@ -164,7 +164,7 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
 
   | Status | `code` | `message` | Kapan |
   |---|---|---|---|
-  | 401 | `invalid_credentials` | Gagal: Username/NIP atau kata sandi salah | Username/NIP tidak ada **atau** kata sandi salah (pesan sama, tidak membocorkan akun mana yang ada) |
+  | 401 | `invalid_credentials` | Gagal: Username/NBM atau kata sandi salah | Username/NBM tidak ada **atau** kata sandi salah (pesan sama, tidak membocorkan akun mana yang ada) |
   | 403 | `account_inactive` | Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha | Kata sandi **benar** tetapi akun nonaktif (C200 UC-01 4c–4d). Bila sandi salah tetap 401 |
   | 422 | — | — | Field kosong/hilang |
   | 429 | `too_many_attempts` | Gagal: Terlalu banyak percobaan. Coba lagi dalam 15 menit | 5 kali gagal dalam 15 menit dari IP yang sama untuk username yang sama; kata sandi benar pun ditolak sampai kunci habis. D-57: bila satu IP mencatat 100 gagal dalam 5 menit untuk username apa pun, seluruh IP itu ditolak sementara (`Retry-After` ≤ 5 menit) |
@@ -177,7 +177,7 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
 ## API-02 — Profil pengguna yang login
 
 - **Method / path:** `GET /api/auth/me`
-- **Peran:** Admin, Kepsek, Guru.
+- **Peran:** Admin, Kepsek, Guru, Karyawan.
 - **Request:** header `Authorization: Bearer <token>`.
 - **Response 200:** objek `user` yang sama dengan API-01. Mulai F-09 objek ini juga berisi `nip`, `face_enrolled` (bool), dan `face_enrolled_at` (UTC, akhiran `Z`) untuk pemilik profil guru — **Guru dan Kepala Sekolah** (D-56); `null` untuk Admin TU. Dipakai halaman Rekam Wajah dan Akun Saya.
 - **Kode error:** 401 (`not_authenticated`, `token_expired`, `invalid_token`, `account_inactive`).
@@ -188,7 +188,7 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
 ## API-03 — Ganti kata sandi sendiri
 
 - **Method / path:** `POST /api/auth/change-password`
-- **Peran:** Admin, Kepsek, Guru.
+- **Peran:** Admin, Kepsek, Guru, Karyawan.
 - **Request:**
   ```json
   { "current_password": "SandiLama#2026", "new_password": "SandiBaru-2027" }
@@ -215,16 +215,19 @@ Semua API C300 Tabel 3.5 (API-01..44) sudah dibangun, ditambah API-45/46 (pering
 
 Aturan bersama (SB9-F-06, SB9-F-09, C200 UC-06/UC-07):
 - Isian diperiksa di server; error per kolom berbentuk `{"detail": {"code", "message", "field"}}`, formulir di frontend tetap terisi.
-- **Username** unik untuk semua akun (tidak membedakan huruf besar/kecil, mengikuti kolasi database) dan **tidak boleh sama dengan NIP guru mana pun**; **NIP** unik dan **tidak boleh sama dengan username akun lain**. Alasannya: login memakai "username atau NIP" (API-01, D-30).
+- **Username** unik untuk semua akun (tidak membedakan huruf besar/kecil, mengikuti kolasi database) dan **tidak boleh sama dengan NBM mana pun**; **NBM** (kolom `nip`) unik dan **tidak boleh sama dengan username akun lain**. Alasannya: login memakai "username atau NBM" (API-01, D-30).
+- Di layar dan pesan, nomor induk disebut **NBM** (Nomor Baku Muhammadiyah); nama kolom dan kunci JSON tetap `nip` sesuai C300 (D-58).
+- **Peran** (`role`): `guru` (bawaan), `kepsek`, atau `karyawan` (D-56, D-58). Ketiganya punya profil NBM dan absen masuk; hanya `guru` yang memindai kartu siswa dan bisa menjadi wali kelas.
 - Setiap perubahan dicatat di log audit (SB9-NF-07) tanpa kata sandi: `teacher_created`, `teacher_updated` (isi `changes` = `{kolom: [lama, baru]}`, kata sandi hanya ditulis `"diatur ulang"`), `teacher_deleted`. Detail juga berisi `ip` dan `user_agent`.
 - Simpan ≤ 1 detik (SB9-F-06): di database dev, tambah 0,107 s (termasuk hash argon2id), ubah maks. 0,011 s dari 10 kali.
 
 | Kolom | Aturan | Pesan bila salah (`field`) |
 |---|---|---|
 | `full_name` | wajib, ≤ 120 karakter, spasi di tepi dibuang | "Gagal: Kolom ini wajib diisi" / "Gagal: Nama maksimal 120 karakter" |
-| `nip` | wajib, 1–40 karakter `A-Z a-z 0-9 . -` | "Gagal: NIP hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)" |
+| `nip` (NBM) | wajib, 1–40 karakter `A-Z a-z 0-9 . -` | "Gagal: NBM hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)" |
 | `username` | wajib, 3–80 karakter `A-Z a-z 0-9 . _ -`; tidak bisa diubah setelah dibuat | "Gagal: Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (3–80 karakter)" |
 | `password` | wajib saat tambah, 8–128 karakter; disimpan sebagai hash argon2id | "Gagal: Kata sandi minimal 8 karakter" / "…maksimal 128 karakter" |
+| `role` | opsional, `guru` / `kepsek` / `karyawan` (bawaan `guru`) | "Gagal: Peran harus Guru, Kepala Sekolah, atau Karyawan" |
 
 Bentuk guru (`TeacherOut`), dipakai API-04..06:
 ```json
@@ -246,27 +249,28 @@ Bentuk guru (`TeacherOut`), dipakai API-04..06:
 ### API-04 — Daftar guru
 - **Method / path:** `GET /api/admin/teachers`
 - **Peran:** Admin TU, Kepala Sekolah (baca saja, D-27).
-- **Query (opsional):** `q` (≤ 80; cari di nama, username, NIP), `is_active` (`true`/`false`).
+- **Query (opsional):** `q` (≤ 80; cari di nama, username, NBM), `is_active` (`true`/`false`).
 - **Response 200:** `{"items": [TeacherOut…], "total": 4}`, urut nama. Tanpa halaman di server (jumlah guru sekolah puluhan); frontend menampilkan 25 baris per halaman.
 - **Kode error:** 401, 403 (guru).
 
 ### API-05 — Tambah guru
 - **Method / path:** `POST /api/admin/teachers` — **Peran:** Admin TU.
 - **Request:** `{"full_name": "Budi Santoso, S.Pd.", "nip": "198701012010011001", "username": "pak.budi", "password": "SandiAwal-2026"}` (semua wajib; kolom lain ditolak 422).
-- **Response 201:** `TeacherOut` (peran akun `guru`, aktif, wajah belum direkam). Guru langsung bisa login dengan username atau NIP.
+- **Response 201:** `TeacherOut` (peran sesuai `role`, bawaan `guru`; aktif, wajah belum direkam). Akun langsung bisa login dengan username atau NBM.
 - **Kode error:**
 
   | Status | `code` | `field` | Pesan |
   |---|---|---|---|
   | 422 | `invalid_field` | kolom yang salah | lihat tabel aturan di atas |
-  | 409 | `duplicate` | `username` | "Gagal: Username sudah dipakai" / "Gagal: Username sudah dipakai sebagai NIP guru lain" |
-  | 409 | `duplicate` | `nip` | "Gagal: NIP sudah terdaftar" / "Gagal: NIP sudah dipakai sebagai username akun lain" |
-  | 409 | `duplicate` | — | "Gagal: NIP/Username sudah terdaftar atau format data tidak valid" (dua permintaan bersamaan; ditangkap dari constraint UNIQUE database, C200 Fitur 9) |
+  | 409 | `duplicate` | `username` | "Gagal: Username sudah dipakai" / "Gagal: Username sudah dipakai sebagai NBM akun lain" |
+  | 409 | `duplicate` | `nip` | "Gagal: NBM sudah terdaftar" / "Gagal: NBM sudah dipakai sebagai username akun lain" |
+  | 409 | `duplicate` | — | "Gagal: NBM/Username sudah terdaftar atau format data tidak valid" (dua permintaan bersamaan; ditangkap dari constraint UNIQUE database, C200 Fitur 9) |
   | 422 | (daftar FastAPI) | — | kolom hilang atau kolom asing |
 
 ### API-06 — Ubah guru
 - **Method / path:** `PATCH /api/admin/teachers/{teacher_id}` — **Peran:** Admin TU.
-- **Request (semua opsional):** `full_name`, `nip`, `is_active` (bool), `password` (atur ulang kata sandi). `username` **tidak bisa diubah** (422).
+- **Request (semua opsional):** `full_name`, `nip`, `role`, `is_active` (bool), `password` (atur ulang kata sandi). `username` **tidak bisa diubah** (422).
+- **Mengubah peran menjadi `karyawan`** ditolak 409 `teacher_is_homeroom` bila guru itu masih wali kelas: "Gagal: Karyawan tidak bisa menjadi wali kelas. Ganti wali kelas 5B dulu" (D-58).
 - **Response 200:** `TeacherOut` terbaru. Bila tidak ada yang berubah, tidak ada log audit.
 - **Menonaktifkan** (`is_active: false`): guru tidak bisa login (403 `account_inactive`) dan token lamanya langsung ditolak (401 `account_inactive`, D-28). Data dan riwayat tetap ada.
 - **Kode error:** 404 `teacher_not_found` ("Gagal: Data guru tidak ditemukan"), 409 `duplicate` (`nip`), 422 `invalid_field`.
@@ -298,7 +302,7 @@ Aturan bersama (SB9-F-06, C300 3.2 `classrooms`, D-36):
 |---|---|---|
 | `name` | wajib, ≤ 80 karakter, unik (tidak membedakan huruf besar/kecil) | "Gagal: Kolom ini wajib diisi" / "Gagal: Nama kelas maksimal 80 karakter" / 409 "Gagal: Nama kelas sudah dipakai" |
 | `grade` | wajib, `"1"`..`"6"` (teks, sesuai kolom `VARCHAR(20)`) | "Gagal: Tingkat kelas harus 1 sampai 6" |
-| `homeroom_teacher_id` | wajib, `teacher_profiles.id` guru yang **aktif**; satu guru boleh menjadi wali beberapa kelas | "Gagal: Guru tidak ditemukan" / "Gagal: Wali kelas harus guru yang aktif" |
+| `homeroom_teacher_id` | wajib, `teacher_profiles.id` guru yang **aktif** dan **bukan karyawan** (D-58); satu guru boleh menjadi wali beberapa kelas | "Gagal: Guru tidak ditemukan" / "Gagal: Wali kelas harus guru, bukan karyawan" / "Gagal: Wali kelas harus guru yang aktif" |
 
 Bentuk kelas (`ClassOut`), dipakai API-10..12:
 ```json
@@ -475,11 +479,11 @@ Kode error rekam (semua `field: "photos"` kecuali 409/503):
 | 413 | `request_too_large` | "Gagal: Ukuran data terlalu besar" |
 
 ### API-25 — Guru merekam wajahnya sendiri
-- **Method / path:** `POST /api/teacher/face/enroll` — **Peran:** Guru, Kepala Sekolah (untuk akunnya sendiri).
+- **Method / path:** `POST /api/teacher/face/enroll` — **Peran:** Guru, Kepala Sekolah, Karyawan (untuk akunnya sendiri).
 - **Request / response / error:** lihat di atas. Akun tanpa profil guru (Admin TU) → 404 `teacher_profile_not_found`.
 
 ### API-26 — Guru menghapus data wajahnya sendiri
-- **Method / path:** `DELETE /api/teacher/face` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `DELETE /api/teacher/face` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Response 200:** `{"message": "Berhasil: Data wajah dihapus"}`. Semua sampel dihapus, `face_enrolled = 0`, `face_enrolled_at = NULL`. Guru tidak bisa absen sampai merekam lagi.
 - **Kode error:** 404 `face_not_enrolled` ("Gagal: Data wajah belum direkam"), 404 `teacher_profile_not_found`.
 
@@ -512,17 +516,17 @@ Bentuk status hari ini (`TodayOut`, dipakai API-23 dan API-27):
 `attendance` = `{id, date, check_in_at (UTC Z), status: "hadir"|"terlambat", distance_m, source: "online"|"offline"}` bila sudah absen.
 
 ### API-23 — Profil guru (S02 Beranda)
-- **Method / path:** `GET /api/teacher/me` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `GET /api/teacher/me` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Response 200:** `{"teacher": {id, full_name, nip, face_enrolled, face_enrolled_at}, "homeroom_classes": [{id, name}], "today": TodayOut}` (tanpa nonce).
 - **Kode error:** 404 `teacher_profile_not_found`, 503 bila `school_settings` belum ada.
 
 ### API-27 — Status hari ini + nonce (S03)
-- **Method / path:** `GET /api/teacher/attendance/today` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `GET /api/teacher/attendance/today` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Response 200:** `TodayOut` + `nonce` (32+ karakter acak) dan `nonce_expires_at` (UTC). Nonce **hanya** diberikan bila wajah sudah direkam dan belum absen hari ini; selain itu `null`.
 - Setiap panggilan membuat nonce baru di `teacher_nonces` (berlaku **15 menit**, hanya untuk tanggal sekolah itu, sekali pakai). Nonce hari sebelumnya milik guru itu dibersihkan.
 
 ### API-29 — Absen masuk (GPS + wajah)
-- **Method / path:** `POST /api/teacher/attendance/check-in` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `POST /api/teacher/attendance/check-in` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Request:**
   ```json
   { "nonce": "…", "latitude": -7.21827, "longitude": 112.78341, "accuracy_m": 12.0,
@@ -560,7 +564,7 @@ Bentuk status hari ini (`TodayOut`, dipakai API-23 dan API-27):
 - **Waktu (SB9-NF-02, ≤ 3 s):** tes otomatis dengan model asli dan MariaDB: ambil nonce + absen 0,42–0,55 s.
 
 ### API-28 — Riwayat absen sendiri
-- **Method / path:** `GET /api/teacher/attendance/history?date_from=&date_to=` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `GET /api/teacher/attendance/history?date_from=&date_to=` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - Bawaan: 30 hari terakhir sampai hari ini (tanggal sekolah). Maksimal 366 hari.
 - **Response 200:** `{"date_from", "date_to", "items": [{date, check_in_at, status, distance_m, source}]}`, terbaru dulu, hanya milik guru itu.
 - **Kode error:** 422 `invalid_date_range` ("Gagal: Tanggal awal harus sebelum atau sama dengan tanggal akhir" / "Gagal: Rentang tanggal maksimal 366 hari").
@@ -574,7 +578,7 @@ Bentuk status hari ini (`TodayOut`, dipakai API-23 dan API-27):
 Alur: saat online HP mengunduh paket (API-31); tanpa internet wajah dicek di HP dengan model ONNX yang sama dan absen disimpan di antrean; saat online lagi antrean dikirim (API-30) dan **server mengecek ulang semuanya** (D-45, `docs/frontend/offline.md`).
 
 ### API-31 — Paket offline
-- **Method / path:** `GET /api/teacher/offline-pack` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `GET /api/teacher/offline-pack` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Response 200:**
   ```json
   {
@@ -593,7 +597,7 @@ Alur: saat online HP mengunduh paket (API-31); tanpa internet wajah dicek di HP 
 - **Kode error:** 409 `face_not_enrolled`, 503 `face_service_unavailable` (kunci belum diatur), 404 `teacher_profile_not_found`.
 
 ### API-30 — Sinkronisasi absen offline
-- **Method / path:** `POST /api/teacher/attendance/sync` — **Peran:** Guru, Kepala Sekolah.
+- **Method / path:** `POST /api/teacher/attendance/sync` — **Peran:** Guru, Kepala Sekolah, Karyawan.
 - **Request:** `{"events": [ … 1–20 kejadian … ]}` (0 atau > 20 → 422). Satu kejadian:
   ```json
   { "client_event_id": "<UUID>", "nonce": "off-…", "captured_at": "2026-12-10T23:45:00Z",
@@ -760,7 +764,7 @@ Rekap kehadiran guru per rentang tanggal dan siswa per bulan per kelas, dalam be
 ### API-41 — Unduh rekap guru
 - **Method / path:** `GET /api/reports/teachers/export?format=xlsx|pdf&date_from=&date_to=&teacher_id=`.
 - **Response 200:** berkas `rekap-guru-<dari>_<sampai>.xlsx|pdf`, `Cache-Control: no-store`.
-  - xlsx: sheet **"Rekap Guru"** (No, Nama, NIP, Hari efektif, Hadir, Terlambat, Alpa, % Kehadiran, Rata-rata jam masuk, baris Jumlah) dan **"Harian"** (H/T/A per hari efektif).
+  - xlsx: sheet **"Rekap Guru"** (No, Nama, NBM, Hari efektif, Hadir, Terlambat, Alpa, % Kehadiran, Rata-rata jam masuk, baris Jumlah) dan **"Harian"** (H/T/A per hari efektif).
   - pdf: A4 mendatar, ringkasan dan matriks harian bila ≤ 31 hari efektif.
 - **Kode error:**
   - 404 `no_data` "Data presensi tidak ditemukan" (berkas tidak dibuat);
@@ -891,7 +895,7 @@ Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (lay
                  "early_percent": 100.0, "average_arrival": "06.35" } ],
     "me": null }
   ```
-  - `code` = NIP (guru) atau NIS (siswa). `classroom_name` diisi untuk siswa.
+  - `code` = NBM (guru/karyawan, kolom `nip`) atau NIS (siswa). `classroom_name` diisi untuk siswa.
   - `classroom` = `{id, name}` bila peringkat satu kelas.
   - `total_ranked` = jumlah semua yang diperingkat (sebelum `limit`).
   - Tanpa data: `has_data: false`, `message` "Data presensi tidak ditemukan", `items: []`.
@@ -907,7 +911,7 @@ Peringkat guru atau siswa yang paling sering datang awal dalam satu periode (lay
 - **Method / path:** `GET /api/reports/early-arrivals/export?type=&format=xlsx|pdf&period=&month=&classroom_id=`.
 - **Peran:** Admin TU, Kepala Sekolah; Guru hanya `type=student` kelas walinya (`type=teacher` → 403 `forbidden`).
 - **Isi:** semua yang diperingkat (tanpa `limit`), angka sama dengan API-45.
-  - Excel: sheet "Paling Awal". Judul "PERINGKAT DATANG PALING AWAL — GURU/SISWA", periode, batas datang awal, keterangan jam pindai untuk siswa. Kolom: Peringkat, Nama, NIP/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang.
+  - Excel: sheet "Paling Awal". Judul "PERINGKAT DATANG PALING AWAL — GURU/SISWA", periode, batas datang awal, keterangan jam pindai untuk siswa. Kolom: Peringkat, Nama, NBM/NIS, (Kelas), Hari datang awal, Hari hadir, % datang awal, Rata-rata jam datang.
   - PDF: A4 mendatar, peringkat 1–3 ditandai pink (accent).
 - **Nama berkas:** `paling-awal-guru-<dari>_<sampai>.xlsx`, `paling-awal-siswa[-<kelas>]-<dari>_<sampai>.pdf`. Header `Cache-Control: no-store`.
 - **Kode error:** 422 `format` / isian seperti API-45; 404 `no_data` (tanpa berkas); 403.
@@ -1053,28 +1057,28 @@ Kolom kosong → "Gagal: Kolom ini wajib diisi". `unscanned_default_status` hany
 
 ## Matriks hak akses API-02..API-47
 
-Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C200 SB9-F-05 (D-27). ✔ = boleh, ✘ = 403. Diuji untuk setiap peran × setiap ID di `backend/tests/test_permissions.py`.
+Sumber: kolom "Pengguna" Tabel 3.5 C300, disesuaikan dengan Tabel 3.7 C300 dan C200 SB9-F-05 (D-27), ditambah peran Karyawan (D-58). ✔ = boleh, ✘ = 403. Diuji untuk setiap peran × setiap ID di `backend/tests/test_permissions.py`.
 
-| ID | Endpoint (C300) | Admin | Kepsek | Guru | Catatan |
-|---|---|---|---|---|---|
-| API-02, 03 | auth/me, change-password | ✔ | ✔ | ✔ | |
-| API-04 | GET admin/teachers | ✔ | ✔ | ✘ | Kepsek baca saja (Tabel 3.7) |
-| API-05..09 | tambah/ubah/hapus guru, wajah guru | ✔ | ✘ | ✘ | |
-| API-10 | GET admin/classes | ✔ | ✔ | ✘ | Kepsek baca saja |
-| API-11..14 | tambah/ubah/hapus kelas, PDF kartu QR | ✔ | ✘ | ✘ | |
-| API-15 | GET admin/students | ✔ | ✔ | ✘ | Kepsek baca saja |
-| API-16..19 | tambah/ubah/hapus/impor siswa | ✔ | ✘ | ✘ | |
-| API-20 | GET admin/settings | ✔ | ✔ | ✘ | Kepsek baca saja |
-| API-21 | PUT admin/settings | ✔ | ✘ | ✘ | |
-| API-22 | GET admin/audit-logs | ✔ | ✔ | ✘ | Tabel 3.7: kepsek melihat log audit |
-| API-23..31 | /api/teacher/* (profil, wajah, absen, offline) | ✘ | ✔ kecuali API-24 | ✔ | Hanya data guru itu sendiri. Kepala Sekolah dianggap guru untuk profil, wajah, dan absen (D-56); API-24 (kelas untuk pindai kartu) tetap Guru |
-| API-32, 34, 37, 38 | daftar/detail sesi, ubah status manual, tutup sesi | ✔ | ✘ | ✔ | Guru: kelas mana pun (wali atau pengganti, D-46) |
-| API-33, 35, 36 | buka sesi, bundel offline, kirim pindaian | ✘ | ✘ | ✔ | D-46: Tabel 3.7 Admin TU hanya R, U; `opened_by_teacher_id` wajib guru |
-| API-39 | GET reports/classes | ✔ | ✔ | ✔ | Guru: kelas walinya saja (F-14) |
-| API-40, 41 | laporan guru (JSON, unduh) | ✔ | ✔ | ✘ | |
-| API-42, 43 | laporan siswa (JSON, unduh) | ✔ | ✔ | ✔ | Guru: kelas walinya saja (C200 SB9-F-05, F-14) |
-| API-44 | GET dashboard/summary | ✔ | ✔ | ✘ | |
-| API-45, 46 | peringkat paling awal (JSON, unduh) | ✔ | ✔ | ✔ | Guru: siswa kelas walinya; peringkat guru hanya posisinya sendiri dan tidak bisa diunduh (F-16, D-50) |
-| API-47 | kenaikan kelas / kelulusan siswa | ✔ | ✘ | ✘ | Admin TU saja (F-22, D-56) |
+| ID | Endpoint (C300) | Admin | Kepsek | Guru | Karyawan | Catatan |
+|---|---|---|---|---|---|---|
+| API-02, 03 | auth/me, change-password | ✔ | ✔ | ✔ | ✔ | |
+| API-04 | GET admin/teachers | ✔ | ✔ | ✘ | ✘ | Kepsek baca saja (Tabel 3.7) |
+| API-05..09 | tambah/ubah/hapus guru, wajah guru | ✔ | ✘ | ✘ | ✘ | |
+| API-10 | GET admin/classes | ✔ | ✔ | ✘ | ✘ | Kepsek baca saja |
+| API-11..14 | tambah/ubah/hapus kelas, PDF kartu QR | ✔ | ✘ | ✘ | ✘ | |
+| API-15 | GET admin/students | ✔ | ✔ | ✘ | ✘ | Kepsek baca saja |
+| API-16..19 | tambah/ubah/hapus/impor siswa | ✔ | ✘ | ✘ | ✘ | |
+| API-20 | GET admin/settings | ✔ | ✔ | ✘ | ✘ | Kepsek baca saja |
+| API-21 | PUT admin/settings | ✔ | ✘ | ✘ | ✘ | |
+| API-22 | GET admin/audit-logs | ✔ | ✔ | ✘ | ✘ | Tabel 3.7: kepsek melihat log audit |
+| API-23..31 | /api/teacher/* (profil, wajah, absen, offline) | ✘ | ✔ kecuali API-24 | ✔ | ✔ kecuali API-24 | Hanya data pemilik akun. Kepala Sekolah (D-56) dan Karyawan (D-58) memakai profil, wajah, dan absen seperti guru; API-24 (kelas untuk pindai kartu) tetap Guru |
+| API-32, 34, 37, 38 | daftar/detail sesi, ubah status manual, tutup sesi | ✔ | ✘ | ✔ | ✘ | Guru: kelas mana pun (wali atau pengganti, D-46) |
+| API-33, 35, 36 | buka sesi, bundel offline, kirim pindaian | ✘ | ✘ | ✔ | ✘ | D-46: Tabel 3.7 Admin TU hanya R, U; `opened_by_teacher_id` wajib guru |
+| API-39 | GET reports/classes | ✔ | ✔ | ✔ | ✘ | Guru: kelas walinya saja (F-14) |
+| API-40, 41 | laporan guru (JSON, unduh) | ✔ | ✔ | ✘ | ✘ | |
+| API-42, 43 | laporan siswa (JSON, unduh) | ✔ | ✔ | ✔ | ✘ | Guru: kelas walinya saja (C200 SB9-F-05, F-14) |
+| API-44 | GET dashboard/summary | ✔ | ✔ | ✘ | ✘ | |
+| API-45, 46 | peringkat paling awal (JSON, unduh) | ✔ | ✔ | ✔ | ✔ | Guru: siswa kelas walinya; Guru dan Karyawan: peringkat guru hanya posisinya sendiri dan tidak bisa diunduh (F-16, D-50, D-58) |
+| API-47 | kenaikan kelas / kelulusan siswa | ✔ | ✘ | ✘ | ✘ | Admin TU saja (F-22, D-56) |
 
 Pembatasan "data miliknya sendiri / kelas walinya" adalah aturan baris yang dicek di masing-masing endpoint saat dibangun; matriks ini hanya mengatur peran.

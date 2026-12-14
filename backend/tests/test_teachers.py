@@ -22,9 +22,9 @@ URL = "/api/admin/teachers"
 MSG_USERNAME_FMT = (
     "Gagal: Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (3–80 karakter)"
 )
-MSG_NIP_FMT = "Gagal: NIP hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)"
-MSG_USERNAME_IS_NIP = "Gagal: Username sudah dipakai sebagai NIP guru lain"
-MSG_NIP_IS_USERNAME = "Gagal: NIP sudah dipakai sebagai username akun lain"
+MSG_NIP_FMT = "Gagal: NBM hanya boleh angka, huruf, titik, atau tanda minus (maks. 40 karakter)"
+MSG_USERNAME_IS_NIP = "Gagal: Username sudah dipakai sebagai NBM akun lain"
+MSG_NIP_IS_USERNAME = "Gagal: NBM sudah dipakai sebagai username akun lain"
 MSG_HOMEROOM = (
     "Gagal: Guru masih menjadi wali kelas 5B. Ganti wali kelas dulu, atau nonaktifkan guru"
 )
@@ -189,7 +189,7 @@ def test_api05_tercatat_di_log_audit_tanpa_kata_sandi(client, session, admin):
     [
         ({}, {"nip": "999"}, "username", "Gagal: Username sudah dipakai"),
         ({}, {"username": "PAK.BUDI", "nip": "999"}, "username", "Gagal: Username sudah dipakai"),
-        ({}, {"username": "lain"}, "nip", "Gagal: NIP sudah terdaftar"),
+        ({}, {"username": "lain"}, "nip", "Gagal: NBM sudah terdaftar"),
         # login memakai "username atau NIP": keduanya tidak boleh tertukar (D-30)
         ({}, {"username": "198701012010011001", "nip": "999"}, "username", MSG_USERNAME_IS_NIP),
         ({}, {"username": "lain", "nip": "pak.budi"}, "nip", MSG_NIP_IS_USERNAME),
@@ -441,7 +441,7 @@ def test_api05_tabrakan_bersamaan_tetap_409(client, admin, monkeypatch):
     assert response.status_code == 409
     assert response.json()["detail"] == {
         "code": "duplicate",
-        "message": "Gagal: NIP/Username sudah terdaftar atau format data tidak valid",
+        "message": "Gagal: NBM/Username sudah terdaftar atau format data tidak valid",
     }
     assert client.get(URL, headers=admin).json()["total"] == 1
 
@@ -470,7 +470,7 @@ def test_api05_peran_bawaan_guru_dan_peran_lain_ditolak(client, admin):
     assert response.status_code == 422
     assert response.json()["detail"] == {
         "code": "invalid_field",
-        "message": "Gagal: Peran harus Guru atau Kepala Sekolah",
+        "message": "Gagal: Peran harus Guru, Kepala Sekolah, atau Karyawan",
         "field": "role",
     }
 
@@ -514,3 +514,68 @@ def test_kepala_sekolah_tanpa_profil_mendapat_pesan_jelas(client, conn):
     response = client.get("/api/teacher/me", headers=headers_for(conn, "kepsek"))
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "teacher_profile_not_found"
+
+
+# --- peran Karyawan (D-58: absen masuk seperti guru, tanpa pindai kartu siswa) -------------------
+
+
+def test_api05_tambah_karyawan_dan_masuk_dengan_nbm(client, session, admin):
+    body = created(client, admin, role="karyawan", nip="NBM-1234567")
+    assert body["role"] == "karyawan"
+    user = session.get(User, session.get(TeacherProfile, body["id"]).user_id)
+    assert user.role == "karyawan"
+    login = client.post(
+        "/api/auth/login", json={"username": "NBM-1234567", "password": "SandiAwal-2026"}
+    )
+    assert login.status_code == 200
+    assert login.json()["user"]["role"] == "karyawan"
+    assert login.json()["user"]["nip"] == "NBM-1234567"
+    [entry] = audits(session, "teacher_created")
+    assert entry["role"] == "karyawan"
+
+
+def test_karyawan_bisa_absen_dan_rekam_wajah_tapi_tidak_pindai_atau_laporan(client, admin):
+    created(client, admin, role="karyawan")
+    token = client.post(
+        "/api/auth/login", json={"username": "pak.budi", "password": "SandiAwal-2026"}
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    # Hak akses lolos (bukan 403); isi jawaban sendiri diuji di tes absen guru.
+    for method, path in (
+        ("GET", "/api/teacher/me"),
+        ("GET", "/api/teacher/attendance/today"),
+        ("GET", "/api/teacher/attendance/history"),
+        ("GET", "/api/teacher/offline-pack"),
+        ("DELETE", "/api/teacher/face"),
+    ):
+        assert client.request(method, path, headers=headers).status_code != 403, path
+    for method, path in (
+        ("GET", "/api/teacher/classes"),
+        ("GET", "/api/student-sessions"),
+        ("POST", "/api/student-sessions/open"),
+        ("GET", "/api/reports/classes"),
+        ("GET", "/api/reports/students"),
+        ("GET", "/api/admin/teachers"),
+    ):
+        assert client.request(method, path, headers=headers).status_code == 403, path
+
+
+def test_api06_guru_wali_kelas_tidak_bisa_diubah_jadi_karyawan(client, conn, session, admin):
+    teacher = created(client, admin)
+    insert(conn, "classrooms", name="5B", grade="5", homeroom_teacher_id=teacher["id"])
+    response = client.patch(f"{URL}/{teacher['id']}", headers=admin, json={"role": "karyawan"})
+    assert response.status_code == 409
+    assert response.json()["detail"] == {
+        "code": "teacher_is_homeroom",
+        "message": "Gagal: Karyawan tidak bisa menjadi wali kelas. Ganti wali kelas 5B dulu",
+    }
+    assert session.get(User, session.get(TeacherProfile, teacher["id"]).user_id).role == "guru"
+
+
+def test_api06_guru_bukan_wali_bisa_diubah_jadi_karyawan(client, session, admin):
+    teacher = created(client, admin)
+    response = client.patch(f"{URL}/{teacher['id']}", headers=admin, json={"role": "karyawan"})
+    assert response.status_code == 200
+    assert response.json()["role"] == "karyawan"
+    [entry] = audits(session, "teacher_updated")
+    assert entry["changes"] == {"role": ["guru", "karyawan"]}

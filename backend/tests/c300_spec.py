@@ -194,13 +194,16 @@ C300_CHECKS = {
 #   kelas wali).
 # API-00 (/api/health) dan API-01 (login) terbuka tanpa token.
 # ---------------------------------------------------------------------------
-ADMIN, KEPSEK, GURU = "admin", "kepsek", "guru"
-_ALL = frozenset({ADMIN, KEPSEK, GURU})
+# D-58: peran Karyawan (tenaga kependidikan) — absen masuk dan rekam wajah seperti guru, tetapi
+# tidak memindai kartu siswa, tidak membuka sesi kelas, dan tidak punya kelas wali.
+ADMIN, KEPSEK, GURU, KARYAWAN = "admin", "kepsek", "guru", "karyawan"
+_ALL = frozenset({ADMIN, KEPSEK, GURU, KARYAWAN})
+_AKG = frozenset({ADMIN, KEPSEK, GURU})
 _A = frozenset({ADMIN})
 _AK = frozenset({ADMIN, KEPSEK})
 _G = frozenset({GURU})
 _GA = frozenset({GURU, ADMIN})
-_GK = frozenset({GURU, KEPSEK})
+_GKY = frozenset({GURU, KEPSEK, KARYAWAN})
 
 C300_PUBLIC_APIS = {"API-00", "API-01"}
 
@@ -227,23 +230,24 @@ C300_API_ROLES: dict[str, frozenset[str]] = {
     "API-21": _A,
     "API-22": _AK,  # GET audit-logs (Tabel 3.7: kepsek R log audit)
     **{f"API-{n}": _G for n in range(23, 32)},
-    # Kepala Sekolah juga absen masuk dan rekam wajah seperti guru (punya profil NIP); pindai kartu
-    # siswa (API-24) tetap guru.
-    **{f"API-{n}": _GK for n in (23, 25, 26, 27, 28, 29, 30, 31)},
+    # Kepala Sekolah dan Karyawan juga absen masuk dan rekam wajah seperti guru (punya profil NBM);
+    # pindai kartu siswa (API-24) tetap guru.
+    **{f"API-{n}": _GKY for n in (23, 25, 26, 27, 28, 29, 30, 31)},
     **{f"API-{n}": _GA for n in range(32, 39)},
     # D-46 (F-12): Tabel 3.7 Admin TU hanya R, U untuk kehadiran siswa; buka sesi dan pindai
     # hanya guru (student_sessions.opened_by_teacher_id NOT NULL, D-17).
     "API-33": _G,
     "API-35": _G,
     "API-36": _G,
-    "API-39": _ALL,  # GET reports/classes (guru: kelas wali saja, dibatasi di F-14)
+    "API-39": _AKG,  # GET reports/classes (guru: kelas wali saja, dibatasi di F-14)
     "API-40": _AK,
     "API-41": _AK,
-    "API-42": _ALL,  # GET reports/students (guru: kelas wali saja, F-14)
-    "API-43": _ALL,
+    "API-42": _AKG,  # GET reports/students (guru: kelas wali saja, F-14)
+    "API-43": _AKG,
     "API-44": _AK,
     # F-16 (BUILD_PLAN, SB9-F-10 sementara, D-03/D-50): peringkat datang paling awal. Guru hanya
-    # siswa kelas walinya dan posisinya sendiri (dibatasi di endpoint).
+    # siswa kelas walinya dan posisinya sendiri; Karyawan hanya posisinya sendiri (dibatasi di
+    # endpoint).
     "API-45": _ALL,
     "API-46": _ALL,
     # Kenaikan kelas: pindahkan siswa ke kelas tujuan atau luluskan (di luar Tabel 3.5 C300).

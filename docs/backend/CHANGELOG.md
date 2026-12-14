@@ -217,3 +217,11 @@
 - Alasan: API-01 tanpa login dan tidak memverifikasi sandi pada jalur terkunci, sehingga mengganti-ganti username atau menekan Masuk berulang bisa menulis `audit_logs` tanpa batas (D-57).
 - Tes: `tests/test_rate_limit.py` (+2), `tests/test_auth.py` (+3, termasuk fixture `client_ip_limit`).
 - Dokumentasi: `security.md`, `api.md`, `deployment.md`, `.env.example`, D-57.
+
+## 2026-12-14 — Peran Karyawan dan NIP menjadi NBM (F-03, F-05, D-58)
+- `app/core/permissions.py`: peran keempat `karyawan`. API-23, 25–31 (profil, wajah, absen online/offline) dan API-45/46 boleh; API-24, 32–38 (pindai kartu, sesi kelas) dan API-39/42/43 (rekap kelas) ditolak 403. `OWN_DATA_ROLES = {guru, karyawan}` dipakai `reports.py` dan `early_arrivals.py` agar karyawan hanya melihat posisinya sendiri di peringkat guru.
+- Migrasi `0004_peran_karyawan.py`: CHECK `ck_users_role` ditambah `karyawan`.
+- API-05/06: `role` boleh `karyawan`; guru yang masih wali kelas tidak bisa diubah menjadi karyawan (409 `teacher_is_homeroom`). API-11/12: karyawan ditolak sebagai wali kelas (422 "Gagal: Wali kelas harus guru, bukan karyawan").
+- Semua teks yang dilihat pengguna memakai **NBM**, termasuk pesan galat API-01/05/06, judul kolom Excel/PDF rekap guru (API-41) dan peringkat (API-46). Kolom `teacher_profiles.nip` dan kunci JSON `nip` tetap (C300).
+- Tes: `test_permissions` (peran ke-4), `test_constraints` (+1), `test_teachers` (+4, pesan NBM), `test_classes` (+1), `test_early_arrivals` (+1), `test_auth` (+1), judul kolom NBM di `test_reports`/`test_early_arrivals`.
+- Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)

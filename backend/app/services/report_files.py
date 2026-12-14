@@ -40,7 +40,7 @@ MAX_DAILY_PDF_DAYS = 31  # matriks harian guru di PDF hanya untuk rentang ±1 bu
 TEACHER_HEADER = [
     "No",
     "Nama",
-    "NIP",
+    "NBM",
     "Hari efektif",
     "Hadir",
     "Terlambat",
@@ -475,7 +475,7 @@ STUDENT_SCAN_NOTE = (
 
 
 def _early_header(report: EarlyReport) -> list[str]:
-    code = "NIP" if report.type == "teacher" else "NIS"
+    code = "NBM" if report.type == "teacher" else "NIS"
     room = ["Kelas"] if report.type == "student" else []
     return [
         "Peringkat",

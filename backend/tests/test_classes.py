@@ -20,8 +20,8 @@ def admin(conn) -> dict[str, str]:
     return auth_headers(conn, "admin")
 
 
-def teacher(conn, name: str = "Ani Lestari", *, active: bool = True) -> int:
-    user_id = make_user(conn, role="guru", full_name=name, is_active=int(active))
+def teacher(conn, name: str = "Ani Lestari", *, active: bool = True, role: str = "guru") -> int:
+    user_id = make_user(conn, role=role, full_name=name, is_active=int(active))
     return insert(conn, "teacher_profiles", user_id=user_id, nip=f"NIP-{user_id}")
 
 
@@ -166,6 +166,28 @@ def test_api11_wali_kelas_harus_guru_aktif(api_client, conn, admin):
     response = api_client.post(URL, headers=admin, json=body)
     assert response.status_code == 422
     assert response.json()["detail"]["message"] == "Gagal: Wali kelas harus guru yang aktif"
+
+
+MSG_KARYAWAN_WALI = "Gagal: Wali kelas harus guru, bukan karyawan"
+
+
+def test_api11_12_karyawan_tidak_bisa_jadi_wali_kelas(api_client, conn, admin):
+    """D-58: karyawan tidak memindai kartu siswa, jadi tidak bisa menjadi wali kelas."""
+    karyawan = teacher(conn, "Rudi Hartono", role="karyawan")
+    body = {"name": "3A", "grade": "3", "homeroom_teacher_id": karyawan}
+    response = api_client.post(URL, headers=admin, json=body)
+    assert response.status_code == 422
+    assert response.json()["detail"] == {
+        "code": "invalid_field",
+        "message": MSG_KARYAWAN_WALI,
+        "field": "homeroom_teacher_id",
+    }
+    kelas = create(api_client, admin, homeroom_teacher_id=teacher(conn))
+    response = api_client.patch(
+        f"{URL}/{kelas['id']}", headers=admin, json={"homeroom_teacher_id": karyawan}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["message"] == MSG_KARYAWAN_WALI
 
 
 def test_api11_simpan_maksimal_1_detik(api_client, conn, admin):

@@ -41,7 +41,7 @@ def test_users_username_unique(conn):
     rejected(conn, lambda: make_user(conn, username="sama"), mentions="Duplicate")
 
 
-@pytest.mark.parametrize("role", ["admin", "guru", "kepsek"])
+@pytest.mark.parametrize("role", ["admin", "guru", "kepsek", "karyawan"])
 def test_users_valid_roles_accepted(conn, role):
     make_user(conn, role=role)
 

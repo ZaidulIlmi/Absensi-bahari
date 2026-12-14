@@ -23,6 +23,7 @@ from app.api.deps import get_db, require_api
 from app.api.schemas import QUERY_CAP
 from app.core.clock import get_now
 from app.core.errors import api_error
+from app.core.permissions import OWN_DATA_ROLES
 from app.db.models import Classroom, Student, TeacherProfile, User
 from app.services import report_files as files
 from app.services import reports as svc
@@ -190,7 +191,7 @@ def _classroom(db: Session, user: User, classroom_id: int | None) -> Classroom:
     classroom = db.get(Classroom, classroom_id)
     if classroom is None:
         raise api_error(404, "classroom_not_found", "Gagal: Data kelas tidak ditemukan")
-    if user.role == "guru":
+    if user.role in OWN_DATA_ROLES:
         profile = teacher_for(db, user)
         if profile is None or classroom.homeroom_teacher_id != profile.id:
             raise api_error(403, "not_homeroom", MSG_NOT_HOMEROOM)
@@ -315,7 +316,7 @@ def report_classes(
         .outerjoin(active, active.c.cid == Classroom.id)
         .order_by(Classroom.grade, Classroom.name)
     )
-    if user.role == "guru":
+    if user.role in OWN_DATA_ROLES:
         profile = teacher_for(db, user)
         if profile is None:
             return ReportClassList(items=[])

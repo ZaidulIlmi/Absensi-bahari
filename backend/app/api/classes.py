@@ -21,6 +21,7 @@ from app.api.deps import get_db, require_api
 from app.api.schemas import Text, UtcDateTime
 from app.core.config import Settings, get_settings
 from app.core.errors import api_error
+from app.core.permissions import KARYAWAN
 from app.db.models import Classroom, Student, StudentSession, TeacherProfile, User
 from app.services import qr_cards
 from app.services.audit import record_audit, request_info
@@ -99,17 +100,20 @@ def _clean_grade(value: str | None) -> str:
 
 
 def _check_teacher(db: Session, teacher_id: int | None) -> int:
-    """Wali kelas wajib ada dan aktif (SB9-F-06)."""
+    """Wali kelas wajib ada, aktif (SB9-F-06), dan bukan karyawan (D-58: karyawan tidak memindai
+    kartu siswa)."""
     if teacher_id is None:
         raise invalid("homeroom_teacher_id", MSG_REQUIRED)
-    active = db.scalar(
-        select(User.is_active)
+    row = db.execute(
+        select(User.is_active, User.role)
         .join(TeacherProfile, TeacherProfile.user_id == User.id)
         .where(TeacherProfile.id == teacher_id)
-    )
-    if active is None:
+    ).first()
+    if row is None:
         raise invalid("homeroom_teacher_id", "Gagal: Guru tidak ditemukan")
-    if not active:
+    if row.role == KARYAWAN:
+        raise invalid("homeroom_teacher_id", "Gagal: Wali kelas harus guru, bukan karyawan")
+    if not row.is_active:
         raise invalid("homeroom_teacher_id", "Gagal: Wali kelas harus guru yang aktif")
     return teacher_id
 
