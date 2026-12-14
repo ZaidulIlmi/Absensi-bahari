@@ -129,12 +129,68 @@ describe('S08 Laporan — tab', () => {
   it('panah kanan/kiri berpindah tab (pola tab WAI-ARIA)', async () => {
     setup();
     await screen.findByRole('table', { name: /Rekap kehadiran guru/ });
-    fireEvent.keyDown(screen.getByRole('tablist', { name: 'Jenis laporan' }), { key: 'ArrowRight' });
+    const tablist = screen.getByRole('tablist', { name: 'Jenis laporan' });
+    expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Guru', 'Karyawan', 'Siswa', 'Paling Awal']);
+    fireEvent.keyDown(tablist, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Karyawan' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(tablist, { key: 'ArrowRight' });
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveFocus();
     expect(await screen.findByLabelText('Kelas')).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole('tablist', { name: 'Jenis laporan' }), { key: 'ArrowLeft' });
+    fireEvent.keyDown(tablist, { key: 'ArrowLeft' });
+    fireEvent.keyDown(tablist, { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'Guru' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('S08 Laporan — tab Karyawan (D-59)', () => {
+  const KARYAWAN = '/api/reports/teachers?group=karyawan';
+  const RUDI = {
+    teacher_id: 9,
+    nip: '1234567',
+    full_name: 'Rudi Hartono',
+    is_active: true,
+    days: 4,
+    hadir: 1,
+    terlambat: 1,
+    alpa: 2,
+    percent: 50.0,
+    average_check_in: '06.50',
+  };
+  const karyawanReport = {
+    ...teacherReport(),
+    items: [RUDI],
+    totals: { days: 4, hadir: 1, terlambat: 1, alpa: 2, percent: 50.0 },
+  };
+
+  it('rekap karyawan terpisah: dimuat saat tab dibuka, dengan pilihan karyawan dan ringkasan sendiri', async () => {
+    const { calls } = setup(kepsekUser, { [`GET ${KARYAWAN}`]: { body: karyawanReport } });
+    await screen.findByRole('table', { name: /Rekap kehadiran guru/ });
+    expect(urls(calls)).not.toContain(KARYAWAN);
+    fireEvent.click(screen.getByRole('tab', { name: 'Karyawan' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Rekap karyawan' });
+    const table = await within(panel).findByRole('table', { name: /Rekap kehadiran karyawan \(1 karyawan\)/ });
+    expect(within(table).getByRole('row', { name: /Rudi Hartono/ })).toHaveTextContent('50,0%');
+    expect(within(panel).getByRole('list', { name: 'Ringkasan karyawan' })).toHaveTextContent('Alpa: 2');
+    const select = within(panel).getByLabelText('Karyawan');
+    await waitFor(() =>
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Semua karyawan', 'Rudi Hartono']),
+    );
+    expect(within(panel).getByRole('form', { name: 'Filter rekap karyawan' })).toBeInTheDocument();
+  });
+
+  it('unduh Excel rekap karyawan memakai group=karyawan', async () => {
+    const exportPath = '/api/reports/teachers/export?format=xlsx&date_from=2026-12-01&date_to=2026-12-05&group=karyawan';
+    const { calls } = setup(kepsekUser, {
+      [`GET ${KARYAWAN}`]: { body: karyawanReport },
+      [`GET ${exportPath}`]: fileReply('rekap-karyawan-2026-12-01_2026-12-05.xlsx'),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Karyawan' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Rekap karyawan' });
+    await within(panel).findByRole('table', { name: /Rekap kehadiran karyawan/ });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Unduh Excel' }));
+    expect(await within(panel).findByText('Berhasil: rekap-karyawan-2026-12-01_2026-12-05.xlsx diunduh')).toBeInTheDocument();
+    expect(urls(calls)).toContain(exportPath);
   });
 });
 

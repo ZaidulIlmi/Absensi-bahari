@@ -216,3 +216,8 @@
 - Label NIP diganti **NBM** di S01, Akun Saya, Data Master, rekap guru S08, peringkat, dan rincian Log Audit.
 - Tes: `AppShell.test.tsx` (+1), `session.test.ts` (+1), `TeacherHomePage.test.tsx` (+1), `DataMasterPage.test.tsx` (+1), `ClassesSection.test.tsx`, `AccountPage.test.tsx`, `auditFormat.test.ts`; e2e diperbarui ke label NBM dan tombol baru.
 - Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)
+
+## 2026-12-14 — Tab Karyawan di S08 Laporan (F-14, D-59)
+- `src/pages/ReportsPage.tsx`: tab **Karyawan** (Guru, Karyawan, Siswa, Paling Awal); panel dimuat saat tab pertama dibuka.
+- `src/pages/TeacherReportPanel.tsx`: properti `group` (`guru`/`karyawan`) untuk teks, id isian, dan nama berkas; `src/lib/reports.ts`: `group=karyawan` di jalur API-40/41.
+- Tes: `ReportsPage.test.tsx` (+2, urutan tab), `ReportsEarly.test.tsx` (urutan tab). Saat pertama dijalankan 3 gagal. e2e `reports.spec.ts` 18 lulus.

@@ -62,3 +62,16 @@ Pratinjau menu karyawan tanpa backend: buka `/pratinjau` dan pilih peran "Karyaw
 ## Masalah yang diketahui / pekerjaan lanjutan
 
 - Tangkapan layar terang/gelap untuk Beranda karyawan dan formulir dengan pilihan Karyawan belum dibuat. Tangkapan layar tidak di-commit atas permintaan pengguna (2026-12-14); bila diperlukan, jalankan `npm run screenshots` setelah menambah skenario karyawan di `e2e/screenshots.spec.ts`.
+
+## Lanjutan 2026-12-14 — Tab Karyawan di S08 (F-14, D-59)
+
+- Tes ditulis lebih dulu di `src/pages/ReportsPage.test.tsx`. Ada 3 gagal saat pertama dijalankan:
+  - urutan tab Guru, Karyawan, Siswa, Paling Awal;
+  - rekap karyawan dimuat saat tab dibuka, dengan pilihan, ringkasan, dan tabel karyawan;
+  - unduh Excel memakai `group=karyawan`.
+- Dibangun: tab Karyawan di `ReportsPage`, properti `group` di `TeacherReportPanel`, dan `group` di jalur API dalam `src/lib/reports.ts`.
+- Hasil:
+  - berkas laporan lulus 14/14 (`ReportsPage`) dan 20/20 (`ReportsPage` + `ReportsEarly`);
+  - e2e `reports.spec.ts` 18/18 lulus;
+  - `tsc` bersih;
+  - satu tes lama `ReportsEarly` (`?tab=paling-awal`) kadang kehabisan waktu saat seluruh suite berjalan, sama seperti sebelum perubahan.

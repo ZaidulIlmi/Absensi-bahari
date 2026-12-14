@@ -11,10 +11,12 @@ import type { ReportClass } from '../lib/reports';
 import { useApiResource } from '../lib/useApiResource';
 import { TeacherReportPanel } from './TeacherReportPanel';
 
-type Tab = 'guru' | 'siswa' | 'paling-awal';
+type Tab = 'guru' | 'karyawan' | 'siswa' | 'paling-awal';
 
 const TABS: { id: Tab; label: string; panel: string }[] = [
   { id: 'guru', label: 'Guru', panel: 'Rekap guru' },
+  // D-59: karyawan direkap terpisah dari guru (guru + Kepala Sekolah).
+  { id: 'karyawan', label: 'Karyawan', panel: 'Rekap karyawan' },
   { id: 'siswa', label: 'Siswa', panel: 'Rekap siswa' },
   { id: 'paling-awal', label: 'Paling Awal', panel: 'Peringkat paling awal' },
 ];
@@ -57,7 +59,7 @@ export function ReportsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="page-title">Laporan Rekap Kehadiran</h1>
         </div>
-        <p className="text-text-muted">Rekap absen guru dan siswa, unduh sebagai Excel atau PDF.</p>
+        <p className="text-text-muted">Rekap absen guru, karyawan, dan siswa, unduh sebagai Excel atau PDF.</p>
       </header>
 
       <div role="tablist" aria-label="Jenis laporan" className="flex flex-wrap gap-2 border-b-2 border-line" onKeyDown={onKeyDown}>
@@ -89,6 +91,9 @@ export function ReportsPage() {
       {/* Panel yang sudah dibuka tetap terpasang agar filter tidak hilang saat berganti tab. */}
       <div role="tabpanel" id="panel-guru" aria-label="Rekap guru" hidden={active !== 'guru'}>
         <TeacherReportPanel />
+      </div>
+      <div role="tabpanel" id="panel-karyawan" aria-label="Rekap karyawan" hidden={active !== 'karyawan'}>
+        {opened.has('karyawan') && <TeacherReportPanel group="karyawan" />}
       </div>
       <div role="tabpanel" id="panel-siswa" aria-label="Rekap siswa" hidden={active !== 'siswa'}>
         {opened.has('siswa') && (

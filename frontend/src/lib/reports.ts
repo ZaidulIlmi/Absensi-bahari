@@ -94,10 +94,15 @@ export interface StudentReport {
 
 export type ExportFormat = 'xlsx' | 'pdf';
 
+/** D-59: rekap guru (guru + Kepala Sekolah, bawaan) atau rekap karyawan. */
+export type StaffGroup = 'guru' | 'karyawan';
+
 export interface TeacherFilters {
   dateFrom?: string;
   dateTo?: string;
   teacherId?: string;
+  /** Dikirim hanya untuk karyawan; tanpa `group` server memakai rekap guru. */
+  group?: 'karyawan';
 }
 
 const MONTHS = [
@@ -144,6 +149,7 @@ export function teacherReportPath(f: TeacherFilters): string {
     ['date_from', f.dateFrom],
     ['date_to', f.dateTo],
     ['teacher_id', f.teacherId],
+    ['group', f.group],
   ])}`;
 }
 
@@ -153,6 +159,7 @@ export function teacherExportPath(format: ExportFormat, f: TeacherFilters): stri
     ['date_from', f.dateFrom],
     ['date_to', f.dateTo],
     ['teacher_id', f.teacherId],
+    ['group', f.group],
   ])}`;
 }
 

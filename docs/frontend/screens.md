@@ -508,14 +508,15 @@ Hasil PDF (lembar 1, 8 kartu):
   - S08 `/laporan`: Admin TU (lihat, unduh, koreksi status siswa) dan Kepala Sekolah (lihat dan unduh, tanpa tombol koreksi);
   - Rekap Kelas `/guru/rekap`: guru, hanya kelas yang diwalikannya (API-39 hanya mengembalikan kelas wali; server menolak kelas lain dengan 403). Guru bukan wali melihat "Anda belum menjadi wali kelas…". Guru membuka `/laporan` → "Akses ditolak".
 - **Komponen:**
-  - `src/pages/ReportsPage.tsx`: judul + badge S08, tab **Guru**/**Siswa** (pola tab WAI-ARIA, panah kiri/kanan). Kedua panel tetap terpasang agar filter tidak hilang saat berganti tab; daftar kelas baru dimuat saat tab Siswa pertama dibuka.
+  - `src/pages/ReportsPage.tsx`: judul + badge S08, tab **Guru**/**Karyawan**/**Siswa**/**Paling Awal** (pola tab WAI-ARIA, panah kiri/kanan). Panel yang sudah dibuka tetap terpasang agar filter tidak hilang saat berganti tab; rekap karyawan dan daftar kelas baru dimuat saat tabnya pertama dibuka.
+  - **Tab Karyawan (D-59):** `TeacherReportPanel group="karyawan"`, isi dan perilaku sama dengan tab Guru, tetapi hanya akun karyawan: filter "Filter rekap karyawan", pilihan **Karyawan** ("Semua karyawan"), ringkasan "Ringkasan karyawan", tabel "Rekap kehadiran karyawan (N karyawan)", unduhan `rekap-karyawan-….xlsx/pdf` (API-40/41 `group=karyawan`). Tab Guru berisi guru dan Kepala Sekolah saja.
   - `src/pages/TeacherReportPanel.tsx` (tab Guru):
     - isian **Dari tanggal**/**Sampai tanggal** + tombol **Tampilkan** (bawaan: tanggal 1 bulan ini s.d. hari ini, diisi dari jawaban server);
     - rentang terbalik ditolak di peramban dengan pesan C200 "Gagal: Rentang tanggal awal tidak boleh melebihi tanggal akhir" (merah di bawah isian), tanpa memanggil server, dan tombol unduh tidak aktif;
     - pilihan **Guru** ("Semua guru" atau satu guru, langsung diterapkan) → tabel **Kehadiran harian <nama>** (tanggal, status berwarna + teks, jam masuk, cara absen Online/Tanpa internet);
     - periode panjang "1 Desember 2026 – 5 Desember 2026", "Hari efektif: N hari" dan penjelasan hari efektif (D-48);
     - chip ringkasan (Hadir, Terlambat, Alpa, Kehadiran %) dengan warna token + teks;
-    - tabel **Rekap kehadiran guru** (25 baris per halaman): nama + badge pink "nonaktif", NIP, hari, hadir, terlambat, alpa, % (format "75,0%"), rata-rata jam masuk ("06.52").
+    - tabel **Rekap kehadiran guru** (25 baris per halaman): nama + badge pink "nonaktif", NBM, hari, hadir, terlambat, alpa, % (format "75,0%"), rata-rata jam masuk ("06.52").
   - `src/components/StudentReportPanel.tsx` (tab Siswa dan Rekap Kelas):
     - pilihan **Kelas** "4A (4 siswa aktif)" (otomatis terpilih bila hanya satu kelas, misalnya guru wali) dan **Bulan** (`<input type="month">`, langsung diterapkan);
     - "Desember 2026 · Wali kelas: …", rumus kehadiran, chip ringkasan enam status + %;

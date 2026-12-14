@@ -123,7 +123,7 @@ describe('S08 Laporan — tab Paling Awal', () => {
     expect(screen.queryByTestId('grafik-paling-awal')).not.toBeInTheDocument();
   });
 
-  it('panah kanan/kiri berpindah di antara tiga tab', async () => {
+  it('panah kanan/kiri berpindah di antara empat tab (Karyawan, D-59)', async () => {
     setup({}, '/laporan');
     const guru = screen.getByRole('tab', { name: 'Guru' });
     guru.focus();
@@ -132,6 +132,8 @@ describe('S08 Laporan — tab Paling Awal', () => {
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Paling Awal' }), { key: 'ArrowRight' });
     expect(guru).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(guru, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Karyawan' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Karyawan' }), { key: 'ArrowRight' });
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveAttribute('aria-selected', 'true');
   });
 });

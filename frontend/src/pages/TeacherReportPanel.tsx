@@ -1,5 +1,6 @@
 // S08 tab Guru (F-14; SB9-F-05, SB9-D-08): rekap absen masuk guru per rentang tanggal (API-40),
 // detail harian per guru, unduh Excel/PDF (API-41). Bawaan: awal bulan ini sampai hari ini.
+// D-59: komponen yang sama dipakai tab Karyawan (`group="karyawan"`), rekapnya terpisah dari guru.
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
 import { DataTable, type Column } from '../components/DataTable';
@@ -15,6 +16,7 @@ import {
   teacherExportPath,
   teacherReportPath,
   type ExportFormat,
+  type StaffGroup,
   type TeacherDay,
   type TeacherFilters,
   type TeacherReport,
@@ -58,13 +60,15 @@ const DAY_COLUMNS: Column<TeacherDay>[] = [
   { key: 'source', header: 'Cara absen', render: (d) => (d.source ? SOURCES[d.source] : '-') },
 ];
 
-export function TeacherReportPanel() {
-  const [filters, setFilters] = useState<TeacherFilters>({});
+export function TeacherReportPanel({ group = 'guru' }: { group?: StaffGroup }) {
+  const noun = group; // "guru" atau "karyawan" untuk teks di layar
+  const ids = group === 'karyawan' ? 'laporan-karyawan' : 'laporan';
+  const [filters, setFilters] = useState<TeacherFilters>(() => (group === 'karyawan' ? { group } : {}));
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [teachers, setTeachers] = useState<TeacherRow[]>([]);
-  const report = useApiResource<TeacherReport>(teacherReportPath(filters), 0, 'Gagal: Rekap guru tidak bisa dimuat');
+  const report = useApiResource<TeacherReport>(teacherReportPath(filters), 0, `Gagal: Rekap ${noun} tidak bisa dimuat`);
   const downloads = useFileDownload();
   const data = report.data;
 
@@ -89,40 +93,40 @@ export function TeacherReportPanel() {
 
   function download(format: ExportFormat) {
     if (!data) return;
-    const applied = { dateFrom: data.date_from, dateTo: data.date_to, teacherId: filters.teacherId };
-    void downloads.start(format, teacherExportPath(format, applied), `rekap-guru.${format}`);
+    const applied = { dateFrom: data.date_from, dateTo: data.date_to, teacherId: filters.teacherId, group: filters.group };
+    void downloads.start(format, teacherExportPath(format, applied), `rekap-${noun}.${format}`);
   }
 
   const single = data?.days ? data.items[0] : null;
   return (
     <div className="flex flex-col gap-5">
       <form
-        aria-label="Filter rekap guru"
+        aria-label={`Filter rekap ${noun}`}
         onSubmit={apply}
         className="grid grid-cols-1 items-end gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <FormField
-          id="laporan-dari"
+          id={`${ids}-dari`}
           label="Dari tanggal"
           type="date"
           value={from}
           onChange={setFrom}
           error={rangeError ?? undefined}
         />
-        <FormField id="laporan-sampai" label="Sampai tanggal" type="date" value={to} onChange={setTo} />
+        <FormField id={`${ids}-sampai`} label="Sampai tanggal" type="date" value={to} onChange={setTo} />
         <Button type="submit" variant="secondary">
           Tampilkan
         </Button>
         <SelectField
-          id="laporan-guru"
-          label="Guru"
+          id={group === 'karyawan' ? 'laporan-karyawan-pilih' : 'laporan-guru'}
+          label={group === 'karyawan' ? 'Karyawan' : 'Guru'}
           value={filters.teacherId ?? ''}
           onChange={(value) => {
             downloads.clear();
             setFilters((f) => ({ ...f, teacherId: value || undefined }));
           }}
         >
-          <option value="">Semua guru</option>
+          <option value="">{`Semua ${noun}`}</option>
           {teachers.map((t) => (
             <option key={t.teacher_id} value={t.teacher_id}>
               {t.full_name}
@@ -132,7 +136,7 @@ export function TeacherReportPanel() {
       </form>
 
       {report.error && <StatusMessage variant="danger">{report.error}</StatusMessage>}
-      {report.loading && !data && <p className="text-text-muted">Memuat rekap guru…</p>}
+      {report.loading && !data && <p className="text-text-muted">{`Memuat rekap ${noun}…`}</p>}
 
       {data && (
         <>
@@ -151,7 +155,7 @@ export function TeacherReportPanel() {
             </StatusMessage>
           )}
           <SummaryChips
-            label="Ringkasan guru"
+            label={`Ringkasan ${noun}`}
             items={[
               { text: `Hadir: ${data.totals.hadir}`, className: 'text-success' },
               { text: `Terlambat: ${data.totals.terlambat}`, className: 'text-warning' },
@@ -173,11 +177,11 @@ export function TeacherReportPanel() {
 
       {data && (
         <DataTable
-          caption={`Rekap kehadiran guru (${data.items.length} guru)`}
+          caption={`Rekap kehadiran ${noun} (${data.items.length} ${noun})`}
           columns={COLUMNS}
           rows={data.items}
           rowKey={(r) => r.teacher_id}
-          emptyText="Belum ada guru"
+          emptyText={`Belum ada ${noun}`}
         />
       )}
       {single && data?.days && (
