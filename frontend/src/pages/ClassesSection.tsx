@@ -39,6 +39,7 @@ interface TeacherOption {
   id: number;
   full_name: string;
   nip: string;
+  role?: string;
 }
 
 type Field = 'name' | 'grade' | 'homeroom_teacher_id';
@@ -98,7 +99,8 @@ function ClassForm({ mode, onSaved, onCancel }: ClassFormProps) {
   };
 
   // Wali lama yang sudah nonaktif tetap terlihat sebagai pilihan saat ini.
-  const options = teachers.data?.items ?? [];
+  // D-58: karyawan tidak memindai kartu siswa, jadi tidak ditawarkan sebagai wali kelas.
+  const options = (teachers.data?.items ?? []).filter((t) => t.role !== 'karyawan');
   const current = original?.homeroom_teacher;
   const showCurrent = current && !options.some((t) => t.id === current.id);
 

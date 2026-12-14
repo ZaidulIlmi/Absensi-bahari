@@ -53,8 +53,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(0);
   const [notices, setNotices] = useState<SyncNotice[]>([]);
   const busy = useRef(false);
-  // Guru dan Kepala Sekolah sama-sama absen masuk (dan bisa tanpa internet).
-  const isGuru = user?.role === 'guru' || user?.role === 'kepsek';
+  // Guru, Kepala Sekolah, dan Karyawan (D-58) sama-sama absen masuk (dan bisa tanpa internet).
+  const isGuru = user?.role === 'guru' || user?.role === 'kepsek' || user?.role === 'karyawan';
 
   const reload = useCallback(async () => {
     try {

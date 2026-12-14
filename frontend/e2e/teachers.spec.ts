@@ -36,7 +36,7 @@ function seed(): Teacher[] {
   ];
 }
 
-/** Backend tiruan kecil: daftar, tambah (cek NIP/username unik), ubah. */
+/** Backend tiruan kecil: daftar, tambah (cek NBM/username unik), ubah. */
 async function setup(page: Page, user: object) {
   const teachers = seed();
   await page.addInitScript((u) => {
@@ -56,7 +56,7 @@ async function setup(page: Page, user: object) {
       if (teachers.some((t) => t.nip === body.nip)) {
         return route.fulfill({
           status: 409,
-          json: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+          json: { detail: { code: 'duplicate', message: 'Gagal: NBM sudah terdaftar', field: 'nip' } },
         });
       }
       const created: Teacher = {
@@ -85,22 +85,22 @@ async function setup(page: Page, user: object) {
 }
 
 test.describe('S06 Data Master — Guru', () => {
-  test('admin menambah guru; NIP ganda ditolak dan formulir tetap terisi', async ({ page }) => {
+  test('admin menambah guru; NBM ganda ditolak dan formulir tetap terisi', async ({ page }) => {
     await setup(page, admin);
     await page.goto('/data-master');
     await expect(page.getByRole('table', { name: /Daftar guru/ })).toContainText('Ani Lestari');
 
-    await page.getByRole('button', { name: 'Tambah guru' }).click();
-    const form = page.getByRole('form', { name: 'Tambah guru' });
+    await page.getByRole('button', { name: 'Tambah guru atau karyawan' }).click();
+    const form = page.getByRole('form', { name: 'Tambah guru atau karyawan' });
     await form.getByLabel('Nama lengkap').fill('Citra Dewi');
-    await form.getByLabel('NIP').fill('198501012010012001');
+    await form.getByLabel('NBM').fill('198501012010012001');
     await form.getByLabel('Username').fill('bu.citra');
     await form.getByLabel('Kata sandi awal').fill('SandiAwal-2026');
     await form.getByRole('button', { name: 'Simpan' }).click();
-    await expect(form.getByRole('alert')).toContainText('Gagal: NIP sudah terdaftar');
+    await expect(form.getByRole('alert')).toContainText('Gagal: NBM sudah terdaftar');
     await expect(form.getByLabel('Nama lengkap')).toHaveValue('Citra Dewi');
 
-    await form.getByLabel('NIP').fill('199001012015012001');
+    await form.getByLabel('NBM').fill('199001012015012001');
     await form.getByRole('button', { name: 'Simpan' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Berhasil' })).toContainText(
       'Berhasil: Guru Citra Dewi ditambahkan',
@@ -124,7 +124,7 @@ test.describe('S06 Data Master — Guru', () => {
     await setup(page, kepsek);
     await page.goto('/data-master');
     await expect(page.getByRole('table', { name: /Daftar guru/ })).toContainText('Ani Lestari');
-    await expect(page.getByRole('button', { name: 'Tambah guru' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tambah guru atau karyawan' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Ubah / })).toHaveCount(0);
   });
 
@@ -138,7 +138,7 @@ test.describe('S06 Data Master — Guru', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await setup(page, admin);
     await page.goto('/data-master');
-    const add = page.getByRole('button', { name: 'Tambah guru' });
+    const add = page.getByRole('button', { name: 'Tambah guru atau karyawan' });
     const box = await add.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(48);
     const edit = await page.getByRole('button', { name: 'Ubah Ani Lestari' }).boundingBox();

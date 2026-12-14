@@ -1,6 +1,6 @@
 // F-03: penyimpanan sesi login di perangkat (localStorage dengan try/catch, AGENTS.md 5).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { adminUser } from '../test/fetchMock';
+import { adminUser, karyawanUser } from '../test/fetchMock';
 import { AUTH_STORAGE_KEY, clearSession, loadSession, saveSession } from './session';
 
 afterEach(() => vi.restoreAllMocks());
@@ -8,6 +8,12 @@ afterEach(() => vi.restoreAllMocks());
 describe('sesi tersimpan', () => {
   it('simpan lalu baca kembali', () => {
     const session = { token: 't', expiresAt: Date.now() + 60_000, user: adminUser };
+    saveSession(session);
+    expect(loadSession()).toEqual(session);
+  });
+
+  it('peran Karyawan dikenali (D-58)', () => {
+    const session = { token: 't', expiresAt: Date.now() + 60_000, user: karyawanUser };
     saveSession(session);
     expect(loadSession()).toEqual(session);
   });

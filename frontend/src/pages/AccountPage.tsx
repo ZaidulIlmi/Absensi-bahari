@@ -57,7 +57,8 @@ export function AccountPage() {
     ['Username', user.username],
     ['Peran', ROLE_LABELS[user.role]],
   ];
-  if (user.nip) profile.push(['NIP', user.nip]);
+  // D-58: nomor induk ditampilkan sebagai NBM (Nomor Baku Muhammadiyah); kolom API tetap `nip`.
+  if (user.nip) profile.push(['NBM', user.nip]);
 
   return (
     <div className="flex max-w-xl flex-col gap-6">

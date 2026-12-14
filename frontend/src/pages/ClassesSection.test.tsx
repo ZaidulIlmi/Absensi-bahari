@@ -30,10 +30,12 @@ const K5 = kelas(5, { homeroom_teacher: BUDI, active_student_count: 0, student_c
 const activeTeachers = {
   body: {
     items: [
-      { id: 1, full_name: 'Ani Lestari', nip: '1985', is_active: true, username: 'bu.ani' },
-      { id: 3, full_name: 'Citra Dewi', nip: '1990', is_active: true, username: 'bu.citra' },
+      { id: 1, full_name: 'Ani Lestari', nip: '1985', is_active: true, username: 'bu.ani', role: 'guru' },
+      { id: 3, full_name: 'Citra Dewi', nip: '1990', is_active: true, username: 'bu.citra', role: 'kepsek' },
+      // D-58: karyawan tidak memindai kartu siswa, jadi tidak ditawarkan sebagai wali kelas.
+      { id: 6, full_name: 'Rudi Hartono', nip: '1234567', is_active: true, username: 'pak.rudi', role: 'karyawan' },
     ],
-    total: 2,
+    total: 3,
   },
 };
 
@@ -104,7 +106,7 @@ describe('S06 bagian Kelas — tambah (API-11)', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
 
-  it('pilihan wali kelas = guru aktif dari API-04', async () => {
+  it('pilihan wali kelas = guru aktif dari API-04, tanpa karyawan (D-58)', async () => {
     const { form } = await openForm();
     const options = within(within(form).getByLabelText('Wali kelas')).getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual(['Pilih guru', 'Ani Lestari (1985)', 'Citra Dewi (1990)']);

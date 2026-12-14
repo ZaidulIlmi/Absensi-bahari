@@ -2,6 +2,8 @@
 // tombol besar "Absen Masuk" (langkah 1 dari ≤ 3). Data dari API-23 /api/teacher/me.
 // F-16 (SB9-F-10 sementara, D-50): posisi datang paling awal guru itu sendiri dan 5 siswa paling awal
 // kelas walinya bulan ini (API-45). Nama guru lain tidak ditampilkan.
+// D-58: Karyawan memakai beranda yang sama tanpa bagian kelas wali dan tanpa tombol Pindai Kartu.
+import { useAuth } from '../auth/AuthProvider';
 import { ButtonLink } from '../components/Button';
 import { EarlyRankList } from '../components/EarlyRank';
 import { StatusMessage } from '../components/StatusMessage';
@@ -84,6 +86,8 @@ export function TeacherHomePage() {
   const me = useApiResource<TeacherMe>('/teacher/me', 0, 'Gagal: Data beranda tidak bisa dimuat');
   const data = me.data;
   const { pack } = useOffline();
+  const { user } = useAuth();
+  const scansCards = user?.role !== 'karyawan';
   // F-11: tanpa internet (API-23 gagal) tetapi HP punya paket offline → tetap bisa absen.
   const offlineMode = !data && Boolean(me.error) && pack !== null;
 
@@ -130,22 +134,24 @@ export function TeacherHomePage() {
 
           {data.teacher.face_enrolled && <OfflineStatusCard />}
 
-          <section aria-labelledby="kelas-wali" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
-            <h2 id="kelas-wali" className="text-xl font-bold">
-              Kelas wali
-            </h2>
-            {data.homeroom_classes.length > 0 ? (
-              <ul className="flex flex-wrap gap-2">
-                {data.homeroom_classes.map((c) => (
-                  <li key={c.id} className="rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary">
-                    {c.name}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-text-muted">Bukan wali kelas.</p>
-            )}
-          </section>
+          {scansCards && (
+            <section aria-labelledby="kelas-wali" className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4">
+              <h2 id="kelas-wali" className="text-xl font-bold">
+                Kelas wali
+              </h2>
+              {data.homeroom_classes.length > 0 ? (
+                <ul className="flex flex-wrap gap-2">
+                  {data.homeroom_classes.map((c) => (
+                    <li key={c.id} className="rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary">
+                      {c.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-text-muted">Bukan wali kelas.</p>
+              )}
+            </section>
+          )}
 
           <section aria-labelledby="paling-awal" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4">
             <h2 id="paling-awal" className="text-xl font-bold">
@@ -160,10 +166,12 @@ export function TeacherHomePage() {
             )}
           </section>
 
-          <nav aria-label="Menu cepat" className="grid gap-3 sm:grid-cols-3">
-            <ButtonLink to="/guru/pindai" variant="secondary">
-              Pindai Kartu Siswa
-            </ButtonLink>
+          <nav aria-label="Menu cepat" className={`grid gap-3 ${scansCards ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+            {scansCards && (
+              <ButtonLink to="/guru/pindai" variant="secondary">
+                Pindai Kartu Siswa
+              </ButtonLink>
+            )}
             <ButtonLink to="/guru/riwayat" variant="secondary">
               Riwayat Saya
             </ButtonLink>

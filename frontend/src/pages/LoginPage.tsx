@@ -80,7 +80,7 @@ export function LoginPage() {
             <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate={false}>
               <div className="flex flex-col gap-1">
                 <label htmlFor="username" className="font-semibold">
-                  Username atau NIP
+                  Username atau NBM
                 </label>
                 <input
                   id="username"

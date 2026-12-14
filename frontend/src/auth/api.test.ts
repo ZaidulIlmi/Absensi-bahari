@@ -47,26 +47,26 @@ describe('apiRequest', () => {
     mockFetch({
       'POST /api/auth/login': {
         status: 401,
-        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } },
+        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } },
       },
     });
     const error = await failure(apiRequest('/auth/login', { method: 'POST', body: {} }));
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(401);
     expect(error.code).toBe('invalid_credentials');
-    expect(error.message).toBe('Gagal: Username/NIP atau kata sandi salah');
+    expect(error.message).toBe('Gagal: Username/NBM atau kata sandi salah');
   });
 
   it('F-05: kolom yang salah (`field`) ikut diteruskan', async () => {
     mockFetch({
       'POST /api/admin/teachers': {
         status: 409,
-        body: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+        body: { detail: { code: 'duplicate', message: 'Gagal: NBM sudah terdaftar', field: 'nip' } },
       },
     });
     const error = await failure(apiRequest('/admin/teachers', { method: 'POST', body: {} }));
     expect(error.field).toBe('nip');
-    expect(error.message).toBe('Gagal: NIP sudah terdaftar');
+    expect(error.message).toBe('Gagal: NBM sudah terdaftar');
   });
 
   it('F-17: 422 seragam dari server ditampilkan apa adanya dengan kolomnya', async () => {

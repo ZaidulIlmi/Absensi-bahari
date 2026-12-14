@@ -20,7 +20,7 @@ async function mockApi(page: Page, opts: { delayMs?: number } = {}) {
     if (!user || password !== 'SandiBenar#2026') {
       await route.fulfill({
         status: 401,
-        json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } },
+        json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } },
       });
       return;
     }
@@ -38,7 +38,7 @@ async function mockApi(page: Page, opts: { delayMs?: number } = {}) {
 }
 
 async function login(page: Page, username: string, password = 'SandiBenar#2026') {
-  await page.getByLabel('Username atau NIP').fill(username);
+  await page.getByLabel('Username atau NBM').fill(username);
   await page.getByLabel('Kata sandi', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
 }
@@ -71,7 +71,7 @@ test.describe('S01 Halaman Masuk', () => {
     });
   }
 
-  test('guru bisa masuk dengan NIP', async ({ page }) => {
+  test('guru bisa masuk dengan NBM', async ({ page }) => {
     await mockApi(page);
     await page.goto('/masuk');
     await login(page, '1987');
@@ -83,7 +83,7 @@ test.describe('S01 Halaman Masuk', () => {
     await page.goto('/masuk');
     await login(page, 'admin', 'salah');
     const alert = page.getByRole('alert');
-    await expect(alert).toHaveText(/Gagal: Username\/NIP atau kata sandi salah/);
+    await expect(alert).toHaveText(/Gagal: Username\/NBM atau kata sandi salah/);
     await expect(alert.locator('svg[data-icon="danger"]')).toBeVisible();
     const color = await alert.evaluate((el) => getComputedStyle(el).color);
     expect(color).toBe('rgb(198, 40, 40)'); // danger mode terang
@@ -130,7 +130,7 @@ test.describe('S01 Halaman Masuk', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     for (const target of [
-      page.getByLabel('Username atau NIP'),
+      page.getByLabel('Username atau NBM'),
       page.getByLabel('Kata sandi', { exact: true }),
       page.getByRole('button', { name: 'Masuk' }),
       page.getByRole('button', { name: 'Tampilkan kata sandi' }),

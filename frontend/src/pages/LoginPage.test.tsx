@@ -30,7 +30,7 @@ function renderLogin(entry: string | { pathname: string; state: unknown } = '/ma
 }
 
 function fillAndSubmit(username: string, password: string) {
-  fireEvent.change(screen.getByLabelText('Username atau NIP'), { target: { value: username } });
+  fireEvent.change(screen.getByLabelText('Username atau NBM'), { target: { value: username } });
   fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: password } });
   fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
 }
@@ -47,7 +47,7 @@ describe('S01 Halaman Masuk', () => {
 
   it('isian memakai autocomplete yang benar dan wajib diisi', () => {
     renderLogin();
-    const username = screen.getByLabelText('Username atau NIP');
+    const username = screen.getByLabelText('Username atau NBM');
     const password = screen.getByLabelText('Kata sandi');
     expect(username).toHaveAttribute('autocomplete', 'username');
     expect(username).toBeRequired();
@@ -101,16 +101,16 @@ describe('S01 Halaman Masuk', () => {
     mockFetch({
       'POST /api/auth/login': {
         status: 401,
-        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } },
+        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } },
       },
     });
     renderLogin();
     fillAndSubmit('admin', 'salah');
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Gagal: Username/NIP atau kata sandi salah');
+    expect(alert).toHaveTextContent('Gagal: Username/NBM atau kata sandi salah');
     expect(alert.className).toMatch(/text-danger/);
     expect(screen.getByLabelText('Kata sandi')).toHaveValue('');
-    expect(screen.getByLabelText('Username atau NIP')).toHaveValue('admin');
+    expect(screen.getByLabelText('Username atau NBM')).toHaveValue('admin');
   });
 
   it('tombol dinonaktifkan selama memproses', async () => {

@@ -1,6 +1,6 @@
 // S06 bagian Guru (F-05; SB9-F-06, SB9-F-09). API-04 daftar, API-05 tambah, API-06 ubah, API-07 hapus.
 // Admin TU mengelola; Kepala Sekolah hanya melihat (Tabel 3.7 C300, D-27). Server tetap memeriksa
-// hak akses dan keunikan NIP/username; formulir hanya memeriksa kolom wajib dan panjang kata sandi.
+// hak akses dan keunikan NBM/username; formulir hanya memeriksa kolom wajib dan panjang kata sandi.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/Button';
@@ -19,7 +19,7 @@ export interface Teacher {
   user_id: number;
   username: string;
   full_name: string;
-  /** Akun guru biasa atau Kepala Sekolah (keduanya punya NIP dan bisa absen masuk). */
+  /** Guru, Kepala Sekolah, atau Karyawan (D-58): semuanya punya NBM dan absen masuk. */
   role: StaffRole;
   nip: string;
   is_active: boolean;
@@ -29,8 +29,8 @@ export interface Teacher {
   created_at: string;
 }
 
-export type StaffRole = 'guru' | 'kepsek';
-export const STAFF_ROLE_LABELS: Record<StaffRole, string> = { guru: 'Guru', kepsek: 'Kepala Sekolah' };
+export type StaffRole = 'guru' | 'kepsek' | 'karyawan';
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = { guru: 'Guru', kepsek: 'Kepala Sekolah', karyawan: 'Karyawan' };
 
 interface TeacherList {
   items: Teacher[];
@@ -111,7 +111,7 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const firstInput = useRef<HTMLInputElement>(null);
-  const title = creating ? 'Tambah guru' : 'Ubah data guru';
+  const title = creating ? 'Tambah guru atau karyawan' : `Ubah data ${original?.role === 'karyawan' ? 'karyawan' : 'guru'}`;
 
   useEffect(() => {
     firstInput.current?.focus();
@@ -190,14 +190,14 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
         />
         <FormField
           id="guru-nip"
-          label="NIP"
+          label="NBM"
           autoComplete="off"
           inputMode="numeric"
           maxLength={40}
           value={values.nip}
           onChange={set('nip')}
           error={errors.nip}
-          hint="Guru bisa masuk dengan NIP atau username."
+          hint="Nomor Baku Muhammadiyah. Bisa dipakai untuk masuk selain username."
         />
         <SelectField
           id="guru-peran"
@@ -208,10 +208,11 @@ function TeacherForm({ mode, onSaved, onCancel }: TeacherFormProps) {
             setErrors((e) => ({ ...e, role: undefined }));
           }}
           error={errors.role}
-          hint="Kepala Sekolah melihat dashboard dan laporan, dan juga absen masuk seperti guru."
+          hint="Kepala Sekolah melihat dashboard dan laporan, dan juga absen masuk. Karyawan absen masuk seperti guru, tetapi tidak memindai kartu siswa dan tidak bisa menjadi wali kelas."
         >
           <option value="guru">Guru</option>
           <option value="kepsek">Kepala Sekolah</option>
+          <option value="karyawan">Karyawan</option>
         </SelectField>
         {creating && (
           <FormField
@@ -283,10 +284,15 @@ function columnsFor(canEdit: boolean, { onEdit, onDelete, onFace, onResetFace }:
               Kepala Sekolah
             </span>
           )}
+          {t.role === 'karyawan' && (
+            <span className="mt-1 inline-block rounded-full bg-primary-soft px-3 py-1 font-semibold text-primary">
+              Karyawan
+            </span>
+          )}
         </div>
       ),
     },
-    { key: 'nip', header: 'NIP', render: (t) => <span className="whitespace-nowrap">{t.nip}</span> },
+    { key: 'nip', header: 'NBM', render: (t) => <span className="whitespace-nowrap">{t.nip}</span> },
     {
       key: 'homeroom',
       header: 'Wali kelas',
@@ -404,7 +410,7 @@ export function TeachersSection() {
         >
           <div className="flex min-w-56 flex-1 flex-col gap-1">
             <label htmlFor="guru-cari" className="font-semibold">
-              Cari nama, username, atau NIP
+              Cari nama, username, atau NBM
             </label>
             <input
               id="guru-cari"
@@ -429,7 +435,7 @@ export function TeachersSection() {
             Cari
           </Button>
         </form>
-        {canEdit && mode.kind === 'closed' && <Button onClick={() => open({ kind: 'create' })}>Tambah guru</Button>}
+        {canEdit && mode.kind === 'closed' && <Button onClick={() => open({ kind: 'create' })}>Tambah guru atau karyawan</Button>}
       </div>
 
       {!canEdit && <ReadOnlyNote what="guru" />}

@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../auth/AuthProvider';
-import { guruUser, mockFetch, storeSession } from '../test/fetchMock';
+import { guruUser, karyawanUser, mockFetch, storeSession } from '../test/fetchMock';
 import { earlyReport, ME_GITA, ME_NOT_RANKED } from '../test/earlyFixtures';
 import { ATTENDANCE, teacherMe } from '../test/teacherFixtures';
 import { TeacherHomePage } from './TeacherHomePage';
@@ -13,10 +13,10 @@ afterEach(() => vi.unstubAllGlobals());
 const EARLY_ME = '/api/reports/early-arrivals?type=teacher';
 const EARLY_CLASS = '/api/reports/early-arrivals?type=student&classroom_id=7&limit=5';
 
-function setup(me: object, routes: Parameters<typeof mockFetch>[0] = {}) {
-  storeSession(guruUser);
+function setup(me: object, routes: Parameters<typeof mockFetch>[0] = {}, user: object = guruUser) {
+  storeSession(user);
   const fetchMock = mockFetch({
-    'GET /api/auth/me': { body: guruUser },
+    'GET /api/auth/me': { body: user },
     'GET /api/teacher/me': { body: me },
     [`GET ${EARLY_ME}`]: { body: earlyReport({ guru: true, me: ME_GITA }) },
     [`GET ${EARLY_CLASS}`]: { body: earlyReport({ type: 'student', classroom: { id: 7, name: '4A' }, limit: 5 }) },
@@ -58,6 +58,18 @@ describe('S02 Beranda Guru', () => {
   it('terlambat ditandai kuning', async () => {
     setup(teacherMe({ checked_in: true, attendance: { ...ATTENDANCE, status: 'terlambat', check_in_at: '2026-12-11T00:10:00Z' } }));
     expect(await screen.findByText(/Sudah absen masuk pukul 07\.10 WIB/)).toHaveTextContent('Terlambat');
+  });
+
+  it('karyawan (D-58): tanpa kelas wali dan tanpa tombol Pindai Kartu Siswa', async () => {
+    setup({ ...teacherMe({}, { full_name: 'Rudi Hartono', nip: '1234567' }), homeroom_classes: [] }, {}, karyawanUser);
+    expect(await screen.findByText(/Rudi Hartono/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Absen Masuk' })).toHaveAttribute('href', '/guru/absen');
+    expect(screen.queryByRole('heading', { name: 'Kelas wali' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Bukan wali kelas.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Pindai Kartu/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Riwayat Saya/ })).toHaveAttribute('href', '/guru/riwayat');
+    expect(screen.getByRole('link', { name: /Rekam Wajah/ })).toHaveAttribute('href', '/guru/wajah');
+    expect(screen.queryByText(/Jam siswa/)).not.toBeInTheDocument();
   });
 
   it('wajah belum direkam: arahkan ke Rekam Wajah', async () => {

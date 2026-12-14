@@ -30,7 +30,7 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.route('**/api/auth/login', (route) =>
           route.fulfill({
             status: 401,
-            json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } },
+            json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } },
           }),
         );
         await page.emulateMedia({ colorScheme: scheme });
@@ -38,7 +38,7 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.goto('/masuk');
         const label = scheme === 'light' ? 'terang' : 'gelap';
         await page.screenshot({ path: `${OUT}/f03-s01-${label}-${size.name}.png`, fullPage: true });
-        await page.getByLabel('Username atau NIP').fill('admin');
+        await page.getByLabel('Username atau NBM').fill('admin');
         await page.getByLabel('Kata sandi', { exact: true }).fill('salah');
         await page.getByRole('button', { name: 'Masuk' }).click();
         await expect(page.getByRole('alert')).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('tangkapan layar dokumentasi', () => {
         await page.screenshot({ path: `${OUT}/f04-log-audit-${label}-${size.name}.png`, fullPage: true });
       });
 
-      // F-05: S06 Data Master bagian Guru sebagai Admin TU — daftar, formulir dengan NIP ganda, konfirmasi hapus.
+      // F-05: S06 Data Master bagian Guru sebagai Admin TU — daftar, formulir dengan NBM ganda, konfirmasi hapus.
       test(`F-05 S06 guru ${scheme} ${size.name}`, async ({ page }) => {
         const user = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null };
         const guru = (id: number, nama: string, username: string, nip: string, extra: object = {}) => ({
@@ -120,7 +120,7 @@ test.describe('tangkapan layar dokumentasi', () => {
           if (route.request().method() === 'POST') {
             return route.fulfill({
               status: 409,
-              json: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+              json: { detail: { code: 'duplicate', message: 'Gagal: NBM sudah terdaftar', field: 'nip' } },
             });
           }
           if (route.request().method() === 'DELETE') {
@@ -146,14 +146,14 @@ test.describe('tangkapan layar dokumentasi', () => {
         const label = scheme === 'light' ? 'terang' : 'gelap';
         await page.screenshot({ path: `${OUT}/f05-s06-guru-${label}-${size.name}.png`, fullPage: true });
 
-        await page.getByRole('button', { name: 'Tambah guru' }).click();
-        const form = page.getByRole('form', { name: 'Tambah guru' });
+        await page.getByRole('button', { name: 'Tambah guru atau karyawan' }).click();
+        const form = page.getByRole('form', { name: 'Tambah guru atau karyawan' });
         await form.getByLabel('Nama lengkap').fill('Citra Dewi');
-        await form.getByLabel('NIP').fill('198501012010012001');
+        await form.getByLabel('NBM').fill('198501012010012001');
         await form.getByLabel('Username').fill('bu.citra');
         await form.getByLabel('Kata sandi awal').fill('SandiAwal-2026');
         await form.getByRole('button', { name: 'Simpan' }).click();
-        await expect(form.getByRole('alert')).toContainText('NIP sudah terdaftar');
+        await expect(form.getByRole('alert')).toContainText('NBM sudah terdaftar');
         await page.screenshot({ path: `${OUT}/f05-s06-form-${label}-${size.name}.png`, fullPage: true });
 
         await form.getByRole('button', { name: 'Batal' }).click();

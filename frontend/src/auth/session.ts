@@ -19,7 +19,7 @@ export interface StoredSession {
   user: AuthUser;
 }
 
-const ROLES: readonly string[] = ['admin', 'kepsek', 'guru'];
+const ROLES: readonly string[] = ['admin', 'kepsek', 'guru', 'karyawan'];
 
 function isSession(value: unknown): value is StoredSession {
   const v = value as StoredSession | null;

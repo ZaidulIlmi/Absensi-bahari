@@ -60,12 +60,12 @@ describe('AuthProvider', () => {
     mockFetch({
       'POST /api/auth/login': {
         status: 401,
-        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } },
+        body: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } },
       },
     });
     renderAuth();
     await act(async () => {
-      await expect(auth.login('admin', 'x')).rejects.toThrow('Gagal: Username/NIP atau kata sandi salah');
+      await expect(auth.login('admin', 'x')).rejects.toThrow('Gagal: Username/NBM atau kata sandi salah');
     });
     expect(screen.getByText('pengguna: -')).toBeInTheDocument();
     expect(loadSession()).toBeNull();

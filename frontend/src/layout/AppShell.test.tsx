@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { AppShell } from './AppShell';
-import { canAccess, homePathFor, navigationFor, type Role } from './navigation';
+import { canAccess, homePathFor, navigationFor, ROLE_LABELS, type Role } from './navigation';
 
 const labels = (role: Role) => navigationFor(role).map((item) => item.label);
 
@@ -50,6 +50,15 @@ describe('navigationFor', () => {
     ]);
   });
 
+  it('Karyawan (D-58): seperti guru tanpa pindai kartu dan rekap kelas', () => {
+    expect(labels('karyawan')).toEqual(['Beranda', 'Absen Masuk', 'Riwayat Saya', 'Rekam Wajah', 'Akun Saya']);
+    expect(canAccess('karyawan', '/guru/pindai')).toBe(false);
+    expect(canAccess('karyawan', '/guru/rekap')).toBe(false);
+    expect(canAccess('karyawan', '/guru/absen')).toBe(true);
+    expect(homePathFor('karyawan')).toBe('/guru');
+    expect(ROLE_LABELS.karyawan).toBe('Karyawan');
+  });
+
   it('beranda per peran (SB9-F-08)', () => {
     expect(homePathFor('admin')).toBe('/dashboard');
     expect(homePathFor('kepsek')).toBe('/dashboard');
@@ -67,7 +76,7 @@ describe('navigationFor', () => {
   });
 
   it('tidak ada menu absen pulang (AGENTS.md 6.8)', () => {
-    for (const role of ['admin', 'kepsek', 'guru'] as Role[]) {
+    for (const role of ['admin', 'kepsek', 'guru', 'karyawan'] as Role[]) {
       expect(labels(role).join(' ')).not.toMatch(/pulang/i);
     }
   });

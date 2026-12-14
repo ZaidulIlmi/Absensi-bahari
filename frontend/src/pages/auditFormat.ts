@@ -8,10 +8,11 @@ const KEY_LABELS: Record<string, string> = {
   ip: 'IP',
   user_agent: 'Perangkat',
   teks: 'Catatan',
+  nip: 'NBM',
 };
 
 const REASON_LABELS: Record<string, string> = {
-  unknown_user: 'username/NIP tidak terdaftar',
+  unknown_user: 'username/NBM tidak terdaftar',
   wrong_password: 'kata sandi salah',
   inactive: 'akun nonaktif',
 };

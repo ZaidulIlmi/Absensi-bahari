@@ -10,7 +10,7 @@ test('login admin sungguhan → Dashboard ≤ 2 detik (rata-rata 10 kali)', asyn
   const durations: number[] = [];
   for (let i = 0; i < 10; i++) {
     await page.goto('/masuk');
-    await page.getByLabel('Username atau NIP').fill(process.env.E2E_USERNAME ?? 'admin');
+    await page.getByLabel('Username atau NBM').fill(process.env.E2E_USERNAME ?? 'admin');
     await page.getByLabel('Kata sandi', { exact: true }).fill(process.env.E2E_PASSWORD ?? '');
     const start = Date.now();
     await page.getByRole('button', { name: 'Masuk' }).click();

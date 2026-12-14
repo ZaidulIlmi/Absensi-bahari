@@ -15,7 +15,8 @@ describe('describeDetail', () => {
   });
 
   it('alasan lain diterjemahkan', () => {
-    expect(describeDetail({ reason: 'unknown_user' })).toEqual([['Alasan', 'username/NIP tidak terdaftar']]);
+    expect(describeDetail({ reason: 'unknown_user' })).toEqual([['Alasan', 'username/NBM tidak terdaftar']]);
+    expect(describeDetail({ nip: '1234567' })).toEqual([['NBM', '1234567']]);
     expect(describeDetail({ reason: 'inactive' })).toEqual([['Alasan', 'akun nonaktif']]);
     expect(describeDetail({ reason: 'lainnya' })).toEqual([['Alasan', 'lainnya']]);
   });

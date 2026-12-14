@@ -25,7 +25,7 @@ describe('App', () => {
   it('login lalu kembali ke halaman yang tadi diminta', async () => {
     mockFetch({ 'POST /api/auth/login': loginReply(adminUser), 'GET /api/reports/teachers': { body: teacherReport() } });
     visit('/laporan');
-    fireEvent.change(await screen.findByLabelText('Username atau NIP'), { target: { value: 'admin' } });
+    fireEvent.change(await screen.findByLabelText('Username atau NBM'), { target: { value: 'admin' } });
     fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: 'rahasia' } });
     fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Laporan Rekap Kehadiran' })).toBeInTheDocument();

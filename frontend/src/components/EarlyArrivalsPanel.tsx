@@ -33,7 +33,7 @@ function columns(type: EarlyType): Column<EarlyItem>[] {
   return [
     { key: 'rank', header: 'Peringkat', render: (r) => <RankBadge rank={r.rank} /> },
     { key: 'full_name', header: 'Nama', render: (r) => <span className="font-semibold">{r.full_name}</span> },
-    { key: 'code', header: type === 'teacher' ? 'NIP' : 'NIS' },
+    { key: 'code', header: type === 'teacher' ? 'NBM' : 'NIS' },
     ...(type === 'student' ? [{ key: 'classroom_name', header: 'Kelas', render: (r: EarlyItem) => r.classroom_name ?? '-' }] : []),
     { key: 'early_days', header: 'Hari datang awal' },
     { key: 'present_days', header: 'Hari hadir' },

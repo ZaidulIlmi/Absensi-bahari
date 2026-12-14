@@ -208,3 +208,11 @@
 - `src/pages/auditFormat.ts`: kunci `scope` (Jenis kunci: akun ini / seluruh jaringan) dan `attempts` (Penolakan ke) diterjemahkan ke bahasa Indonesia; keduanya tampil setelah `reason` pada baris `login_blocked`.
 - Tidak ada layar baru dan tidak ada perubahan pemanggilan API; hanya label rincian.
 - Tes: `src/pages/auditFormat.test.ts` (+1, 7 lulus).
+
+## 2026-12-14 — Peran Karyawan dan NIP menjadi NBM (F-03, F-05, D-58)
+- `src/layout/navigation.ts`, `src/auth/session.ts`: peran `karyawan` ("Karyawan"), menu Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya (tanpa Pindai Kartu dan Rekap Kelas). Absen tanpa internet juga aktif untuk karyawan (`OfflineProvider`).
+- S02 Beranda: untuk karyawan kartu "Kelas wali" dan tombol "Pindai Kartu Siswa" tidak ditampilkan.
+- S06 Data Master: tab "Guru & Karyawan", tombol/formulir "Tambah guru atau karyawan", pilihan peran Karyawan dengan petunjuk, penanda "Karyawan" di daftar. Pilihan wali kelas di tab Kelas tidak menawarkan karyawan.
+- Label NIP diganti **NBM** di S01, Akun Saya, Data Master, rekap guru S08, peringkat, dan rincian Log Audit.
+- Tes: `AppShell.test.tsx` (+1), `session.test.ts` (+1), `TeacherHomePage.test.tsx` (+1), `DataMasterPage.test.tsx` (+1), `ClassesSection.test.tsx`, `AccountPage.test.tsx`, `auditFormat.test.ts`; e2e diperbarui ke label NBM dan tombol baru.
+- Laporan: [tasks/F-03-peran-karyawan-dan-nbm.md](tasks/F-03-peran-karyawan-dan-nbm.md)

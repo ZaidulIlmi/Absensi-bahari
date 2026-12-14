@@ -36,7 +36,7 @@ const COLUMNS: Column<TeacherRow>[] = [
       </span>
     ),
   },
-  { key: 'nip', header: 'NIP' },
+  { key: 'nip', header: 'NBM' },
   { key: 'days', header: 'Hari' },
   { key: 'hadir', header: 'Hadir', render: (r) => <span className="text-success">{r.hadir}</span> },
   { key: 'terlambat', header: 'Terlambat', render: (r) => <span className="text-warning">{r.terlambat}</span> },

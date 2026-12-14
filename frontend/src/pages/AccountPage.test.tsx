@@ -35,6 +35,8 @@ describe('Akun Saya', () => {
     expect(screen.getByText('pak.budi')).toBeInTheDocument();
     expect(screen.getByText('Guru')).toBeInTheDocument();
     expect(screen.getByText('1987')).toBeInTheDocument();
+    expect(screen.getByText('NBM')).toBeInTheDocument();
+    expect(screen.queryByText('NIP')).not.toBeInTheDocument();
   });
 
   it('ganti kata sandi berhasil: pesan hijau dan isian dikosongkan', async () => {

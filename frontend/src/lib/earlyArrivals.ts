@@ -15,7 +15,7 @@ export interface EarlyItem {
   rank: number | null;
   id: number;
   full_name: string;
-  code: string; // NIP guru / NIS siswa
+  code: string; // NBM guru/karyawan (kolom nip) / NIS siswa
   classroom_name: string | null;
   early_days: number;
   present_days: number;

@@ -5,18 +5,18 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 | Kode | Layar | Path | Peran | Fitur | Status |
 |---|---|---|---|---|---|
 | S01 | Halaman masuk | `/masuk` | publik | F-03 | **Selesai** |
-| — | Akun Saya (profil + ganti kata sandi) | `/akun` | admin, kepsek, guru | F-03 | **Selesai** |
+| — | Akun Saya (profil + ganti kata sandi) | `/akun` | admin, kepsek, guru, karyawan | F-03 | **Selesai** |
 | — | Akses ditolak | (rute mana pun di luar menu peran) | semua | F-03 | **Selesai** |
 | — | Pratinjau tema dan komponen | `/pratinjau` | publik (data contoh) | F-01 | Selesai (alat pengembang, D-15) |
-| S02 | Beranda Guru | `/guru` | guru | F-10 | **Selesai** |
-| S03 | Absensi Guru | `/guru/absen` | guru | F-10 (online), F-11 (tanpa internet) | **Selesai** |
+| S02 | Beranda Guru | `/guru` | guru, karyawan (tanpa kelas wali dan pindai, D-58) | F-10 | **Selesai** |
+| S03 | Absensi Guru | `/guru/absen` | guru, kepsek, karyawan | F-10 (online), F-11 (tanpa internet) | **Selesai** |
 | — | Absen tanpa internet (tanpa login) | `/absen-offline` | publik (HP yang punya paket offline) | F-11 | **Selesai** |
 | S04 | Pindai kartu siswa | `/guru/pindai` (pilih kelas), `/guru/pindai?sesi=<id>` (pindai) | guru | F-12 | **Selesai** |
-| — | Riwayat Saya | `/guru/riwayat` | guru | F-10 | **Selesai** |
+| — | Riwayat Saya | `/guru/riwayat` | guru, kepsek, karyawan | F-10 | **Selesai** |
 | — | Rekap Kelas (kelas wali) | `/guru/rekap` | guru | F-14 | **Selesai** |
-| — | Rekam Wajah | `/guru/wajah` | guru | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
+| — | Rekam Wajah | `/guru/wajah` | guru, kepsek, karyawan | F-09 | **Selesai** (rekam wajah oleh Admin TU ada di S06 bagian Guru) |
 | S05 | Dashboard | `/dashboard` | admin, kepsek | F-15 | **Selesai** (kartu "Paling Awal" di F-16) |
-| S06 | Data Master (guru, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
+| S06 | Data Master (guru & karyawan, kelas, siswa) | `/data-master` | admin; kepsek baca saja | F-05, F-06 | **Selesai** (Guru F-05; Kelas, Siswa, impor CSV F-06) |
 | S07 | Kartu QR | `/kartu-qr` | admin | F-13 | **Selesai** |
 | S08 | Laporan | `/laporan` | admin, kepsek | F-14 | **Selesai** |
 | — | Log audit | `/log-audit` | admin, kepsek | F-04 | **Selesai** |
@@ -60,7 +60,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 - **Tujuan:** pengguna masuk dengan **username atau NIP** dan kata sandi, lalu diarahkan ke beranda perannya dalam ≤ 2 detik (SB9-F-08).
 - **Peran:** publik. Pengguna yang sudah login langsung diarahkan ke berandanya.
 - **Kode spesifikasi:** SB9-F-08, SB9-F-09, SB9-C-01, SDBM-UI-01, SDBM-UI-03.
-- **Komponen:** `LoginPage` (`src/pages/LoginPage.tsx`): `ThemeToggle` di pojok kanan atas, kartu `surface` berisi `Logo` (logo resmi sekolah, D-13), nama sekolah, nama sistem, judul "Masuk"; isian "Username atau NIP" (`autocomplete="username"`, tanpa huruf kapital otomatis) dan "Kata sandi" (`autocomplete="current-password"`) dengan tombol mata "Tampilkan/Sembunyikan kata sandi" (48×48 px); `Button` "Masuk" (berubah "Memproses…" dan nonaktif selama menunggu); petunjuk "Lupa kata sandi? Hubungi Admin Tata Usaha."
+- **Komponen:** `LoginPage` (`src/pages/LoginPage.tsx`): `ThemeToggle` di pojok kanan atas, kartu `surface` berisi `Logo` (logo resmi sekolah, D-13), nama sekolah, nama sistem, judul "Masuk"; isian "Username atau NBM" (`autocomplete="username"`, tanpa huruf kapital otomatis) dan "Kata sandi" (`autocomplete="current-password"`) dengan tombol mata "Tampilkan/Sembunyikan kata sandi" (48×48 px); `Button` "Masuk" (berubah "Memproses…" dan nonaktif selama menunggu); petunjuk "Lupa kata sandi? Hubungi Admin Tata Usaha."
 - **Pesan:**
   - gagal: `StatusMessage` merah berisi pesan server, mis. "Gagal: Username/NIP atau kata sandi salah", "Gagal: Akun Anda tidak aktif, silakan hubungi Admin Tata Usaha", "Gagal: Terlalu banyak percobaan. Coba lagi dalam 15 menit", "Gagal: Tidak dapat terhubung ke server…". Kata sandi dikosongkan, username tetap;
   - sesi berakhir (token habis/ditolak): `StatusMessage` kuning "Sesi berakhir, silakan masuk lagi".
@@ -82,7 +82,7 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 - **Tujuan:** melihat profil sendiri dan mengganti kata sandi (wajib bagi Admin TU setelah seed, `.env.example`).
 - **Peran:** Admin TU, Kepala Sekolah, Guru (`/akun`, menu "Akun Saya").
 - **Kode spesifikasi:** SB9-F-08, SB9-NF-08.
-- **Komponen:** `AccountPage` (`src/pages/AccountPage.tsx`): kartu profil (Nama, Username, Peran, NIP untuk guru); formulir "Kata sandi lama", "Kata sandi baru", "Ulangi kata sandi baru", tombol "Simpan kata sandi". Dicek di perangkat dulu (minimal 8 karakter, ulangan sama), lalu server.
+- **Komponen:** `AccountPage` (`src/pages/AccountPage.tsx`): kartu profil (Nama, Username, Peran, NBM untuk guru, kepala sekolah, dan karyawan; D-58); formulir "Kata sandi lama", "Kata sandi baru", "Ulangi kata sandi baru", tombol "Simpan kata sandi". Dicek di perangkat dulu (minimal 8 karakter, ulangan sama), lalu server.
 - **Pesan:** hijau "Berhasil: Kata sandi sudah diganti"; merah untuk kata sandi lama salah / syarat tidak terpenuhi.
 - **Endpoint:** API-03 `POST /api/auth/change-password` (data profil dari API-01/API-02).
 - **Tes:** `src/pages/AccountPage.test.tsx`.
@@ -125,11 +125,11 @@ Daftar layar S01–S08 (C300) dan layar tambahan. Setiap layar: tujuan, peran, k
 - **Peran:** Admin TU (kelola), Kepala Sekolah (baca saja: tanpa tombol Tambah/Ubah/Hapus, ada keterangan "Mode baca saja"). Guru → "Akses ditolak". Server tetap menolak kepsek/guru (403).
 - **Kode spesifikasi:** SB9-F-06, SB9-F-09, SDBM-UI-01, SDBM-UI-03, SDBM-UI-05.
 - **Komponen** (`src/pages/DataMasterPage.tsx`, `TeachersSection.tsx`, `components/FormField.tsx`):
-  - judul "Data Master" + penanda S06; **tab** "Guru", "Kelas", "Siswa" (pola tab WAI-ARIA, panah kiri/kanan). isi tab Kelas dan Siswa dijelaskan di bagian F-06 di bawah;
-  - pencarian "Cari nama, username, atau NIP" + pilihan "Status akun" (Semua/Aktif/Nonaktif) + tombol "Cari";
-  - `DataTable` "Daftar guru, urut nama (N guru)", 25 baris per halaman. Kolom: **Nama** (dengan username di bawahnya), **NIP**, **Wali kelas** (nama kelas atau "Bukan wali kelas"), **Wajah** ("Sudah direkam" hijau + ikon centang / "Belum direkam"), **Status** (chip "Aktif" biru muda / "Nonaktif" bergaris abu), **Aksi** (hanya admin: "Ubah" dan "Hapus" merah, label pembaca layar "Ubah <nama>");
-  - **formulir Tambah guru**: Nama lengkap, NIP, Username, Kata sandi awal (dengan petunjuk). Kolom wajib yang kosong ditandai merah "Kolom ini wajib diisi" (+ ikon) tanpa memanggil server. NIP/username yang sudah dipakai: pesan merah di atas formulir dan di bawah kolomnya, dan **formulir tetap terisi** (C200 UC-06);
-  - **formulir Ubah data guru**: username ditampilkan "(tidak bisa diubah)", Nama lengkap, NIP, Kata sandi baru (boleh kosong), kotak centang "Akun aktif" (bila dicentang lepas, muncul petunjuk kuning "Perhatian: guru yang dinonaktifkan tidak bisa masuk…"). Hanya kolom yang berubah dikirim;
+  - judul "Data Master" + penanda S06; **tab** "Guru & Karyawan" (sebelum D-58: "Guru"), "Kelas", "Siswa" (pola tab WAI-ARIA, panah kiri/kanan). isi tab Kelas dan Siswa dijelaskan di bagian F-06 di bawah;
+  - pencarian "Cari nama, username, atau NBM" + pilihan "Status akun" (Semua/Aktif/Nonaktif) + tombol "Cari";
+  - `DataTable` "Daftar guru, urut nama (N guru)", 25 baris per halaman. Kolom: **Nama** (dengan username di bawahnya; penanda pink "Kepala Sekolah" atau biru muda "Karyawan"), **NBM**, **Wali kelas** (nama kelas atau "Bukan wali kelas"), **Wajah** ("Sudah direkam" hijau + ikon centang / "Belum direkam"), **Status** (chip "Aktif" biru muda / "Nonaktif" bergaris abu), **Aksi** (hanya admin: "Ubah" dan "Hapus" merah, label pembaca layar "Ubah <nama>");
+  - **formulir Tambah guru atau karyawan** (tombol "Tambah guru atau karyawan"): Nama lengkap, NBM (Nomor Baku Muhammadiyah), Peran (Guru / Kepala Sekolah / Karyawan, dengan petunjuk bahwa karyawan tidak memindai kartu siswa dan tidak bisa menjadi wali kelas), Username, Kata sandi awal (dengan petunjuk). Kolom wajib yang kosong ditandai merah "Kolom ini wajib diisi" (+ ikon) tanpa memanggil server. NBM/username yang sudah dipakai: pesan merah di atas formulir dan di bawah kolomnya, dan **formulir tetap terisi** (C200 UC-06);
+  - **formulir Ubah data guru**: username ditampilkan "(tidak bisa diubah)", Nama lengkap, NBM, Peran, Kata sandi baru (boleh kosong), kotak centang "Akun aktif" (bila dicentang lepas, muncul petunjuk kuning "Perhatian: guru yang dinonaktifkan tidak bisa masuk…"). Hanya kolom yang berubah dikirim;
   - **konfirmasi hapus** (`role="alertdialog"`, garis merah): "Hapus guru <nama>?" + "Ya, hapus" / "Batal". Bila server menolak (wali kelas / punya riwayat), pesan merah dari server tampil dan tombol berganti menjadi **"Nonaktifkan saja"**;
   - pesan hijau setelah berhasil: "Berhasil: Guru <nama> ditambahkan", "Berhasil: Data guru <nama> disimpan", "Berhasil: Data guru dihapus", "Berhasil: <nama> dinonaktifkan".
 - **Endpoint:** API-04 `GET /api/admin/teachers?q=&is_active=`, API-05 `POST /api/admin/teachers`, API-06 `PATCH /api/admin/teachers/{id}`, API-07 `DELETE /api/admin/teachers/{id}`.
@@ -167,7 +167,7 @@ Hapus ditolak karena masih wali kelas, ditawarkan "Nonaktifkan saja":
 - **Komponen tab Kelas** (`src/pages/ClassesSection.tsx`):
   - keterangan "Setiap kelas punya satu wali kelas. Kelas urut tingkat lalu nama." + tombol "Tambah kelas";
   - `DataTable` "Daftar kelas (N kelas)": **Kelas**, **Tingkat** ("Kelas 4"), **Wali kelas** (wali nonaktif diberi tanda kuning "(nonaktif)"), **Siswa** ("28 siswa aktif" / "dari 30 siswa"), **Aksi** (admin);
-  - **formulir Tambah kelas / Ubah data kelas**: Nama kelas (petunjuk "Contoh: 4A. Dipakai juga di kolom kelas berkas CSV siswa."), Tingkat (Kelas 1–6), Wali kelas (guru aktif dari API-04 "Nama (NIP)"; saat ubah, wali lama yang sudah nonaktif tetap tampil dengan "(nonaktif)"). Kolom kosong ditandai di perangkat; nama ganda ditandai dari server dan formulir tetap terisi;
+  - **formulir Tambah kelas / Ubah data kelas**: Nama kelas (petunjuk "Contoh: 4A. Dipakai juga di kolom kelas berkas CSV siswa."), Tingkat (Kelas 1–6), Wali kelas (guru aktif dari API-04 "Nama (NBM)", tanpa akun karyawan (D-58); saat ubah, wali lama yang sudah nonaktif tetap tampil dengan "(nonaktif)"). Kolom kosong ditandai di perangkat; nama ganda ditandai dari server dan formulir tetap terisi;
   - **konfirmasi hapus** "Hapus kelas 4A?". Bila kelas masih punya siswa/riwayat sesi, pesan merah dari server tampil dan "Ya, hapus" dinonaktifkan.
 - **Komponen tab Siswa** (`src/pages/StudentsSection.tsx`, `StudentImportPanel.tsx`):
   - filter "Cari nama atau NIS", "Kelas" (Semua kelas / per kelas), "Status siswa" (Semua/Aktif/Nonaktif) + "Cari"; mengganti filter kembali ke halaman 1;
@@ -289,7 +289,8 @@ Ditolak server (foto cetak/layar):
 ## S02 Beranda Guru, S03 Absensi Guru, Riwayat Saya — F-10
 
 - **Tujuan:** guru melihat status absen hari ini dan absen masuk dengan GPS + wajah dalam **≤ 3 langkah** dari beranda (SDBM-UI-02). Hanya absen masuk.
-- **Peran:** Guru. Admin/kepsek tidak punya menu ini (server 403).
+- **Peran:** Guru dan Karyawan (S02 Beranda); S03 dan Riwayat Saya juga Kepala Sekolah. Admin tidak punya menu ini (server 403).
+- **Karyawan (D-58):** menu Beranda, Absen Masuk, Riwayat Saya, Rekam Wajah, Akun Saya. Beranda karyawan sama dengan guru **tanpa** kartu "Kelas wali" dan **tanpa** tombol "Pindai Kartu Siswa" (menu cepat dua kolom: Riwayat Saya, Rekam Wajah). Tangkapan layar di bawah adalah tampilan guru; tampilan karyawan hanya mengurangi dua bagian itu.
 - **Kode spesifikasi:** SB9-F-01, SB9-F-02, SB9-F-07, SB9-NF-01, SB9-F-05, SDBM-UI-02, SDBM-UI-03, SDBM-UI-04.
 - **Alur (2 klik):** S02 **"Absen Masuk"** → S03 membaca lokasi otomatis → bila valid kamera depan menyala otomatis → **"Ambil Foto"** → hasil. Diuji Playwright (klik dihitung, lokasi valid ≤ 2 detik setelah klik).
 - **Komponen S02** (`src/pages/TeacherHomePage.tsx`, API-23):

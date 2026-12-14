@@ -65,7 +65,7 @@ describe('S06 bagian Guru — daftar', () => {
   it('menampilkan judul S06, tab Guru aktif, dan tabel guru', async () => {
     setup(adminUser);
     expect(screen.getByRole('heading', { level: 1, name: 'Data Master' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Guru' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Guru & Karyawan' })).toHaveAttribute('aria-selected', 'true');
     expect(await within(table()).findByText('Ani Lestari')).toBeInTheDocument();
     const ani = rowOf('Ani Lestari');
     expect(ani).toHaveTextContent('bu.ani');
@@ -82,7 +82,7 @@ describe('S06 bagian Guru — daftar', () => {
       'GET /api/admin/teachers?q=ani&is_active=true': { body: { items: [ANI], total: 1 } },
     });
     await within(table()).findByText('Ani Lestari');
-    fireEvent.change(screen.getByLabelText('Cari nama, username, atau NIP'), { target: { value: ' ani ' } });
+    fireEvent.change(screen.getByLabelText('Cari nama, username, atau NBM'), { target: { value: ' ani ' } });
     fireEvent.change(screen.getByLabelText('Status akun'), { target: { value: 'true' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
     await waitFor(() => expect(within(table()).queryByText('Budi Santoso')).not.toBeInTheDocument());
@@ -105,7 +105,7 @@ describe('S06 bagian Guru — daftar', () => {
 
   it('tombol panah kiri/kanan berpindah tab (pola tab WAI-ARIA)', async () => {
     setup(adminUser, OTHER_TABS);
-    const guru = screen.getByRole('tab', { name: 'Guru' });
+    const guru = screen.getByRole('tab', { name: 'Guru & Karyawan' });
     fireEvent.keyDown(guru, { key: 'ArrowLeft' });
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Siswa' })).toHaveFocus();
@@ -121,7 +121,7 @@ describe('S06 bagian Guru — Kepala Sekolah hanya melihat', () => {
   it('tanpa tombol tambah, ubah, hapus', async () => {
     setup(kepsekUser);
     await within(table()).findByText('Ani Lestari');
-    expect(screen.queryByRole('button', { name: 'Tambah guru' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tambah guru atau karyawan' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ubah/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Hapus/ })).not.toBeInTheDocument();
     expect(screen.getByText(/hanya Admin TU yang bisa mengubah/)).toBeInTheDocument();
@@ -132,8 +132,8 @@ describe('S06 bagian Guru — tambah (API-05)', () => {
   async function openForm(routes: Routes = {}) {
     const mock = setup(adminUser, routes);
     await within(table()).findByText('Ani Lestari');
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah guru' }));
-    const form = screen.getByRole('form', { name: 'Tambah guru' });
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah guru atau karyawan' }));
+    const form = screen.getByRole('form', { name: 'Tambah guru atau karyawan' });
     return { ...mock, form };
   }
 
@@ -145,7 +145,7 @@ describe('S06 bagian Guru — tambah (API-05)', () => {
 
   const VALID = {
     'Nama lengkap': 'Citra Dewi',
-    NIP: '199001012015012001',
+    NBM: '199001012015012001',
     Username: 'bu.citra',
     'Kata sandi awal': 'SandiAwal-2026',
   };
@@ -188,22 +188,22 @@ describe('S06 bagian Guru — tambah (API-05)', () => {
       role: 'guru',
     });
     expect(await within(table()).findByText('Citra Dewi')).toBeInTheDocument();
-    expect(screen.queryByRole('form', { name: 'Tambah guru' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Tambah guru atau karyawan' })).not.toBeInTheDocument();
   });
 
-  it('NIP/username sudah dipakai: pesan merah di kolomnya, formulir tetap terisi (C200 UC-06)', async () => {
+  it('NBM/username sudah dipakai: pesan merah di kolomnya, formulir tetap terisi (C200 UC-06)', async () => {
     const { form } = await openForm({
       'POST /api/admin/teachers': {
         status: 409,
-        body: { detail: { code: 'duplicate', message: 'Gagal: NIP sudah terdaftar', field: 'nip' } },
+        body: { detail: { code: 'duplicate', message: 'Gagal: NBM sudah terdaftar', field: 'nip' } },
       },
     });
     fill(form, VALID);
     fireEvent.click(within(form).getByRole('button', { name: 'Simpan' }));
-    const nip = within(form).getByLabelText('NIP');
+    const nip = within(form).getByLabelText('NBM');
     await waitFor(() => expect(nip).toHaveAttribute('aria-invalid', 'true'));
-    expect(nip).toHaveAccessibleDescription(/NIP sudah terdaftar/);
-    expect(within(form).getByRole('alert')).toHaveTextContent('Gagal: NIP sudah terdaftar');
+    expect(nip).toHaveAccessibleDescription(/NBM sudah terdaftar/);
+    expect(within(form).getByRole('alert')).toHaveTextContent('Gagal: NBM sudah terdaftar');
     expect(within(form).getByLabelText('Nama lengkap')).toHaveValue('Citra Dewi');
     expect(within(form).getByLabelText('Username')).toHaveValue('bu.citra');
   });
@@ -211,7 +211,7 @@ describe('S06 bagian Guru — tambah (API-05)', () => {
   it('Batal menutup formulir', async () => {
     const { form } = await openForm();
     fireEvent.click(within(form).getByRole('button', { name: 'Batal' }));
-    expect(screen.queryByRole('form', { name: 'Tambah guru' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Tambah guru atau karyawan' })).not.toBeInTheDocument();
   });
 });
 
@@ -224,7 +224,7 @@ describe('S06 bagian Guru — ubah (API-06)', () => {
     fireEvent.click(within(rowOf('Ani Lestari')).getByRole('button', { name: 'Ubah Ani Lestari' }));
     const form = screen.getByRole('form', { name: 'Ubah data guru' });
     expect(within(form).getByLabelText('Nama lengkap')).toHaveValue('Ani Lestari');
-    expect(within(form).getByLabelText('NIP')).toHaveValue('198501012010012001');
+    expect(within(form).getByLabelText('NBM')).toHaveValue('198501012010012001');
     expect(within(form).queryByLabelText('Username')).not.toBeInTheDocument();
     expect(form).toHaveTextContent('bu.ani');
     fireEvent.change(within(form).getByLabelText('Nama lengkap'), { target: { value: 'Ani L.' } });
@@ -309,10 +309,10 @@ describe('S06 bagian Guru — akun Kepala Sekolah', () => {
       },
       'GET /api/admin/teachers': () => ({ body: { items: listed, total: listed.length } }),
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tambah guru' }));
-    const form = screen.getByRole('form', { name: 'Tambah guru' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah guru atau karyawan' }));
+    const form = screen.getByRole('form', { name: 'Tambah guru atau karyawan' });
     fireEvent.change(within(form).getByLabelText('Nama lengkap'), { target: { value: 'Ibu Kepala' } });
-    fireEvent.change(within(form).getByLabelText('NIP'), { target: { value: '197001012000012001' } });
+    fireEvent.change(within(form).getByLabelText('NBM'), { target: { value: '197001012000012001' } });
     fireEvent.change(within(form).getByLabelText('Username'), { target: { value: 'kepsek' } });
     fireEvent.change(within(form).getByLabelText('Kata sandi awal'), { target: { value: 'SandiAwal-2026' } });
     fireEvent.change(within(form).getByLabelText('Peran'), { target: { value: 'kepsek' } });
@@ -320,5 +320,34 @@ describe('S06 bagian Guru — akun Kepala Sekolah', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Berhasil: Kepala Sekolah Ibu Kepala ditambahkan');
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ role: 'kepsek' });
     expect(await within(table()).findByText('Kepala Sekolah')).toBeInTheDocument();
+  });
+});
+
+describe('S06 bagian Guru — akun Karyawan (D-58)', () => {
+  it('Admin TU memilih peran Karyawan; peran terkirim dan penanda Karyawan tampil di daftar', async () => {
+    const rudi = teacher(10, { full_name: 'Rudi Hartono', username: 'pak.rudi', role: 'karyawan', nip: '1234567' });
+    const listed: object[] = [];
+    const { calls } = setup(adminUser, {
+      'POST /api/admin/teachers': () => {
+        listed.push(rudi);
+        return { status: 201, body: rudi };
+      },
+      'GET /api/admin/teachers': () => ({ body: { items: listed, total: listed.length } }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tambah guru atau karyawan' }));
+    const form = screen.getByRole('form', { name: 'Tambah guru atau karyawan' });
+    const role = within(form).getByLabelText('Peran');
+    expect(within(role).getAllByRole('option').map((o) => o.textContent)).toEqual(['Guru', 'Kepala Sekolah', 'Karyawan']);
+    fireEvent.change(within(form).getByLabelText('Nama lengkap'), { target: { value: 'Rudi Hartono' } });
+    fireEvent.change(within(form).getByLabelText('NBM'), { target: { value: '1234567' } });
+    fireEvent.change(within(form).getByLabelText('Username'), { target: { value: 'pak.rudi' } });
+    fireEvent.change(within(form).getByLabelText('Kata sandi awal'), { target: { value: 'SandiAwal-2026' } });
+    fireEvent.change(role, { target: { value: 'karyawan' } });
+    expect(role).toHaveAccessibleDescription(/tidak memindai kartu siswa/);
+    fireEvent.click(within(form).getByRole('button', { name: 'Simpan' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Berhasil: Karyawan Rudi Hartono ditambahkan');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ role: 'karyawan', nip: '1234567' });
+    expect(await within(table()).findByText('Karyawan')).toBeInTheDocument();
+    expect(within(table()).getByRole('columnheader', { name: 'NBM' })).toBeInTheDocument();
   });
 });

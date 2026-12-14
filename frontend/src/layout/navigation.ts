@@ -2,12 +2,13 @@
 // Menu dan penjaga rute di frontend hanya untuk kenyamanan; hak akses sebenarnya dicek di server
 // (AGENTS.md 6.5, backend/app/core/permissions.py).
 
-export type Role = 'admin' | 'kepsek' | 'guru';
+export type Role = 'admin' | 'kepsek' | 'guru' | 'karyawan';
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Admin TU',
   kepsek: 'Kepala Sekolah',
   guru: 'Guru',
+  karyawan: 'Karyawan',
 };
 
 export interface NavItem {
@@ -68,6 +69,8 @@ const BY_ROLE: Record<Role, NavItem[]> = {
     ITEMS.wajah,
     ITEMS.akun,
   ],
+  // D-58: karyawan absen masuk seperti guru, tanpa pindai kartu siswa dan tanpa kelas wali.
+  karyawan: [ITEMS.beranda, ITEMS.absen, ITEMS.riwayat, ITEMS.wajah, ITEMS.akun],
 };
 
 /** Daftar menu untuk satu peran, dalam urutan tampil. */

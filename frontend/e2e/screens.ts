@@ -202,11 +202,11 @@ export const SCREENS: Screen[] = [
     path: '/masuk',
     setup: async (page) => {
       await page.route('**/api/auth/login', (route) =>
-        route.fulfill({ status: 401, json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NIP atau kata sandi salah' } } }),
+        route.fulfill({ status: 401, json: { detail: { code: 'invalid_credentials', message: 'Gagal: Username/NBM atau kata sandi salah' } } }),
       );
     },
     ready: async (page) => {
-      await page.getByLabel('Username atau NIP').fill('admin');
+      await page.getByLabel('Username atau NBM').fill('admin');
       await page.getByLabel('Kata sandi', { exact: true }).fill('salah');
       await page.getByRole('button', { name: 'Masuk' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
@@ -235,8 +235,8 @@ export const SCREENS: Screen[] = [
       await mockMasterApi(page);
     },
     ready: async (page) => {
-      await page.getByRole('button', { name: 'Tambah guru' }).click();
-      await expect(page.getByRole('form', { name: 'Tambah guru' })).toBeVisible();
+      await page.getByRole('button', { name: 'Tambah guru atau karyawan' }).click();
+      await expect(page.getByRole('form', { name: 'Tambah guru atau karyawan' })).toBeVisible();
     },
   },
   {

@@ -47,6 +47,7 @@ export function mockFetch(routes: Record<string, Handler>) {
 export const adminUser = { id: 1, username: 'admin', full_name: 'Admin TU', role: 'admin', nip: null } as const;
 export const guruUser = { id: 2, username: 'pak.budi', full_name: 'Budi Santoso', role: 'guru', nip: '1987' } as const;
 export const kepsekUser = { id: 3, username: 'kepsek', full_name: 'Ibu Kepala', role: 'kepsek', nip: null } as const;
+export const karyawanUser = { id: 4, username: 'pak.rudi', full_name: 'Rudi Hartono', role: 'karyawan', nip: '1234567' } as const;
 
 export function loginReply(user: { role: string }) {
   return { status: 200, body: { access_token: `token-${user.role}`, token_type: 'bearer', expires_in: 28800, user } };

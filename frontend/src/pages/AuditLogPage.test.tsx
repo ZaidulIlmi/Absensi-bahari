@@ -97,7 +97,7 @@ describe('Log Audit', () => {
     expect(rows[0]).toHaveTextContent('Tidak dikenal');
     expect(rows[0]).toHaveTextContent('Masuk gagal');
     expect(rows[0]).toHaveTextContent('Username dicoba: orang.asing');
-    expect(rows[0]).toHaveTextContent('Alasan: username/NIP tidak terdaftar');
+    expect(rows[0]).toHaveTextContent('Alasan: username/NBM tidak terdaftar');
     expect(rows[0].querySelector('svg[data-icon="danger"]')).not.toBeNull();
     expect(rows[1]).toHaveTextContent('Admin TU');
     expect(rows[1]).toHaveTextContent('admin');

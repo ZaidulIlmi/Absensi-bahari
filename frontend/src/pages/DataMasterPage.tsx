@@ -9,7 +9,7 @@ import { TeachersSection } from './TeachersSection';
 type Tab = 'guru' | 'kelas' | 'siswa';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'guru', label: 'Guru' },
+  { id: 'guru', label: 'Guru & Karyawan' },
   { id: 'kelas', label: 'Kelas' },
   { id: 'siswa', label: 'Siswa' },
 ];
