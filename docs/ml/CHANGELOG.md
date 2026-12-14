@@ -50,3 +50,8 @@
 - `python -m sb9_ml.download --from DIR`: salin model dari folder lokal (kit pemulihan) dengan cek SHA-256 sebelum menyalin (`copy_models`), agar pindah server tidak perlu mengunduh dari internet.
 - Tes: 4 kasus baru di `tests/test_assets.py`. Model, versi, dan hash tidak berubah.
 - Laporan: [tasks/F-20-deploy-cadangan-pindah-server.md](tasks/F-20-deploy-cadangan-pindah-server.md)
+
+## 2026-12-14 — F-08 File model ONNX masuk repo (D-61)
+- `.gitignore` tidak lagi mengabaikan `ml/models/*.onnx`; ketiga model (YuNet, SFace, MiniFASNetV2, ±40,7 MB) di-commit.
+- Hash dan pra-pemrosesan tidak berubah; `sb9_ml.assets.verify_file` tetap memeriksa SHA-256. `python -m sb9_ml.download --verify` dipakai untuk memeriksa, `python -m sb9_ml.download` untuk mengunduh ulang bila file hilang.
+- Foto uji `ml/tests/data/` tetap tidak di-commit (D-41).

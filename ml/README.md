@@ -21,7 +21,7 @@ ruff check .
 
 ## Model dan data uji
 
-File ONNX disimpan di `ml/models/` dan foto uji di `ml/tests/data/`; keduanya tidak di-commit. Daftar, sumber, lisensi, dan hash ada di [`docs/ml/models.md`](../docs/ml/models.md) dan [`docs/ml/evaluation.md`](../docs/ml/evaluation.md).
+File ONNX disimpan di `ml/models/` dan ikut di-commit (D-61); foto uji di `ml/tests/data/` tidak di-commit. Daftar, sumber, lisensi, dan hash ada di [`docs/ml/models.md`](../docs/ml/models.md) dan [`docs/ml/evaluation.md`](../docs/ml/evaluation.md).
 
 ## Alat
 

@@ -1,13 +1,14 @@
 # Model ML
 
-Setiap file ONNX yang dipakai wajib dicatat di sini. File disimpan di `ml/models/` dan **tidak di-commit**. Server (ONNX Runtime 1.20.1, Python) dan browser (onnxruntime-web 1.20.1, F-11) **memakai file yang sama persis**; hash SHA-256 dicek otomatis saat diunduh dan saat model dimuat (`sb9_ml.assets.verify_file`).
+Setiap file ONNX yang dipakai wajib dicatat di sini. File disimpan di `ml/models/` dan **ikut di-commit** (D-61, ±40,7 MB), jadi clone repo sudah membawa model siap pakai. Server (ONNX Runtime 1.20.1, Python) dan browser (onnxruntime-web 1.20.1, F-11) **memakai file yang sama persis**; hash SHA-256 dicek otomatis saat diunduh dan saat model dimuat (`sb9_ml.assets.verify_file`).
 
-Unduh (dengan cek hash, koneksi putus dicoba ulang):
+Model sudah ada setelah clone; unduh hanya bila file hilang atau untuk memeriksa ulang (cek hash, koneksi putus dicoba ulang):
 
 ```bash
 cd ml
-python -m sb9_ml.download              # model ke ml/models (atau folder di env SB9_ML_MODELS_DIR)
-python -m sb9_ml.download --test-data  # juga foto uji ke ml/tests/data
+python -m sb9_ml.download --verify     # cek ketiga file ada dan SHA-256 cocok
+python -m sb9_ml.download              # unduh ulang ke ml/models (atau folder di env SB9_ML_MODELS_DIR)
+python -m sb9_ml.download --test-data  # juga foto uji ke ml/tests/data (foto uji tidak di-commit)
 ```
 
 Daftar dan hash juga ada di kode: `ml/src/sb9_ml/assets.py` (sumber kebenaran untuk unduhan dan tes).

@@ -598,3 +598,12 @@ C300 API-25 menulis "Daftarkan data wajah sendiri (embedding dari kamera browser
   - S08 tab Paling Awal: pilihan jenis "Karyawan".
   - S02 karyawan: posisinya di peringkat karyawan ("Peringkat 1 dari 1 karyawan").
 - **Penyimpangan dari C300:** kunci `employees`/`employees_percent` dan nilai `type=employee` tidak ada di C300 (C300 belum mengenal karyawan, D-58). Penambahan ini tidak mengubah kunci yang sudah ada.
+
+## D-61 — File model ONNX ikut di-commit (F-08)
+
+- Tanggal: 2026-12-14 (permintaan pengguna: "commit kan langsung" atas ketiga file model).
+- **Yang berubah:** `.gitignore` tidak lagi mengabaikan `ml/models/*.onnx`. Ketiga model masuk repo: `face_detection_yunet_2023mar.onnx` 232.589 byte, `face_recognition_sface_2021dec.onnx` 38.696.353 byte, `MiniFASNetV2.onnx` 1.743.581 byte (total ±40,7 MB).
+- **Alasan:** komputer baru, CI, dan reviewer bisa menjalankan tes ML tanpa mengunduh dari server pihak ketiga; hash tetap diperiksa `sb9_ml.assets.verify_file` saat model dimuat, jadi file rusak atau tertukar tetap ditolak.
+- **Tetap berlaku:** sumber, versi, lisensi, ukuran, dan SHA-256 dicatat di `docs/ml/models.md` (D-40); `python -m sb9_ml.download --verify` untuk memeriksa dan `python -m sb9_ml.download` untuk mengunduh ulang bila file hilang. Foto uji `ml/tests/data/` tetap tidak di-commit (D-41).
+- **Penyimpangan dari F-00:** rencana awal "file `*.onnx` tidak di-commit jika besar" dibatalkan untuk tiga model ini. Bila kelak model bertambah besar (mis. model embedding baru), pilihan berikutnya Git LFS atau kewajiban unduh.
+- **Deployment (D-54) tidak berubah:** `install.sh` tetap menyalin dari kit (`--models-from`) atau mengunduh ke `/opt/sb9/models` lewat `sb9_ml.download`; isi repo hanya menambah sumber salinan lokal.

@@ -49,7 +49,7 @@ cd ml
 
 ## Keputusan dan penyimpangan
 
-Tidak ada penyimpangan. File model tetap tidak di-commit (F-00, `ml/models/` diabaikan git). Di server, model diunduh atau disalin oleh `install.sh` ke `/opt/sb9/models` (D-54).
+Tidak ada penyimpangan. File model tidak di-commit saat fitur ini dibuat (F-00, `ml/models/` diabaikan git); **sejak D-61 (2026-12-14) ketiga file ONNX ikut di-commit** dan `--verify` tetap dipakai. Di server, model diunduh atau disalin oleh `install.sh` ke `/opt/sb9/models` (D-54).
 
 ## Masalah yang diketahui / pekerjaan lanjutan
 

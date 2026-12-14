@@ -15,9 +15,7 @@ __pycache__/
 coverage.xml
 htmlcov/
 
-# Model ML besar (catat sumber + hash di docs/ml/models.md)
-ml/models/*.onnx
-ml/models/*.bin
+# Model ML: file ONNX di ml/models/ ikut di-commit (D-61); sumber + hash di docs/ml/models.md
 # F-08: foto uji diunduh `python -m sb9_ml.download --test-data` (tidak di-commit)
 ml/tests/data/
 
